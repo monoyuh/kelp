@@ -10,6 +10,9 @@ cd "$SRC"
 
 stage_deps_prefix "$WORK/xinit-deps" zlib xorgproto xtrans libXau libXdmcp xcb-proto libxcb expat libpng freetype fontconfig libX11 libXext libXrender libXfixes libXcursor libXrandr libXinerama libXcomposite libXdamage libXi libICE libSM libXpm libXft libfontenc harfbuzz imlib2 libXt libXmu
 
+# startx generates Xauth cookies. The CI runner has util-linux mcookie, but
+# Kelp does not, so bake in a command built from packages Kelp ships.
+ac_cv_path_MCOOKIE="/usr/bin/openssl rand -hex 16" \
 ./configure \
     --host="$TARGET" \
     --build=x86_64-pc-linux-gnu \
@@ -36,6 +39,8 @@ find "$STAGE/usr/lib" -maxdepth 1 -type f \( -name '*.so' -o -name '*.so.*' \) \
     -exec "$TOOLCHAIN/bin/$TARGET-strip" --strip-unneeded {} +
 [ -f "$STAGE/usr/bin/xinit" ] || { echo "xinit: missing /usr/bin/xinit" >&2; exit 1; }
 [ -f "$STAGE/usr/bin/startx" ] || { echo "xinit: missing /usr/bin/startx" >&2; exit 1; }
+grep -q '/usr/bin/openssl rand -hex 16' "$STAGE/usr/bin/startx" \
+    || { echo "xinit: startx cookie command is not self-contained" >&2; exit 1; }
 # xinit is ELF; startx is a shell script and must not be passed to strip.
 "$TOOLCHAIN/bin/$TARGET-strip" "$STAGE/usr/bin/xinit"
 echo "xinit: staged $XINIT_VERSION"
