@@ -126,6 +126,9 @@ def main() -> int:
         "i=0; while [ $i -lt 30 ] && ! ip -4 addr show dev eth0 2>/dev/null | grep -q '10\\.0\\.2\\.15'; do sleep 1; i=$((i+1)); done\n"
         "ip -4 addr show dev eth0\n"
         "cat /etc/resolv.conf\n"
+        "printf 'sched_bore='; cat /proc/sys/kernel/sched_bore\n"
+        "printf 'thp='; cat /sys/kernel/mm/transparent_hugepage/enabled\n"
+        "printf 'split_lock_mitigate='; cat /proc/sys/kernel/split_lock_mitigate\n"
         "free -m\n"
         "echo __SMOKE_DONE__\n"
     )
@@ -170,6 +173,9 @@ def main() -> int:
         ("/dev/zram0", "zram swap active"),
         ("10.0.2.15", "DHCP lease on eth0"),
         ("nameserver 10.0.2.3", "DHCP DNS in resolv.conf"),
+        ("sched_bore=1", "BORE scheduler active"),
+        ("thp=[always]", "transparent hugepages always"),
+        ("split_lock_mitigate=0", "split-lock mitigation disabled"),
     ]
     for needle, label in checks:
         haystack = text if label == "init boot complete" else session
