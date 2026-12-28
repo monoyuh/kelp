@@ -106,7 +106,7 @@ EOF_INPUT
     mv -f "$tmp" "$CONFDIR/10-kelp-input.conf"
 }
 
-if [ -d "$CONFDIR" ] && [ -w "$CONFDIR" ]; then
+if mkdir -p "$CONFDIR" 2>/dev/null && [ -w "$CONFDIR" ]; then
     generate_inputs || true
 else
     echo "kelp-startx: $CONFDIR is not writable; starting X without regenerating input config" >&2
