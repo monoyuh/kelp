@@ -10,6 +10,6 @@ install -D -m 0644 "$KERNEL_OUT/vmlinuz-linux" "$STAGE/boot/vmlinuz-linux"
 mkdir -p "$STAGE/usr/lib/modules" "$STAGE/lib/modules"
 cp -a "$KERNEL_OUT/modules/lib/modules/$release" "$STAGE/usr/lib/modules/$release"
 # Traditional FHS lookup path used by modprobe: /lib/modules/<release>.
-ln -sfn "../usr/lib/modules/$release" "$STAGE/lib/modules/$release"
+ln -sfn "../../usr/lib/modules/$release" "$STAGE/lib/modules/$release"
 find "$STAGE/usr/lib/modules" -name '*.ko' -exec "$TOOLCHAIN/bin/$TARGET-strip" --strip-debug {} + 2>/dev/null || true
 echo "kernel: staged $release ($(du -sh "$STAGE" | cut -f1))"
