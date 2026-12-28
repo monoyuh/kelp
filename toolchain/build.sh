@@ -125,8 +125,8 @@ if ! step_done gcc-pass1; then
         --disable-libquadmath \
         --disable-libssp \
         --disable-libvtv \
-        --disable-libstdcxx \
         --disable-multilib \
+        --disable-bootstrap \
         --disable-nls \
         --disable-werror \
         --disable-libsanitizer \
@@ -182,6 +182,7 @@ if ! step_done gcc-pass2; then
         --with-tune=generic \
         --with-pkgversion="Peregrine Linux $PEREGRINE_VERSION" \
         --disable-multilib \
+        --disable-bootstrap \
         --disable-nls \
         --disable-werror \
         --disable-libsanitizer

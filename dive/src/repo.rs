@@ -3,6 +3,8 @@
 //! A repository is either a local directory (a path or `file://` URL) or an
 //! HTTP(S) base URL. It contains `index.json` plus one `.prg` file per package.
 
+#[cfg(test)]
+use std::collections::BTreeMap;
 use std::fs;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
@@ -273,7 +275,7 @@ pub fn parse_repos_conf(text: &str) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-
+    
     #[test]
     fn parses_local_and_remote_repos() {
         let local = Repo::parse("/srv/repo/");

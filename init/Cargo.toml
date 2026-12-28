@@ -1,0 +1,15 @@
+[package]
+name = "peregrine-init"
+version = "0.3.0"
+edition = "2021"
+description = "PID 1 and service supervisor for Peregrine Linux"
+license = "GPL-3.0-or-later"
+
+[[bin]]
+name = "peregrine-init"
+path = "src/main.rs"
+
+[dependencies]
+libc = "0.2"
+serde = { version = "1", features = ["derive"] }
+toml = "0.8"
