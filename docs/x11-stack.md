@@ -3,8 +3,10 @@
 The 0.6 target is a small X11 desktop: **IceWM**, **underterm** as the
 default terminal, no display manager, no KDE/Qt, no Wayland requirement.
 This note records the build order and package names so the recipes can be
-added without guessing dependencies. Everything here is build-time planning;
-none of these packages are in `ALL_PACKAGES` yet.
+added without guessing dependencies. The 0.6 desktop chain is staged in
+`ALL_PACKAGES` for the desktop test ISO; the base install still only pulls
+`kelp-base` and `kernel` (the live image adds `fastfetch` and `kelp-desktop`,
+which pulls the X11/IceWM/underterm stack).
 
 ## Build-time helpers (CI only, not shipped)
 
@@ -32,9 +34,8 @@ later recipes link against earlier `$WORK/stage/<pkg>` trees):
 | `libXpm` | XPM images | autotools | needs Xlib/Xext; useful for IceWM icons/theme |
 | `libfontenc`, `libXfont2`, `libxkbfile` | Xorg font/keymap support | autotools | needed by xorg-server |
 
-Already staged with pinned checksums under `packages/` (not yet in
-`ALL_PACKAGES`, so CI does not build them until the rest of the chain is
-ready):
+Staged with pinned checksums under `packages/` and enabled in
+`ALL_PACKAGES` in dependency order for the desktop test ISO:
 
 - **headers/compression/XML**: `xorgproto` (2026.1), `xtrans` (1.6.0),
   `libXau` (1.0.12), `libXdmcp` (1.1.5), `zlib` (1.4), `expat` (2.11.0).
@@ -125,7 +126,7 @@ when Mesa/DRM begins).
 
 | Package | Depends | Notes |
 | --- | --- | --- |
-| `underterm` | `libX11 libXext libXft libXrender libxcb imlib2 zlib fontconfig freetype harfbuzz` | Recipe already staged at `packages/underterm/` (pinned v1.8.0, X11-only). Builds `underterm-x11`, installs `underterm` symlink, terminfo (`underterm`, `underterm-256color`), desktop entry and config. Do not add to `ALL_PACKAGES` until every dependency stage above exists and the recipe builds cleanly. |
+| `underterm` | `libX11 libXext libXft libXrender libxcb imlib2 zlib fontconfig freetype harfbuzz` | Recipe already staged at `packages/underterm/` (pinned v1.8.0, X11-only). Builds `underterm-x11`, installs `underterm` symlink, terminfo (`underterm`, `underterm-256color`), desktop entry and config. Enabled in `ALL_PACKAGES` in dependency order. |
 | `icewm` | X11 client libs + `libXft`/`fontconfig`/`freetype` | C++ build; needs `gcc-runtime` (`libstdc++`). Ship a small default theme, menu and `/etc/skel/.icewm` prefs. |
 | `xterm` | X11 + Xft/fontconfig | Optional fallback terminal; no need to ship by default if underterm works. |
 | clipboard/screenshot tools | X11 | Add small `xclip`/`xsel` and `scrot`/`maim` equivalents only when needed |
@@ -148,6 +149,6 @@ in `config/kernel/gen-config.sh` and split firmware into vendor packages.
 3. Enable `underterm` and `icewm`, test `startx` from the tty in QEMU, then
    add the 0.6 session launcher and default `~/.icewm` configuration.
 
-Keep every new package optional in `ALL_PACKAGES` until its dependency
-chain is in place; the base wired/offline shell and ISO should stay small
-until the desktop meta-package is added.
+The whole 0.6 chain is now enabled in `ALL_PACKAGES` (CI validates it) and
+`kelp-desktop` is baked into the live ISO; the installed base remains the
+minimal `kelp-base` + `kernel` set, with desktop packages installed via `dive`.

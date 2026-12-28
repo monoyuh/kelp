@@ -16,7 +16,15 @@ done
 export ROOT BUILD SOURCES TOOLCHAIN SYSROOT WORK REPO_OUT BIN_OUT KERNEL_OUT ARCH JOBS TARGET
 
 ALL_PACKAGES=(glibc gcc-runtime busybox limine dive kelp-init kelp-install kernel \
-    ca-certificates libnl openssl wpa_supplicant ncurses nano fastfetch kelp-base)
+    ca-certificates libnl openssl wpa_supplicant ncurses nano fastfetch kelp-base \
+    \
+    expat zlib libpng freetype fontconfig dejavu-fonts harfbuzz \
+    xorgproto libXau libXdmcp xcb-proto libxcb xtrans libX11 libXext libXrender \
+    libXfixes imlib2 libXcursor libXrandr libXinerama libXcomposite libXdamage \
+    libXi libICE libSM libXpm libXft libfontenc libXt libXmu libxkbfile \
+    underterm icewm libXfont2 libdrm libevdev libxcvt mtdev pixman xauth xkbcomp \
+    xkeyboard-config xorg-server xf86-input-evdev xf86-video-fbdev xinit \
+    kelp-desktop)
 if [ "$#" -gt 0 ]; then
     packages=("$@")
 else

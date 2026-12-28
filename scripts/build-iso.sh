@@ -25,7 +25,7 @@ rm -rf "$ROOTFS" "$ISO_DIR"
 mkdir -p "$ROOTFS" "$ISO_DIR/boot" "$ISO_DIR/EFI/BOOT"
 
 log "Installing the base system into the live root with dive"
-"$DIVE" --root "$ROOTFS" --repo "$REPO_OUT" --quiet add kelp-base kernel
+"$DIVE" --root "$ROOTFS" --repo "$REPO_OUT" --quiet add kelp-base kernel fastfetch kelp-desktop
 
 for path in bin/busybox bin/sh sbin/init init usr/bin/dive \
             usr/bin/kelp-install usr/bin/limine usr/share/limine/BOOTX64.EFI \
