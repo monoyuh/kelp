@@ -591,3 +591,119 @@ fn file_conflicts_between_packages_are_refused_unless_forced() {
         b"from b\n"
     );
 }
+
+fn dive_crashing_after(root: &Path, repo: &Path, steps: usize, args: &[&str]) -> Output {
+    Command::new(env!("CARGO_BIN_EXE_dive"))
+        .args(["--root", root.to_str().unwrap(), "--repo", repo.to_str().unwrap()])
+        .args(args)
+        .env("DIVE_TEST_CRASH_AFTER", steps.to_string())
+        .output()
+        .unwrap()
+}
+
+#[test]
+fn interrupted_install_is_rolled_back_on_next_run() {
+    let tmp = tempfile::tempdir().unwrap();
+    let repo = tmp.path().join("repo");
+    let root = tmp.path().join("root");
+    demo_repo(&repo);
+
+    let out = dive_crashing_after(&root, &repo, 1, &["add", "hello"]);
+    assert!(!out.status.success());
+    assert_eq!(out.status.code(), Some(86));
+    // base-files was fully installed before the simulated power loss.
+    assert!(root.join("etc/motd").is_file());
+    assert!(root.join("var/lib/dive/installed/base-files.json").is_file());
+    assert!(root.join("var/lib/dive/txn/journal.json").is_file());
+
+    let out = dive(&root, &repo, &["list"]);
+    assert!(out.status.success(), "{}", stderr(&out));
+    assert!(stderr(&out).contains("rolled back interrupted transaction"), "{}", stderr(&out));
+    assert!(stdout(&out).contains("no packages installed"), "{}", stdout(&out));
+    assert!(!root.join("etc/motd").exists());
+    assert!(!root.join("usr/share/base/shared.txt").exists());
+    assert!(!root.join("usr/share/base").exists());
+    assert!(!root.join("var/lib/dive/installed/base-files.json").exists());
+    assert!(!root.join("var/lib/dive/txn").exists());
+    let out = dive(&root, &repo, &["history"]);
+    assert!(stdout(&out).contains("no package history"), "{}", stdout(&out));
+}
+
+#[test]
+fn interrupted_upgrade_restores_previous_version_and_history() {
+    let tmp = tempfile::tempdir().unwrap();
+    let repo = tmp.path().join("repo");
+    let root = tmp.path().join("root");
+    write_repo(
+        &repo,
+        &[PkgDef {
+            name: "tool",
+            version: "1.0-1",
+            description: "Tool",
+            depends: &[],
+            files: &[
+                ("usr/bin/tool", b"v1\n"),
+                ("usr/share/tool/old.txt", b"old\n"),
+            ],
+        }],
+    );
+    assert!(dive(&root, &repo, &["add", "tool"]).status.success());
+    write_repo(
+        &repo,
+        &[PkgDef {
+            name: "tool",
+            version: "2.0-1",
+            description: "Tool",
+            depends: &[],
+            files: &[("usr/bin/tool", b"v2\n")],
+        }],
+    );
+
+    let out = dive_crashing_after(&root, &repo, 1, &["upgrade"]);
+    assert_eq!(out.status.code(), Some(86));
+    // The new version was applied, but the transaction never committed.
+    assert_eq!(fs::read(root.join("usr/bin/tool")).unwrap(), b"v2\n");
+    assert!(!root.join("usr/share/tool/old.txt").exists());
+
+    let out = dive(&root, &repo, &["verify"]);
+    assert!(out.status.success(), "{}", stderr(&out));
+    assert!(stderr(&out).contains("rolled back interrupted transaction"), "{}", stderr(&out));
+    assert_eq!(fs::read(root.join("usr/bin/tool")).unwrap(), b"v1\n");
+    assert_eq!(fs::read(root.join("usr/share/tool/old.txt")).unwrap(), b"old\n");
+    let manifest =
+        fs::read_to_string(root.join("var/lib/dive/installed/tool.json")).unwrap();
+    assert!(manifest.contains("\"version\": \"1.0-1\""), "{manifest}");
+    let out = dive(&root, &repo, &["history"]);
+    let text = stdout(&out);
+    assert!(text.contains("install  tool 1.0-1"), "{text}");
+    assert!(!text.contains("upgrade"), "{text}");
+}
+
+#[test]
+fn interrupted_remove_is_rolled_back() {
+    let tmp = tempfile::tempdir().unwrap();
+    let repo = tmp.path().join("repo");
+    let root = tmp.path().join("root");
+    demo_repo(&repo);
+    assert!(dive(&root, &repo, &["add", "hello"]).status.success());
+
+    let out = dive_crashing_after(&root, &repo, 1, &["del", "hello", "base-files"]);
+    assert_eq!(out.status.code(), Some(86));
+    assert!(!root.join("usr/bin/hello").exists());
+    assert!(root.join("etc/motd").is_file());
+
+    let out = dive(&root, &repo, &["list"]);
+    assert!(out.status.success(), "{}", stderr(&out));
+    assert!(stderr(&out).contains("rolled back interrupted transaction"), "{}", stderr(&out));
+    assert!(stdout(&out).contains("base-files") && stdout(&out).contains("hello"), "{}", stdout(&out));
+    assert_eq!(fs::read(root.join("usr/bin/hello")).unwrap(), b"#!/bin/sh\necho hello\n");
+    assert_eq!(fs::read(root.join("etc/motd")).unwrap(), b"welcome to kelp\n");
+    assert!(root.join("var/lib/dive/installed/hello.json").is_file());
+    assert!(root.join("var/lib/dive/installed/base-files.json").is_file());
+    let out = dive(&root, &repo, &["verify"]);
+    assert!(out.status.success(), "{}", stderr(&out));
+    let out = dive(&root, &repo, &["history"]);
+    let text = stdout(&out);
+    assert_eq!(text.lines().count(), 2, "{text}");
+    assert!(!text.contains("remove"), "{text}");
+}

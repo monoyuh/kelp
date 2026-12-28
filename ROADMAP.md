@@ -28,8 +28,10 @@ that can replace an Alpine or Arch install for gaming and general use.
       entries pass `mitigations=off nokaslr nowatchdog`; `dive` skips
       download and per-file SHA-256 verification. Signed indexes and
       hardening layers are intentionally not planned.
-- [ ] Transaction journal so an interrupted `dive add`/`del` can be completed
-      or rolled back.
+- [x] Crash-safe transaction journal: `dive add`/`upgrade`/`del` back up every
+      touched file, manifest and history offset first; an error rolls back
+      immediately and an interrupted transaction is rolled back automatically
+      by the next `dive` invocation.
 - [x] Package file-conflict detection: `dive add` refuses to overwrite a path
       owned by another installed package (or another package in the same
       transaction) before touching the root; `--force` overrides.

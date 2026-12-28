@@ -138,6 +138,8 @@ dive --root /mnt add kelp-base kernel   # install into another root
 
 Dependencies in package metadata may carry version constraints (`libfoo>=2.0`, `bar=1.2-1`, `baz<3`). Versions use a dpkg-style comparison (`1.10 > 1.9`, `1.0~rc1 < 1.0`, optional `epoch:`), so `dive upgrade` and versioned dependencies always pick the newer release. `dive add` upgrades an already-installed dependency if needed.
 
+`dive add`, `upgrade` and `del` are transactional: before touching the root they journal the transaction and back up affected files, manifests and the history offset. An error rolls the whole transaction back, and if the machine loses power mid-install the next `dive` command restores the previous state automatically.
+
 `dive` fetches all archives of a transaction before unpacking any, skips checksum hashing on downloads and installs (the index SHA-256 is only a cache filename), and scans archive file lists first so it can refuse to overwrite a path owned by another package (`--force` overrides). `dive verify` only checks that files listed in the manifest still exist. Each installed package has a JSON manifest in `/var/lib/dive/installed/`; each transaction is appended to `/var/lib/dive/history.jsonl`.
 
 ## Under the hood

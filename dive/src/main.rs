@@ -8,6 +8,7 @@ mod archive;
 mod repo;
 mod resolve;
 mod state;
+mod txn;
 mod version;
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -96,6 +97,10 @@ fn run() -> Result<(), String> {
         .clone()
         .or_else(|| env::var_os("DIVE_ROOT").map(PathBuf::from))
         .unwrap_or_else(|| PathBuf::from("/"));
+
+    if !matches!(&cmd, Command::Help | Command::Version) && txn::recover(&root)? {
+        eprintln!("dive: rolled back interrupted transaction");
+    }
 
     match cmd {
         Command::Help => {
@@ -603,14 +608,17 @@ fn cmd_install(
         }
     }
     let mut conflicts: Vec<(String, String, String)> = Vec::new();
+    let mut listed_files: Vec<Vec<String>> = Vec::with_capacity(fetched.len());
     for (archive_path, pkg, _repo) in &fetched {
-        for file in archive::list_files(archive_path)? {
-            if let Some(owner) = owners.get(&file) {
-                conflicts.push((file, owner.clone(), pkg.name.clone()));
+        let files = archive::list_files(archive_path)?;
+        for file in &files {
+            if let Some(owner) = owners.get(file) {
+                conflicts.push((file.clone(), owner.clone(), pkg.name.clone()));
             } else {
-                owners.insert(file, pkg.name.clone());
+                owners.insert(file.clone(), pkg.name.clone());
             }
         }
+        listed_files.push(files);
     }
     if !conflicts.is_empty() && !opts.force {
         let mut msg = String::from("refusing to overwrite files owned by other packages:");
@@ -632,59 +640,80 @@ fn cmd_install(
         );
     }
 
+    let mut touched: BTreeSet<String> = BTreeSet::new();
+    for (i, (_archive_path, pkg, _repo)) in fetched.iter().enumerate() {
+        touched.extend(listed_files[i].iter().cloned());
+        if let Some(previous) = installed.get(&pkg.name) {
+            touched.extend(previous.files.iter().cloned());
+        }
+    }
+    let manifests: Vec<String> = fetched.iter().map(|(_, pkg, _)| pkg.name.clone()).collect();
+    let transaction = txn::Transaction::begin(root, "install", &touched, &manifests)?;
+
     let mut installed_count = 0usize;
     let mut bytes = 0u64;
     let now = unix_now();
-    for (archive_path, pkg, _repo) in &fetched {
-        let previous_version = installed.get(&pkg.name).map(|p| p.version.clone());
-        let files = archive::extract(archive_path, root)
-            .map_err(|e| format!("failed to install {}: {e}", pkg.label()))?;
-        // Upgrading over an installed package: drop files that the old
-        // version owned but the new one no longer ships (unless another
-        // installed package also owns them).
-        if let Some(previous) = installed.get(&pkg.name) {
-            let new_files: BTreeSet<String> = files.iter().cloned().collect();
-            let stale: Vec<String> = previous
-                .files
-                .iter()
-                .filter(|f| !new_files.contains(*f))
-                .cloned()
-                .collect();
-            if !stale.is_empty() {
-                let mut keep: BTreeSet<String> = BTreeSet::new();
-                for (other_name, other) in &installed {
-                    if other_name != &pkg.name {
-                        keep.extend(other.files.iter().cloned());
+    let body = (|| -> Result<(), String> {
+        for (archive_path, pkg, _repo) in &fetched {
+            let previous_version = installed.get(&pkg.name).map(|p| p.version.clone());
+            let files = archive::extract(archive_path, root)
+                .map_err(|e| format!("failed to install {}: {e}", pkg.label()))?;
+            // Upgrading over an installed package: drop files that the old
+            // version owned but the new one no longer ships (unless another
+            // installed package also owns them).
+            if let Some(previous) = installed.get(&pkg.name) {
+                let new_files: BTreeSet<String> = files.iter().cloned().collect();
+                let stale: Vec<String> = previous
+                    .files
+                    .iter()
+                    .filter(|f| !new_files.contains(*f))
+                    .cloned()
+                    .collect();
+                if !stale.is_empty() {
+                    let mut keep: BTreeSet<String> = BTreeSet::new();
+                    for (other_name, other) in &installed {
+                        if other_name != &pkg.name {
+                            keep.extend(other.files.iter().cloned());
+                        }
                     }
+                    archive::remove_files(root, &stale, &keep);
                 }
-                archive::remove_files(root, &stale, &keep);
             }
+            let manifest = state::Installed::from_package(pkg, files, now);
+            state::save(root, &manifest)?;
+            state::append_history(
+                root,
+                &state::HistoryEntry {
+                    at: now,
+                    action: if previous_version.is_some() { "upgrade" } else { "install" }.into(),
+                    name: pkg.name.clone(),
+                    version: pkg.version.clone(),
+                    previous: previous_version.clone(),
+                },
+            )?;
+            installed_count += 1;
+            bytes += pkg.package_size;
+            if !opts.quiet {
+                // `add` can upgrade an installed package to satisfy a versioned
+                // dependency, so report by prior state rather than by mode.
+                let verb = if previous_version.is_some() {
+                    "upgraded"
+                } else {
+                    "installed"
+                };
+                println!("{verb} {} {}", pkg.name, pkg.version);
+            }
+            crash_point(installed_count);
         }
-        let manifest = state::Installed::from_package(pkg, files, now);
-        state::save(root, &manifest)?;
-        state::append_history(
-            root,
-            &state::HistoryEntry {
-                at: now,
-                action: if previous_version.is_some() { "upgrade" } else { "install" }.into(),
-                name: pkg.name.clone(),
-                version: pkg.version.clone(),
-                previous: previous_version.clone(),
-            },
-        )?;
-        installed_count += 1;
-        bytes += pkg.package_size;
-        if !opts.quiet {
-            // `add` can upgrade an installed package to satisfy a versioned
-            // dependency, so report by prior state rather than by mode.
-            let verb = if previous_version.is_some() {
-                "upgraded"
-            } else {
-                "installed"
-            };
-            println!("{verb} {} {}", pkg.name, pkg.version);
-        }
+        Ok(())
+    })();
+    if let Err(err) = body {
+        return match transaction.rollback() {
+            Ok(()) => Err(format!("{err} (transaction rolled back)")),
+            Err(rb) => Err(format!("{err}; rollback failed: {rb}")),
+        };
     }
+    transaction.commit()?;
 
     if !opts.quiet {
         let verb = match mode {
@@ -736,28 +765,45 @@ fn cmd_remove(opts: &Options, root: &std::path::Path, names: &[String]) -> Resul
         }
     }
 
+    let mut touched: BTreeSet<String> = BTreeSet::new();
+    for name in names {
+        touched.extend(installed[name].files.iter().cloned());
+    }
+    let transaction = txn::Transaction::begin(root, "remove", &touched, names)?;
+
     let mut removed_pkgs = 0usize;
     let mut removed_files = 0u64;
-    for name in names {
-        let pkg = &installed[name];
-        let count = archive::remove_files(root, &pkg.files, &keep);
-        state::remove(root, name)?;
-        state::append_history(
-            root,
-            &state::HistoryEntry {
-                at: unix_now(),
-                action: "remove".into(),
-                name: pkg.name.clone(),
-                version: pkg.version.clone(),
-                previous: None,
-            },
-        )?;
-        removed_pkgs += 1;
-        removed_files += count;
-        if !opts.quiet {
-            println!("removed {} {} ({} files)", pkg.name, pkg.version, count);
+    let body = (|| -> Result<(), String> {
+        for name in names {
+            let pkg = &installed[name];
+            let count = archive::remove_files(root, &pkg.files, &keep);
+            state::remove(root, name)?;
+            state::append_history(
+                root,
+                &state::HistoryEntry {
+                    at: unix_now(),
+                    action: "remove".into(),
+                    name: pkg.name.clone(),
+                    version: pkg.version.clone(),
+                    previous: None,
+                },
+            )?;
+            removed_pkgs += 1;
+            removed_files += count;
+            if !opts.quiet {
+                println!("removed {} {} ({} files)", pkg.name, pkg.version, count);
+            }
+            crash_point(removed_pkgs);
         }
+        Ok(())
+    })();
+    if let Err(err) = body {
+        return match transaction.rollback() {
+            Ok(()) => Err(format!("{err} (transaction rolled back)")),
+            Err(rb) => Err(format!("{err}; rollback failed: {rb}")),
+        };
     }
+    transaction.commit()?;
     if !opts.quiet {
         println!("removed {removed_pkgs} packages, {removed_files} files");
     }
@@ -765,6 +811,25 @@ fn cmd_remove(opts: &Options, root: &std::path::Path, names: &[String]) -> Resul
 }
 
 // --------------------------------------------------------------- helpers
+
+/// Debug-only fault injection for the crash-recovery tests: exit hard after
+/// `DIVE_TEST_CRASH_AFTER` committed package steps, leaving the journal on
+/// disk as a power loss would.
+#[cfg(debug_assertions)]
+fn crash_point(step: usize) {
+    if let Ok(value) = env::var("DIVE_TEST_CRASH_AFTER") {
+        if let Ok(after) = value.parse::<usize>() {
+            if step >= after {
+                use std::io::Write;
+                let _ = std::io::stdout().flush();
+                std::process::exit(86);
+            }
+        }
+    }
+}
+
+#[cfg(not(debug_assertions))]
+fn crash_point(_step: usize) {}
 
 fn unix_now() -> u64 {
     SystemTime::now()
