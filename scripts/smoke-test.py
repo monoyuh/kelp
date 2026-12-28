@@ -6,7 +6,7 @@ peregrine-init (PID 1), which runs /etc/peregrine/rc and starts the ttyS0
 shell from /etc/peregrine/services.toml. This script waits for boot, types
 commands into that shell, and asserts on their output.
 
-Usage: smoke-test.py ISO [LOG]
+Usage: smoke-test.py ISO [LOG] [--uefi]
 """
 import os
 import select
@@ -17,7 +17,7 @@ import time
 
 def fail(msg, output):
     print(f"smoke test: FAILED: {msg}", file=sys.stderr)
-    tail = output[-6000:].decode(errors="replace") if isinstance(output, bytes) else output[-6000:]
+    tail = bytes(output[-6000:]).decode(errors="replace") if not isinstance(output, str) else output[-6000:]
     sys.stderr.write("---- serial log (tail) ----\n" + tail + "\n---------------------------\n")
     return 1
 
@@ -27,15 +27,48 @@ def main() -> int:
         print(__doc__, file=sys.stderr)
         return 2
     iso = sys.argv[1]
-    log_path = sys.argv[2] if len(sys.argv) > 2 else None
+    args = sys.argv[2:]
+    uefi = "--uefi" in args
+    args = [a for a in args if a != "--uefi"]
+    log_path = args[0] if args else None
     mem = os.environ.get("SMOKE_MEM", "512M")
     timeout = float(os.environ.get("SMOKE_TIMEOUT", "240"))
+
+    firmware = []
+    if uefi:
+        fw_variants = [
+            ("/usr/share/OVMF/OVMF_CODE_4M.fd", "/usr/share/OVMF/OVMF_VARS_4M.fd"),
+            ("/usr/share/OVMF/OVMF_CODE.fd", "/usr/share/OVMF/OVMF_VARS.fd"),
+            ("/usr/share/edk2/x64/OVMF_CODE.4m.fd", "/usr/share/edk2/x64/OVMF_VARS.4m.fd"),
+        ]
+        for code, vars_src in fw_variants:
+            if os.path.exists(code) and os.path.exists(vars_src):
+                vars_file = os.path.join(
+                    os.path.dirname(log_path) if log_path else "/tmp", "smoke-ovmf-vars.fd"
+                )
+                with open(vars_src, "rb") as src, open(vars_file, "wb") as dst:
+                    dst.write(src.read())
+                firmware = [
+                    "-machine", "q35",
+                    "-drive", f"if=pflash,format=raw,readonly=on,file={code}",
+                    "-drive", f"if=pflash,format=raw,file={vars_file}",
+                ]
+                break
+        if not firmware:
+            for unified in ("/usr/share/ovmf/OVMF.fd", "/usr/share/OVMF/OVMF.fd"):
+                if os.path.exists(unified):
+                    firmware = ["-bios", unified]
+                    break
+        if not firmware:
+            print("smoke test: no OVMF firmware found (install ovmf)", file=sys.stderr)
+            return 2
 
     qemu = [
         "qemu-system-x86_64",
         "-m", mem,
         "-smp", "2",
         "-cpu", "max",
+        *firmware,
         "-cdrom", iso,
         "-boot", "d",
         "-display", "none",

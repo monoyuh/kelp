@@ -70,16 +70,20 @@ default_entry: 1
 serial: yes
 serial_baudrate: 115200
 
+# Use the ISO volume label rather than boot(): on the live medium. Under UEFI,
+# Limine's boot(): resolves to the small El Torito FAT image (which only holds
+# BOOTX64.EFI), not the ISO filesystem containing the kernel and initramfs.
+# fslabel() works for both the BIOS and UEFI boot paths.
 /Peregrine Linux (live)
     protocol: linux
-    kernel_path: boot():/boot/vmlinuz-linux
-    module_path: boot():/boot/initramfs-linux.img
+    kernel_path: fslabel(PEREGRINE):/boot/vmlinuz-linux
+    module_path: fslabel(PEREGRINE):/boot/initramfs-linux.img
     cmdline: rdinit=/sbin/init console=tty0 console=ttyS0,115200 preempt=full loglevel=4
 
 /Peregrine Linux (verbose)
     protocol: linux
-    kernel_path: boot():/boot/vmlinuz-linux
-    module_path: boot():/boot/initramfs-linux.img
+    kernel_path: fslabel(PEREGRINE):/boot/vmlinuz-linux
+    module_path: fslabel(PEREGRINE):/boot/initramfs-linux.img
     cmdline: rdinit=/sbin/init console=tty0 console=ttyS0,115200 preempt=full loglevel=7
 EOF
 

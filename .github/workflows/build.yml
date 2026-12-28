@@ -134,20 +134,23 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq --no-install-recommends \
-            cpio zstd xorriso qemu-system-x86 curl ca-certificates make gcc
+            cpio zstd xorriso qemu-system-x86 ovmf curl ca-certificates make gcc
 
       - name: Build the live ISO
         run: ./scripts/build-iso.sh
 
-      - name: Smoke boot the ISO in QEMU (512 MB RAM)
+      - name: Smoke boot the ISO in QEMU, BIOS (512 MB RAM)
         run: ./scripts/smoke-test.py peregrine-*-x86_64.iso build/smoke.log
 
-      - name: Upload smoke log
+      - name: Smoke boot the ISO in QEMU, UEFI (512 MB RAM)
+        run: ./scripts/smoke-test.py peregrine-*-x86_64.iso build/smoke-uefi.log --uefi
+
+      - name: Upload smoke logs
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: smoke-log
-          path: build/smoke.log
+          path: build/smoke*.log
           if-no-files-found: ignore
 
       - name: Upload live ISO
