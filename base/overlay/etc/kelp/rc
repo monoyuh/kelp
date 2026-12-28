@@ -19,6 +19,10 @@ tune /proc/sys/vm/page-cluster 0
 tune /proc/sys/vm/vfs_cache_pressure 50
 tune /proc/sys/vm/compaction_proactiveness 0
 tune /proc/sys/vm/watermark_boost_factor 0
+# Transparent hugepages always (the kernel turns them off by default below
+# 512 MB RAM); keep defrag at madvise like CachyOS.
+tune /sys/kernel/mm/transparent_hugepage/enabled always
+tune /sys/kernel/mm/transparent_hugepage/defrag madvise
 # Batch disk writeback instead of flushing every few seconds.
 tune /proc/sys/vm/dirty_ratio 10
 tune /proc/sys/vm/dirty_background_ratio 5
