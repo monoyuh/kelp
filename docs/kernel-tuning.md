@@ -1,0 +1,91 @@
+# Kernel tuning notes
+
+Kelp's kernel is Linux 6.18 LTS built by `scripts/build-kernel.sh` from the
+pinned source in `config/versions.env`. It stays a **generic x86-64** build
+(EFI/boot stubs are pinned to `-march=x86-64 -mtune=generic -mno-avx
+-mno-avx2`) so early boot works without AVX; the userland is x86-64-v3
+(Haswell floor).
+
+## Patch set
+
+Patches live in `config/kernel/patches/` and are applied in filename order to
+the freshly extracted source:
+
+| Patch | Purpose |
+| --- | --- |
+| `0001-bore-cachy-6.18.71.patch` | **BORE 7.0.4** burst-oriented scheduler (CachyOS default), rebased onto 6.18.71 |
+| `0002-kernel-optimize-o3.patch` | Adds upstream-missing `CONFIG_CC_OPTIMIZE_FOR_PERFORMANCE_O3` so the kernel really builds with `-O3` |
+
+`build-kernel.sh` hashes the whole patch directory into `.kelp-patch-hash`
+in the extracted tree. If the patches change, it re-extracts the tarball
+instead of stacking diffs on an already patched tree. To update Linux or
+BORE: bump `LINUX_VERSION` in `config/versions.env`, refresh the source
+SHA-256 in `config/sources.sha256`, rebase/regenerate the patches against
+that tag, then build `kernel` (CI does this). `gen-config.sh` hashes into
+`.kelp-config-hash`; a changed generator re-runs `make defconfig` +
+`scripts/config` and `olddefconfig` automatically.
+
+## Configuration highlights
+
+`config/kernel/gen-config.sh` starts from the upstream x86-64 defconfig and
+sets:
+
+- **Scheduler / latency**: `CONFIG_SCHED_BORE=y` with
+  `CONFIG_MIN_BASE_SLICE_NS=2000000`, `PREEMPT_DYNAMIC=y` with full
+  preemption compiled as default (`PREEMPT=y`), `HZ_1000=y`,
+  `SCHED_AUTOGROUP`, `SCHED_HRTICK`, `SCHED_SMT`, `SCHED_MC`,
+  `SCHED_MM_CID`, `UCLAMP_TASK`. `NO_HZ_IDLE` is kept (not
+  `NO_HZ_FULL`, which needs explicit `nohz_full=` and otherwise adds
+  context-tracking overhead).
+- **Speed over hardening**: kernel `-O3`; CPU mitigations, page-table
+  isolation, retpoline, KASLR, stack protector, VMAP_STACK, hardened
+  usercopy, fortify, init-on-alloc/free, SLUB freelist hardening/randomization,
+  page-allocator shuffling, random kmalloc caches, list hardening, audit and
+  LSM/sysfs security are disabled; debug info, BTF, tracing, kprobes and
+  module signatures are stripped.
+- **Memory / I/O**: transparent hugepages `always`, multi-generational LRU
+  (`LRU_GEN_ENABLED`), CPU-partial SLUB, io_uring, FUSE passthrough and
+  FUSE io_uring, zram/zstd swap, swap cache/zswap support.
+- **Compatibility**: `NTSYNC` for Wine/Proton, cgroup v2, namespaces,
+  seccomp, overlayfs, ext4/VFAT/ISO9660/squashfs/tmpfs, EFI/VESA/simpledrm
+  framebuffer console, virtio, common wired NICs (e1000/e1000e/igb/igc/r8169/
+  USB Ethernet) built in, wireless (cfg80211/mac80211) and HDA/USB audio as
+  modules. Hardware GPU drivers are intentionally left out until Mesa/X11
+  userspace exists; USB HID, xHCI/EHCI/OHCI/UHCI, PS/2 keyboard, AHCI and
+  NVMe are built in because the live initramfs has no udev/modprobe.
+
+## Boot command line
+
+Live and installed Limine entries pass:
+
+```
+preempt=full mitigations=off nokaslr nowatchdog
+```
+
+`preempt=full` makes the dynamic preemption mode full at runtime; the other
+flags turn off the mitigations the kernel left compiled in and remove the
+watchdog overhead. Serial consoles use `console=ttyS0,115200`; the live ISO
+also gets `rdinit=/sbin/init`.
+
+## Runtime tuning (`/etc/kelp/rc`)
+
+`/etc/kelp/rc` applies these best-effort CachyOS-style sysfs/sysctl knobs at
+boot (missing files are skipped so a trimmed kernel still boots):
+
+| Knob | Value | Why |
+| --- | --- | --- |
+| `vm/swappiness` | `100` | prefer zram swap over evicting file cache |
+| `vm/page-cluster` | `0` | no swap readahead |
+| `vm/vfs_cache_pressure` | `50` | keep dentry/inode cache |
+| `vm/compaction_proactiveness` | `0` | avoid background compaction |
+| `vm/watermark_boost_factor` | `0` | no watermark boosting |
+| `transparent_hugepage/enabled` | `always` | THP even below 512 MB RAM (kernel default turns it off) |
+| `transparent_hugepage/defrag` | `madvise` | match CachyOS default |
+| `vm/dirty_ratio` | `10` | batch writeback |
+| `vm/dirty_background_ratio` | `5` | batch background writeback |
+| `vm/dirty_writeback_centisecs` | `1000` | flush dirty pages less often |
+| `kernel/sched_cfs_bandwidth_slice_us` | `3000` | shorter CFS bandwidth slice |
+| `kernel/split_lock_mitigate` | `0` | no split-lock trap overhead |
+
+zram swap (`zstd`, 50% of RAM capped at 4 GiB) is configured in the same
+script using `/etc/kelp/zram.conf` as an override.

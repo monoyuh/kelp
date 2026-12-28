@@ -236,7 +236,8 @@ ROADMAP.md        what comes after the base system
 ## Docs
 
 - [Architecture](docs/architecture.md) — build pipeline, init, installer, `dive` internals
-- [Packaging](docs/packaging.md) — writing recipes and building `.prg` packages
+- [Packaging](docs/packaging.md) — writing recipes, building `.prg` packages and mirroring `pkg-repo`
+- [Kernel tuning](docs/kernel-tuning.md) — BORE/-O3 patches, config knobs and runtime sysctls
 - [Switching from Alpine](docs/from-alpine.md) — command map and design differences
 - [Roadmap](ROADMAP.md) — from solid base to X11/IceWM desktop and Wine/Steam
 
