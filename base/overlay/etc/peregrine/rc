@@ -1,0 +1,18 @@
+#!/bin/sh
+# One-shot boot script run by peregrine-init (PID 1) after the pseudo
+# filesystems are mounted and before services are started.
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+export PATH
+
+. /etc/os-release 2>/dev/null || true
+
+# Bring up the loopback interface (best effort; no network daemon is enabled
+# by default).
+if command -v ip >/dev/null 2>&1; then
+    ip link set lo up 2>/dev/null || true
+elif command -v ifconfig >/dev/null 2>&1; then
+    ifconfig lo 127.0.0.1 up 2>/dev/null || true
+fi
+
+printf '\nWelcome to %s (%s, kernel %s)\n' \
+    "${PRETTY_NAME:-Peregrine Linux}" "$(uname -m)" "$(uname -r)" >/dev/tty0 2>/dev/null || true

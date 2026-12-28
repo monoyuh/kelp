@@ -1,0 +1,162 @@
+#!/usr/bin/env bash
+# Peregrine Linux — generate the kernel configuration.
+#
+# Starts from the upstream x86_64 defconfig (broad hardware coverage, most
+# drivers as modules so unused hardware costs nothing) and tunes it for a
+# daily-driver desktop: full preemption is selectable on the command line,
+# zram/zstd swap compression, NT synchronization primitives for Wine/Proton,
+# and no debug/tracing payload.
+#
+# Usage: gen-config.sh <kernel-source-dir> <output-config>
+set -euo pipefail
+
+KERNEL_DIR="$1"
+OUTPUT="$2"
+
+cd "$KERNEL_DIR"
+make ARCH=x86_64 defconfig
+
+enable()  { ./scripts/config --enable "$@"; }
+disable() { ./scripts/config --disable "$@"; }
+module_() { ./scripts/config --module "$@"; }
+
+# ------------------------------------------------------------ boot & initrd
+enable CONFIG_BLK_DEV_INITRD
+enable CONFIG_RD_GZIP
+enable CONFIG_RD_ZSTD
+enable CONFIG_MODULES
+enable CONFIG_MODULE_UNLOAD
+
+# ------------------------------------------------------- desktop scheduling
+# PREEMPT_DYNAMIC: choose at boot between none/voluntary/full; the live ISO
+# passes preempt=full for snappy interactivity, servers can stay lazy.
+enable CONFIG_PREEMPT_DYNAMIC
+enable CONFIG_HZ_1000
+disable CONFIG_HZ_300
+disable CONFIG_HZ_250
+disable CONFIG_HZ_100
+disable CONFIG_NO_HZ_FULL
+enable CONFIG_NO_HZ_IDLE
+
+# Wine/Proton: NT synchronization primitives (ntsync) avoid spin-waiting.
+enable CONFIG_NTSYNC
+
+# Containers, sandboxes and modern browsers.
+enable CONFIG_CGROUPS
+enable CONFIG_CGROUP_PIDS
+enable CONFIG_CGROUP_FREEZER
+enable CONFIG_CGROUP_CPUACCT
+enable CONFIG_MEMCG
+enable CONFIG_NAMESPACES
+enable CONFIG_NET_NS
+enable CONFIG_PID_NS
+enable CONFIG_IPC_NS
+enable CONFIG_UTS_NS
+enable CONFIG_USER_NS
+enable CONFIG_POSIX_MQUEUE
+enable CONFIG_SECCOMP
+enable CONFIG_SECCOMP_FILTER
+
+# ------------------------------------------------------------- filesystems
+enable CONFIG_EXT4_FS
+enable CONFIG_VFAT_FS
+enable CONFIG_ISO9660_FS
+enable CONFIG_FUSE_FS
+enable CONFIG_OVERLAY_FS
+enable CONFIG_BLK_DEV_LOOP
+enable CONFIG_SQUASHFS
+enable CONFIG_TMPFS
+enable CONFIG_TMPFS_XATTR
+enable CONFIG_PROC_FS
+enable CONFIG_SYSFS
+enable CONFIG_DEVTMPFS
+enable CONFIG_DEVTMPFS_MOUNT
+module_ CONFIG_BTRFS_FS
+module_ CONFIG_XFS_FS
+module_ CONFIG_NTFS3_FS
+
+# Low-memory machines: zram swap compressed with zstd.
+enable CONFIG_ZRAM
+enable CONFIG_ZRAM_WRITEBACK
+enable CONFIG_ZSMALLOC
+enable CONFIG_CRYPTO_LZ4
+enable CONFIG_CRYPTO_ZSTD
+enable CONFIG_ZSWAP
+enable CONFIG_FRONTSWAP
+
+# --------------------------------------------------- console, EFI and video
+enable CONFIG_VT
+enable CONFIG_VT_CONSOLE
+enable CONFIG_SERIAL_8250
+enable CONFIG_SERIAL_8250_CONSOLE
+enable CONFIG_EFI
+enable CONFIG_EFI_STUB
+enable CONFIG_FB_EFI
+enable CONFIG_DRM
+enable CONFIG_DRM_SIMPLEDRM
+enable CONFIG_FRAMEBUFFER_CONSOLE
+enable CONFIG_SYSFB_SIMPLEFB
+enable CONFIG_INPUT_EVDEV
+module_ CONFIG_DRM_I915
+module_ CONFIG_DRM_AMDGPU
+module_ CONFIG_DRM_NOUVEAU
+module_ CONFIG_DRM_VIRTIO_GPU
+module_ CONFIG_SND_HDA_INTEL
+module_ CONFIG_SND_USB_AUDIO
+module_ CONFIG_USB_HID
+module_ CONFIG_HID_GENERIC
+
+# ---------------------------------------------------- networking & wireless
+enable CONFIG_NET
+enable CONFIG_INET
+enable CONFIG_PACKET
+enable CONFIG_UNIX
+module_ CONFIG_CFG80211
+module_ CONFIG_MAC80211
+enable CONFIG_WLAN
+module_ CONFIG_VIRTIO_NET
+module_ CONFIG_E1000
+module_ CONFIG_E1000E
+module_ CONFIG_R8169
+module_ CONFIG_IGB
+enable CONFIG_VIRTIO_PCI
+enable CONFIG_VIRTIO_BLK
+enable CONFIG_VIRTIO_CONSOLE
+
+# ------------------------------------------------------------- trim payload
+disable CONFIG_DEBUG_INFO
+disable CONFIG_DEBUG_INFO_DWARF_TOOLCHAIN_DEFAULT
+disable CONFIG_DEBUG_INFO_DWARF4
+disable CONFIG_DEBUG_INFO_DWARF5
+disable CONFIG_DEBUG_INFO_BTF
+disable CONFIG_DEBUG_KERNEL
+disable CONFIG_FTRACE
+disable CONFIG_TRACING
+disable CONFIG_KPROBES
+disable CONFIG_UPROBES
+disable CONFIG_KCOV
+disable CONFIG_GDB_SCRIPTS
+disable CONFIG_KALLSYMS_ALL
+disable CONFIG_KEYS
+disable CONFIG_SECURITY_LOCKDOWN_LSM
+disable CONFIG_MODULE_SIG
+disable CONFIG_MODULE_SIG_ALL
+disable CONFIG_SYSTEM_TRUSTED_KEYRING
+disable CONFIG_SYSTEM_BLACKLIST_KEYRING
+disable CONFIG_SYSTEM_REVOCATION_LIST
+disable CONFIG_MAGIC_SYSRQ
+disable CONFIG_SUSPEND
+disable CONFIG_HIBERNATION
+disable CONFIG_BLK_DEV_DRM
+disable CONFIG_DRM_LEGACY
+disable CONFIG_WERROR
+./scripts/config --set-str CONFIG_SYSTEM_TRUSTED_KEYS ""
+./scripts/config --set-str CONFIG_SYSTEM_REVOCATION_KEYS ""
+./scripts/config --set-str CONFIG_LOCALVERSION "-peregrine"
+
+make ARCH=x86_64 olddefconfig
+if [ "$(readlink -f .config)" != "$(readlink -f "$OUTPUT")" ]; then
+    cp .config "$OUTPUT"
+fi
+
+echo "Kernel config generated: $OUTPUT ($(wc -l < "$OUTPUT") lines)"

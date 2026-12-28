@@ -10,8 +10,9 @@
 
 use std::ffi::CString;
 use std::fs;
+use std::os::unix::process::ExitStatusExt;
 use std::path::Path;
-use std::process::{Child, Command, Stdio};
+use std::process::{Child, Command, ExitStatus, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
@@ -149,6 +150,9 @@ fn open_console() -> Option<fs::File> {
 struct Service {
     spec: ServiceSpec,
     child: Option<Child>,
+    /// Exit status collected by the orphan reaper (waitpid(-1)), which can
+    /// observe a service child before `Child::try_wait` does.
+    reaped: Option<ExitStatus>,
     started_at: Option<Instant>,
     next_spawn: Instant,
     quick_failures: u32,
@@ -160,6 +164,7 @@ impl Service {
         Service {
             spec,
             child: None,
+            reaped: None,
             started_at: None,
             next_spawn: Instant::now(),
             quick_failures: 0,
@@ -171,6 +176,10 @@ impl Service {
         let mut cmd = Command::new(&self.spec.exec[0]);
         cmd.args(&self.spec.exec[1..]);
         cmd.stdin(Stdio::null());
+        cmd.env("PATH", "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin");
+        cmd.env("HOME", "/root");
+        cmd.env("SHELL", "/bin/sh");
+        cmd.env("ENV", "/etc/profile");
         // getty and friends open their own terminal; everything else logs to
         // the console so boot problems are visible on serial.
         if let Some(file) = console {
@@ -205,39 +214,72 @@ impl Service {
     }
 
     fn poll(&mut self, console: &Option<fs::File>) {
-        let now = Instant::now();
-        if let Some(child) = self.child.as_mut() {
-            match child.try_wait() {
-                Ok(Some(status)) => {
-                    let ran = self.started_at.map(|t| t.elapsed()).unwrap_or_default();
-                    eprintln!(
-                        "peregrine-init: service '{}' exited ({status}) after {:.1}s",
-                        self.spec.name,
-                        ran.as_secs_f64()
-                    );
-                    self.child = None;
-                    self.started_at = None;
-                    if ran < Duration::from_secs(2) {
-                        self.quick_failures = self.quick_failures.saturating_add(1);
-                    } else {
-                        self.quick_failures = 0;
+        if self.child.is_some() {
+            let status = if let Some(status) = self.reaped.take() {
+                // Already collected by reap_orphans(); the Child handle is
+                // stale now and must not be waited on again.
+                self.child = None;
+                Some(status)
+            } else {
+                match self.child.as_mut().unwrap().try_wait() {
+                    Ok(Some(status)) => {
+                        self.child = None;
+                        Some(status)
                     }
-                    if self.spec.respawn && !SHUTDOWN.load(Ordering::SeqCst) {
-                        let backoff_ms = (500u64 << self.quick_failures.min(4)).min(5000);
-                        self.next_spawn = Instant::now() + Duration::from_millis(backoff_ms);
+                    Ok(None) => None,
+                    Err(e) => {
+                        eprintln!(
+                            "peregrine-init: error waiting on service '{}': {e}",
+                            self.spec.name
+                        );
+                        self.child = None;
+                        None
                     }
                 }
-                Ok(None) => {}
-                Err(e) => {
-                    eprintln!(
-                        "peregrine-init: error waiting on service '{}': {e}",
-                        self.spec.name
-                    );
-                    self.child = None;
+            };
+            if let Some(status) = status {
+                let ran = self.started_at.take().map(|t| t.elapsed()).unwrap_or_default();
+                eprintln!(
+                    "peregrine-init: service '{}' exited ({status}) after {:.1}s",
+                    self.spec.name,
+                    ran.as_secs_f64()
+                );
+                if ran < Duration::from_secs(2) {
+                    self.quick_failures = self.quick_failures.saturating_add(1);
+                } else {
+                    self.quick_failures = 0;
+                }
+                if self.spec.respawn && !SHUTDOWN.load(Ordering::SeqCst) {
+                    let backoff_ms = (500u64 << self.quick_failures.min(4)).min(5000);
+                    self.next_spawn = Instant::now() + Duration::from_millis(backoff_ms);
                 }
             }
-        } else if self.spec.respawn && now >= self.next_spawn && !SHUTDOWN.load(Ordering::SeqCst) {
+        }
+        if self.child.is_none()
+            && self.spec.respawn
+            && !SHUTDOWN.load(Ordering::SeqCst)
+            && Instant::now() >= self.next_spawn
+        {
             self.spawn(console);
+        }
+    }
+}
+
+/// Reap zombies that are not direct service children (orphans reparented to
+/// PID 1). Service children seen here have their status handed to the
+/// service so it can respawn with the usual backoff.
+fn reap_orphans(services: &mut [Service]) {
+    loop {
+        let mut status: libc::c_int = 0;
+        let pid = unsafe { libc::waitpid(-1, &mut status, libc::WNOHANG) };
+        if pid <= 0 {
+            break;
+        }
+        if let Some(svc) = services
+            .iter_mut()
+            .find(|s| s.child.as_ref().map(|c| c.id() as libc::pid_t) == Some(pid))
+        {
+            svc.reaped = Some(ExitStatus::from_raw(status));
         }
     }
 }
@@ -385,12 +427,18 @@ fn main() {
     };
 
     let mut services: Vec<Service> = services.into_iter().map(Service::new).collect();
+    let mut announced_boot = false;
     loop {
         if SHUTDOWN.load(Ordering::SeqCst) {
             shutdown(&mut services);
         }
         for svc in services.iter_mut() {
             svc.poll(&console);
+        }
+        reap_orphans(&mut services);
+        if !announced_boot {
+            eprintln!("peregrine-init: boot complete");
+            announced_boot = true;
         }
         std::thread::sleep(Duration::from_millis(100));
     }

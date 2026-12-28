@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+# Peregrine Linux — build binary .prg packages into build/repo/.
+#
+# Usage: ./scripts/build-packages.sh [PACKAGE...]
+#   With no arguments every package is built in dependency order.
+#   Requires the toolchain from toolchain/build.sh and a Rust toolchain.
+set -euo pipefail
+# shellcheck source=lib.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+
+require_toolchain
+for tool in zstd tar python3 sha256sum cargo rustc; do
+    command -v "$tool" >/dev/null 2>&1 || die "missing build tool: $tool"
+done
+
+export ROOT BUILD SOURCES TOOLCHAIN SYSROOT WORK REPO_OUT BIN_OUT KERNEL_OUT ARCH JOBS TARGET
+
+ALL_PACKAGES=(glibc gcc-runtime busybox dive peregrine-init kernel peregrine-base)
+if [ "$#" -gt 0 ]; then
+    packages=("$@")
+else
+    packages=("${ALL_PACKAGES[@]}")
+fi
+
+contains() {
+    local needle="$1"; shift
+    local item
+    for item in "$@"; do
+        [ "$item" = "$needle" ] && return 0
+    done
+    return 1
+}
+
+# ------------------------------------------------------------ Rust binaries
+mkdir -p "$BIN_OUT"
+log "Building Rust binaries (dive, peregrine-init) for $X86_64_LEVEL"
+RUSTFLAGS="${RUSTFLAGS:-} -C target-cpu=$X86_64_LEVEL" \
+    cargo build --release --locked --manifest-path "$ROOT/Cargo.toml" \
+    --bin dive --bin peregrine-init
+cp "$ROOT/target/release/dive" "$BIN_OUT/dive"
+cp "$ROOT/target/release/peregrine-init" "$BIN_OUT/peregrine-init"
+
+# ------------------------------------------------------------------ kernel
+if contains kernel "${packages[@]}"; then
+    bash "$ROOT/scripts/build-kernel.sh"
+fi
+
+# ---------------------------------------------------------------- packages
+mkdir -p "$REPO_OUT" "$REPO_OUT/.entries" "$REPO_OUT/$ARCH" "$WORK/stage"
+for pkg in "${packages[@]}"; do
+    recipe="$ROOT/packages/$pkg"
+    [ -f "$recipe/meta.env" ] || die "no recipe for package '$pkg'"
+    # shellcheck disable=SC1091
+    unset PKG_VERSION PKG_DESCRIPTION PKG_LICENSE PKG_DEPENDS
+    source "$recipe/meta.env"
+    [ -n "${PKG_VERSION:-}" ] || die "$pkg: meta.env did not set PKG_VERSION"
+
+    stage="$WORK/stage/$pkg"
+    rm -rf "$stage"
+    mkdir -p "$stage"
+    log "Building package $pkg $PKG_VERSION"
+    STAGE="$stage" PKG_NAME="$pkg" PKG_VERSION="$PKG_VERSION" bash "$recipe/build.sh"
+
+    bash "$ROOT/scripts/pack-package.sh" \
+        "$pkg" "$PKG_VERSION" "${PKG_DESCRIPTION:-}" "${PKG_LICENSE:-}" \
+        "${PKG_DEPENDS:-}" "$stage"
+done
+
+python3 "$ROOT/scripts/make-index.py" "$REPO_OUT"
+log "Repository ready: $REPO_OUT ($(du -sh "$REPO_OUT" | cut -f1))"

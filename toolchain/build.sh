@@ -141,7 +141,11 @@ if ! step_done glibc; then
     log "Building glibc $GLIBC_VERSION"
     rm -rf "$WORK/build/glibc" && mkdir -p "$WORK/build/glibc"
     cd "$WORK/build/glibc"
-    CC="$TARGET-gcc" CXX="$TARGET-g++" AR="$TARGET-ar" RANLIB="$TARGET-ranlib" \
+    # CXX=false: the stage-1 compiler has no C++ frontend yet (and no
+    # libstdc++), so glibc must not pick up the *host* g++ for its test
+    # helpers. configure detects the unusable C++ compiler and builds its
+    # support helpers in C instead.
+    CC="$TARGET-gcc" CXX=false AR="$TARGET-ar" RANLIB="$TARGET-ranlib" \
     "$WORK/src/glibc-$GLIBC_VERSION/configure" \
         --prefix=/usr \
         --host="$TARGET" \

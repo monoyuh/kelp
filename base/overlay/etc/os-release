@@ -1,0 +1,13 @@
+NAME="Peregrine Linux"
+PRETTY_NAME="Peregrine Linux @VERSION@"
+ID=peregrine
+ID_LIKE=linux
+VERSION_ID="@VERSION@"
+VERSION="@VERSION@ (Peregrine)"
+VERSION_CODENAME=peregrine
+BUILD_ID=rolling
+HOME_URL="https://github.com/monoyuh/peregrine"
+DOCUMENTATION_URL="https://github.com/monoyuh/peregrine#readme"
+BUG_REPORT_URL="https://github.com/monoyuh/peregrine/issues"
+ANSI_COLOR="0;36"
+LOGO=peregrine

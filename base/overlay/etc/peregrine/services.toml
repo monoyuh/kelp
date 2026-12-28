@@ -1,0 +1,13 @@
+# Services supervised by peregrine-init (PID 1).
+#
+# Each service is a program with arguments; it is respawned when it exits,
+# with backoff if it keeps crashing. getty -n -l /bin/sh gives a passwordless
+# root shell on the local console and on the serial port (for VMs and logs).
+
+[[service]]
+name = "tty1"
+exec = ["/bin/getty", "-n", "-l", "/bin/sh", "38400", "tty1", "linux"]
+
+[[service]]
+name = "ttyS0"
+exec = ["/bin/getty", "-n", "-l", "/bin/sh", "115200", "ttyS0", "vt100"]

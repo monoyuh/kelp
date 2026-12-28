@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+# Shared helpers for Peregrine build scripts. Source this file; do not run it.
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=../config/versions.env
+source "$ROOT/config/versions.env"
+
+# Everything generated lands under build/ (git-ignored) so the source tree
+# stays clean and CI can cache pieces independently.
+BUILD="${BUILD_DIR:-$ROOT/build}"
+SOURCES="${SOURCES_DIR:-$BUILD/sources}"
+TOOLCHAIN="${TOOLCHAIN_DIR:-$BUILD/toolchain}"
+SYSROOT="$TOOLCHAIN/$TARGET"
+REPO_OUT="${REPO_DIR:-$BUILD/repo}"
+WORK="${WORK_DIR:-$BUILD/work}"
+BIN_OUT="$BUILD/bin"
+KERNEL_OUT="$BUILD/kernel"
+ARCH="x86_64"
+JOBS="${JOBS:-$(nproc)}"
+
+# The cross toolchain's binutils and gcc are on PATH for every build step.
+case ":$PATH:" in
+    *":$TOOLCHAIN/bin:"*) ;;
+    *) export PATH="$TOOLCHAIN/bin:$PATH" ;;
+esac
+
+log() { printf '\033[1;36m==>\033[0m %s\n' "$*" >&2; }
+warn() { printf '\033[1;33mwarning:\033[0m %s\n' "$*" >&2; }
+die() { printf '\033[1;31merror:\033[0m %s\n' "$*" >&2; exit 1; }
+
+# Fetch a pinned source tarball into $SOURCES and verify its SHA-256 against
+# config/sources.sha256.
+fetch_source() {
+    local file="$1" url="$2"
+    mkdir -p "$SOURCES"
+    if [ ! -s "$SOURCES/$file" ]; then
+        log "Fetching $file"
+        curl -fL --retry 3 --retry-delay 2 -o "$SOURCES/$file.part" "$url"
+        mv "$SOURCES/$file.part" "$SOURCES/$file"
+    fi
+    verify_source "$file"
+}
+
+verify_source() {
+    local file="$1"
+    local line
+    line=$(grep -F "  $file" "$ROOT/config/sources.sha256" || true)
+    [ -n "$line" ] || die "no checksum pinned for $file in config/sources.sha256"
+    echo "$line" | (cd "$SOURCES" && sha256sum -c - --status -) \
+        || die "checksum mismatch for $file"
+}
+
+# Extract $SOURCES/<archive> once into $WORK/src/<dirname>.
+extract_source() {
+    local archive="$1" dirname="$2"
+    if [ ! -d "$WORK/src/$dirname" ]; then
+        mkdir -p "$WORK/src"
+        log "Extracting $archive"
+        tar -xf "$SOURCES/$archive" -C "$WORK/src"
+    fi
+    echo "$WORK/src/$dirname"
+}
+
+# Require the toolchain produced by toolchain/build.sh.
+require_toolchain() {
+    [ -x "$TOOLCHAIN/bin/$TARGET-gcc" ] || die "toolchain missing at $TOOLCHAIN (run ./toolchain/build.sh first)"
+    [ -f "$SYSROOT/usr/lib/libc.so.6" ] || [ -f "$SYSROOT/lib64/libc.so.6" ] \
+        || die "glibc runtime missing from $SYSROOT"
+}

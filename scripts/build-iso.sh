@@ -1,0 +1,91 @@
+#!/usr/bin/env bash
+# Peregrine Linux — assemble the live ISO.
+#
+# The root filesystem is installed from the freshly built binary repository
+# with `dive` itself (dogfooding: the same package manager users run), then
+# packed as a zstd-compressed cpio initramfs so the kernel mounts it as root.
+# A hybrid BIOS/UEFI ISO is produced with Limine.
+set -euo pipefail
+# shellcheck source=lib.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+
+DIVE="$BIN_OUT/dive"
+[ -x "$DIVE" ] || die "missing $DIVE (run ./scripts/build-packages.sh first)"
+[ -f "$KERNEL_OUT/vmlinuz-linux" ] || die "missing $KERNEL_OUT/vmlinuz-linux"
+[ -f "$REPO_OUT/index.json" ] || die "missing $REPO_OUT/index.json"
+for tool in cpio zstd xorriso; do
+    command -v "$tool" >/dev/null 2>&1 || die "missing ISO build tool: $tool"
+done
+
+ROOTFS="$BUILD/iso-root"
+ISO_DIR="$BUILD/iso"
+OUTPUT="$ROOT/peregrine-$PEREGRINE_VERSION-x86_64.iso"
+
+rm -rf "$ROOTFS" "$ISO_DIR"
+mkdir -p "$ROOTFS" "$ISO_DIR/boot" "$ISO_DIR/EFI/BOOT"
+
+log "Installing the base system into the live root with dive"
+"$DIVE" --root "$ROOTFS" --repo "$REPO_OUT" --quiet add peregrine-base kernel
+
+for path in bin/busybox bin/sh sbin/init init usr/bin/dive lib64/ld-linux-x86-64.so.2 \
+            lib64/libc.so.6 usr/lib/libc.so.6 lib64/ld-linux-x86-64.so.2 \
+            etc/peregrine/services.toml etc/peregrine/rc boot/vmlinuz-linux; do
+    [ -e "$ROOTFS/$path" ] || [ -L "$ROOTFS/$path" ] || die "rootfs is missing /$path"
+done
+"$DIVE" --root "$ROOTFS" list
+
+log "Building the initramfs (zstd cpio of the root filesystem)"
+(
+    cd "$ROOTFS"
+    find . -path ./boot -prune -o -print0 | LC_ALL=C sort -z \
+        | cpio --null -o --format=newc --owner=0:0 --reproducible 2>/dev/null
+) | zstd -T0 -19 -q -f -o "$ISO_DIR/boot/initramfs-linux.img"
+
+# ------------------------------------------------------------------- Limine
+fetch_source "limine-binary.tar.gz" \
+    "https://github.com/limine-bootloader/limine/releases/download/v$LIMINE_VERSION/limine-binary.tar.gz"
+LIMINE="$(extract_source "limine-binary.tar.gz" "limine-binary")"
+if [ ! -x "$LIMINE/limine" ]; then
+    log "Building the limine host tool"
+    make -C "$LIMINE" limine >/dev/null
+fi
+
+cp "$LIMINE/limine-bios-cd.bin" "$LIMINE/limine-uefi-cd.bin" "$ISO_DIR/"
+cp "$LIMINE/limine-bios.sys" "$ISO_DIR/boot/"
+cp "$LIMINE/BOOTX64.EFI" "$ISO_DIR/EFI/BOOT/"
+cp "$KERNEL_OUT/vmlinuz-linux" "$ISO_DIR/boot/vmlinuz-linux"
+
+cat > "$ISO_DIR/limine.conf" <<'EOF'
+# Peregrine Linux live ISO
+timeout: 2
+default_entry: 1
+serial: yes
+serial_baudrate: 115200
+
+/Peregrine Linux (live)
+    protocol: linux
+    kernel_path: boot():/boot/vmlinuz-linux
+    module_path: boot():/boot/initramfs-linux.img
+    cmdline: rdinit=/sbin/init console=tty0 console=ttyS0,115200 preempt=full loglevel=4
+
+/Peregrine Linux (verbose)
+    protocol: linux
+    kernel_path: boot():/boot/vmlinuz-linux
+    module_path: boot():/boot/initramfs-linux.img
+    cmdline: rdinit=/sbin/init console=tty0 console=ttyS0,115200 preempt=full loglevel=7
+EOF
+
+log "Building the hybrid ISO with xorriso"
+rm -f "$OUTPUT"
+xorriso -as mkisofs -R -r -J \
+    -b limine-bios-cd.bin \
+    -no-emul-boot -boot-load-size 4 -boot-info-table \
+    --efi-boot limine-uefi-cd.bin \
+    -efi-boot-part --efi-boot-image --protective-msdos-label \
+    -volid PEREGRINE -iso-level 3 \
+    -output "$OUTPUT" \
+    "$ISO_DIR" >/dev/null 2>&1
+
+"$LIMINE/limine" bios-install "$OUTPUT" >/dev/null
+
+log "ISO ready: $OUTPUT ($(du -h "$OUTPUT" | cut -f1))"

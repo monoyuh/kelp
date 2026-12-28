@@ -1,0 +1,21 @@
+{
+  "name": "Peregrine Linux",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu-24.04",
+  "features": {
+    "ghcr.io/devcontainers/features/rust:1": {},
+    "ghcr.io/devcontainers/features/github-cli:1": {}
+  },
+  "onCreateCommand": "sudo apt-get update -qq && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends build-essential flex bison texinfo gawk rsync xz-utils bzip2 curl ca-certificates python3 file bc libelf-dev libssl-dev cpio zstd xorriso kmod qemu-system-x86",
+  "postCreateCommand": "cargo test --workspace --locked",
+  "customizations": {
+    "vscode": {
+      "extensions": ["rust-lang.rust-analyzer", "timonwong.shellcheck"]
+    }
+  },
+  "hostRequirements": {
+    "cpus": 4,
+    "memory": "8gb",
+    "storage": "32gb"
+  },
+  "remoteUser": "vscode"
+}
