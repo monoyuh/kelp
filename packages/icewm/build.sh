@@ -81,7 +81,7 @@ cmake -S "$SRC" -B "$BUILDDIR" \
     -DXINERAMA=ON \
     -DCONFIG_XFREETYPE=ON \
     -DCONFIG_COREFONTS=OFF \
-    -DICESOUND=""
+    -DICESOUND=NONE
 cmake --build "$BUILDDIR" --parallel "$JOBS"
 DESTDIR="$STAGE" cmake --install "$BUILDDIR"
 
