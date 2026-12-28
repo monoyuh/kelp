@@ -42,10 +42,11 @@ that can replace an Alpine or Arch install for gaming and general use.
       ext2 root), mkfs with BusyBox, copy the live rootfs, Limine UEFI
       (`BOOTX64.EFI`) + BIOS (`limine bios-install`), fstab/hostname, direct
       `root=PARTUUID` boot without initramfs.
+- [x] Installed system mounts `/boot` (the ESP) from `/etc/fstab`; `peregrine-init`
+      resolves `PARTUUID=` through `/sys/class/block/*/uevent` without udev.
 - [ ] Installer follow-ups: root password / admin user creation, optional
-      zram swap, `--config` scripted mode for CI, mounting the target ESP at
-      `/boot` on the installed system, module loading (`modprobe`) for NIC/GPU
-      modules on installed boot.
+      zram swap, `--config` scripted mode for CI, module loading (`modprobe`)
+      for NIC/GPU modules on installed boot.
 - [ ] CI install test: install to a qcow2 in QEMU from the live ISO, reboot
       from the disk, reach a shell and run `dive`.
 - [ ] Persistent `pkg-repo` snapshots and release ISOs attached to GitHub

@@ -175,8 +175,10 @@ upstream x86-64 defconfig: `PREEMPT_DYNAMIC` (the live ISO boots with
 `preempt=full`), `HZ=1000`, `CONFIG_NTSYNC` (NT synchronization primitives
 for Wine/Proton), zram with zstd, overlayfs, cgroup v2, namespaces, seccomp,
 EFI/VESA framing and DRM fbdev console (so UEFI machines without VGA text
-mode still get a console), virtio, and common graphics/network drivers as
-modules, no debug info, tracing or module signature payload. USB HID,
+mode still get a console), virtio, and common network/audio drivers as
+modules, no debug info, tracing or module signature payload. Hardware GPU
+drivers (i915/amdgpu/nouveau/virtio-gpu) are left out until a Mesa/Wayland
+userspace is packaged; the console uses simpledrm/EFI and VESA. USB HID,
 xHCI/EHCI, PS/2 keyboard, AHCI and NVMe are built in because the live
 initramfs has no udev or module loader and must be usable on real hardware.
 Userspace is compiled for x86-64-v3; the kernel itself is built for generic
