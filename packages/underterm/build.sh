@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # underterm — low-RAM, CPU-drawn terminal, X11 build only (underterm-x11).
 # Needs the 0.6 X11 stack (libX11/Xext/Xft/Xrender/xcb, imlib2, fontconfig,
-# freetype, harfbuzz, zlib); not in ALL_PACKAGES until those recipes exist.
+# freetype, harfbuzz, zlib, expat, libpng).
 set -euo pipefail
 source "$ROOT/scripts/lib.sh"
 
@@ -10,7 +10,7 @@ fetch_source "underterm-$UNDERTERM_VERSION.tar.gz" \
 SRC="$(extract_source "underterm-$UNDERTERM_VERSION.tar.gz" "underterm-$UNDERTERM_VERSION")"
 cd "$SRC"
 
-deps=(xorgproto xtrans libX11 libXext libXft libXrender libxcb imlib2 zlib fontconfig freetype harfbuzz)
+deps=(xorgproto xtrans libX11 libXext libXft libXrender libxcb imlib2 zlib expat libpng fontconfig freetype harfbuzz)
 for dep in "${deps[@]}"; do
     [ -d "$WORK/stage/$dep/usr" ] \
         || die "underterm: $WORK/stage/$dep missing (build the X11 stack first)"
