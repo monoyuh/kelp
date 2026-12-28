@@ -1,21 +1,23 @@
 #!/usr/bin/env bash
-# icewm — lightweight X11 window manager for the planned 0.6 desktop.
+# icewm — lightweight X11 window manager for the 0.6 desktop.
 # Built with the imlib2 image backend (XPM enabled), XFT/Xinerama/Xrandr,
 # no session management (no display manager), no i18n/fribidi/gtk/rsvg and
-# no sound. Staged recipe; not yet in ALL_PACKAGES until the full X11 stack
-# is enabled.
+# no sound. Uses the upstream CMake build because the release tarball does
+# not ship the autotools-generated configure script.
 set -euo pipefail
 source "$ROOT/scripts/lib.sh"
 
 fetch_source "icewm-$ICEWM_VERSION.tar.lz" \
     "https://github.com/ice-wm/icewm/releases/download/$ICEWM_VERSION/icewm-$ICEWM_VERSION.tar.lz"
 command -v lzip >/dev/null 2>&1 || die "icewm: lzip is required to unpack the release tarball"
+for tool in cmake ninja pkg-config; do
+    command -v "$tool" >/dev/null 2>&1 || die "icewm: missing build tool $tool"
+done
 if [ ! -d "$WORK/src/icewm-$ICEWM_VERSION" ]; then
     mkdir -p "$WORK/src"
     lzip -dc "$SOURCES/icewm-$ICEWM_VERSION.tar.lz" | tar -xf - -C "$WORK/src"
 fi
 SRC="$WORK/src/icewm-$ICEWM_VERSION"
-cd "$SRC"
 
 DEPS_PKGS=(zlib xorgproto xtrans libXau libXdmcp xcb-proto libxcb expat libpng
     freetype fontconfig libX11 libXext libXrender libXfixes libXcursor
@@ -24,27 +26,58 @@ DEPS_PKGS=(zlib xorgproto xtrans libXau libXdmcp xcb-proto libxcb expat libpng
 DEPS="$WORK/icewm-deps"
 stage_deps_prefix "$DEPS" "${DEPS_PKGS[@]}"
 
-CC="$TARGET-gcc" CXX="$TARGET-g++" \
-./configure \
-    --host="$TARGET" \
-    --build=x86_64-pc-linux-gnu \
-    --prefix=/usr \
-    --libdir=/usr/lib \
-    --sysconfdir=/etc \
-    --disable-nls \
-    --disable-i18n \
-    --disable-sm \
-    --disable-xres \
-    --disable-fribidi \
-    --disable-menus-fdo \
-    --disable-librsvg \
-    --disable-gdk-pixbuf \
-    --enable-imlib2 \
-    --enable-xpm \
-    --with-icesound=no \
-    --with-xterm=underterm
-make -j"$JOBS"
-make DESTDIR="$STAGE" install
+CROSS="$WORK/icewm-cross.cmake"
+cat > "$CROSS" <<EOF_CMAKE
+set(CMAKE_SYSTEM_NAME Linux)
+set(CMAKE_SYSTEM_PROCESSOR x86_64)
+set(CMAKE_C_COMPILER "$TARGET-gcc")
+set(CMAKE_CXX_COMPILER "$TARGET-g++")
+set(CMAKE_AR "$TARGET-ar" CACHE FILEPATH "")
+set(CMAKE_STRIP "$TOOLCHAIN/bin/$TARGET-strip" CACHE FILEPATH "")
+set(CMAKE_C_FLAGS_INIT "-I$DEPS/usr/include")
+set(CMAKE_CXX_FLAGS_INIT "-I$DEPS/usr/include")
+set(CMAKE_EXE_LINKER_FLAGS_INIT "-L$DEPS/usr/lib -Wl,-rpath-link,$DEPS/usr/lib")
+set(CMAKE_SHARED_LINKER_FLAGS_INIT "-L$DEPS/usr/lib -Wl,-rpath-link,$DEPS/usr/lib")
+EOF_CMAKE
+
+BUILDDIR="$WORK/build-icewm"
+rm -rf "$BUILDDIR"
+cmake -S "$SRC" -B "$BUILDDIR" \
+    -G Ninja \
+    -DCMAKE_TOOLCHAIN_FILE="$CROSS" \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_INSTALL_PREFIX=/usr \
+    -DBINDIR=/usr/bin \
+    -DDATADIR=/usr/share \
+    -DLIBDIR=/usr/share/icewm \
+    -DCFGDIR=/etc/icewm \
+    -DDOCDIR=/usr/share/doc/icewm \
+    -DICEHELPIDX=/usr/share/doc/icewm/icewm.html \
+    -DMANDIR=/usr/share/man \
+    -DXTERMCMD=underterm \
+    -DBUILD_TESTING=OFF \
+    -DSKIP_TRANSLATIONS=ON \
+    -DENABLE_NLS=OFF \
+    -DCONFIG_I18N=OFF \
+    -DCONFIG_SESSION=OFF \
+    -DCONFIG_FDO_MENUS=OFF \
+    -DCONFIG_FRIBIDI=OFF \
+    -DHAVE_XRES=OFF \
+    -DCONFIG_IMLIB2=ON \
+    -DCONFIG_XPM=ON \
+    -DCONFIG_LIBPNG=OFF \
+    -DCONFIG_LIBJPEG=OFF \
+    -DCONFIG_GDK_PIXBUF_XLIB=OFF \
+    -DCONFIG_LIBRSVG=OFF \
+    -DCONFIG_NANOSVG=OFF \
+    -DCONFIG_SHAPE=ON \
+    -DCONFIG_XRANDR=ON \
+    -DXINERAMA=ON \
+    -DCONFIG_XFREETYPE=ON \
+    -DCONFIG_COREFONTS=OFF \
+    -DICESOUND=""
+cmake --build "$BUILDDIR" --parallel "$JOBS"
+DESTDIR="$STAGE" cmake --install "$BUILDDIR"
 
 rm -rf "$STAGE/usr/share/doc" "$STAGE/usr/share/man" "$STAGE/usr/share/locale"
 find "$STAGE/usr/bin" -maxdepth 1 -type f -name 'icewm*' \
