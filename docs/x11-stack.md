@@ -32,10 +32,14 @@ later recipes link against earlier `$WORK/stage/<pkg>` trees):
 | `libXpm` | XPM images | autotools | needs Xlib/Xext; useful for IceWM icons/theme |
 | `libfontenc`, `libXfont2`, `libxkbfile` | Xorg font/keymap support | autotools | needed by xorg-server |
 
-Recipes for `xorgproto` (2026.1), `xtrans` (1.6.0), `libXau` (1.0.12),
-`libXdmcp` (1.1.5) and `zlib` (1.4) are already staged with pinned checksums
-under `packages/` (not yet in `ALL_PACKAGES`, so CI does not build them
-until the rest of the chain is ready).
+Already staged with pinned checksums under `packages/` (not yet in
+`ALL_PACKAGES`, so CI does not build them until the rest of the chain is
+ready): `xorgproto` (2026.1), `xtrans` (1.6.0), `libXau` (1.0.12),
+`libXdmcp` (1.1.5), `zlib` (1.4), `expat` (2.11.0), `libpng` (1.6.59),
+`freetype` (2.15.0) and `fontconfig` (2.16.0). Each recipe merges its
+dependencies' staged trees into a private prefix and points pkg-config at
+that prefix through `PKG_CONFIG_SYSROOT_DIR`, so host libraries are never
+picked up.
 
 ## Layer 2 — graphics/font foundations
 
