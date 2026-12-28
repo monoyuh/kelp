@@ -1,0 +1,10 @@
+#!/bin/sh
+# Kelp launcher for doomgeneric: default to the Freedoom Phase 1 WAD.
+# Extra arguments are passed through to the engine.
+IWAD="${KELP_DOOM_IWAD:-/usr/share/doom/freedoom1.wad}"
+if [ ! -r "$IWAD" ]; then
+    echo "doom: no WAD at $IWAD" >&2
+    echo "doom: install game data with 'dive add freedoom', or set KELP_DOOM_IWAD" >&2
+    exit 1
+fi
+exec /usr/bin/doomgeneric -iwad "$IWAD" "$@"

@@ -152,3 +152,15 @@ in `config/kernel/gen-config.sh` and split firmware into vendor packages.
 The whole 0.6 chain is now enabled in `ALL_PACKAGES` (CI validates it) and
 `kelp-desktop` is baked into the live ISO; the installed base remains the
 minimal `kelp-base` + `kernel` set, with desktop packages installed via `dive`.
+
+## Optional: Doom on the base console
+
+`doomgeneric` (upstream commit `e257a095`, Linux VT backend) and `freedoom`
+(Phase 1 + Phase 2 WADs) are optional packages, not part of the live ISO.
+The VT backend writes straight to `/dev/fb0`, reads keyboards from
+`/dev/input/event*` and needs no X11/SDL/audio server, so it runs on the
+minimal 0.3 base console. After `dive sync && dive add doomgeneric freedoom`,
+run `doom` (wrapper) or `doomgeneric -iwad /usr/share/doom/freedoom1.wad`;
+`freedoom2.wad` is the Doom II-compatible IWAD. On X11 desktops the same
+`doom` command takes over the current VT, so run it from a switchable console
+or wait for a windowed SDL/X11 port package.
