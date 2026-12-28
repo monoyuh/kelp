@@ -157,6 +157,9 @@ struct Service {
     next_spawn: Instant,
     quick_failures: u32,
     logged_starts: u32,
+    /// Whether this service has ever been spawned. `respawn = false` means
+    /// "start once and do not restart", not "never start".
+    started_once: bool,
 }
 
 impl Service {
@@ -169,7 +172,15 @@ impl Service {
             next_spawn: Instant::now(),
             quick_failures: 0,
             logged_starts: 0,
+            started_once: false,
         }
+    }
+
+    fn wants_spawn(&self) -> bool {
+        self.child.is_none()
+            && !SHUTDOWN.load(Ordering::SeqCst)
+            && (self.spec.respawn || !self.started_once)
+            && Instant::now() >= self.next_spawn
     }
 
     fn spawn(&mut self, console: &Option<fs::File>) {
@@ -255,11 +266,8 @@ impl Service {
                 }
             }
         }
-        if self.child.is_none()
-            && self.spec.respawn
-            && !SHUTDOWN.load(Ordering::SeqCst)
-            && Instant::now() >= self.next_spawn
-        {
+        if self.wants_spawn() {
+            self.started_once = true;
             self.spawn(console);
         }
     }
@@ -504,5 +512,28 @@ exec = ["/bin/sh"]
     #[test]
     fn empty_document_is_valid_and_empty() {
         assert!(parse_services("").unwrap().is_empty());
+    }
+
+    #[test]
+    fn one_shot_service_spawns_once_but_respawning_spawns_again() {
+        let one_shot = ServiceSpec {
+            name: "oneshot".into(),
+            exec: vec!["/bin/true".into()],
+            respawn: false,
+        };
+        let mut svc = Service::new(one_shot);
+        assert!(svc.wants_spawn(), "respawn = false must still start once");
+        svc.started_once = true;
+        assert!(!svc.wants_spawn(), "one-shot service must not restart");
+
+        let respawn = ServiceSpec {
+            name: "respawn".into(),
+            exec: vec!["/bin/true".into()],
+            respawn: true,
+        };
+        let mut svc = Service::new(respawn);
+        assert!(svc.wants_spawn());
+        svc.started_once = true;
+        assert!(svc.wants_spawn(), "respawn = true may start again");
     }
 }
