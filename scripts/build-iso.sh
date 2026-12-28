@@ -35,7 +35,10 @@ for path in bin/busybox bin/sh sbin/init init usr/bin/dive \
 done
 [ -e "$ROOTFS/lib64/libc.so.6" ] || [ -e "$ROOTFS/usr/lib/libc.so.6" ] \
     || die "rootfs is missing libc.so.6"
+"$DIVE" --root "$ROOTFS" verify
 "$DIVE" --root "$ROOTFS" list
+# Do not ship the package download cache inside the live initramfs.
+"$DIVE" --root "$ROOTFS" --quiet clean
 
 log "Building the initramfs (zstd cpio of the root filesystem)"
 # /boot is included so the live system carries /boot/vmlinuz-linux, which
