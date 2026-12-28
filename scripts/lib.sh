@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Shared helpers for Peregrine build scripts. Source this file; do not run it.
+# Shared helpers for Kelp build scripts. Source this file; do not run it.
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # shellcheck source=../config/versions.env

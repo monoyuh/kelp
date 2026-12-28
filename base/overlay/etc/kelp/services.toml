@@ -1,4 +1,4 @@
-# Services supervised by peregrine-init (PID 1).
+# Services supervised by kelp-init (PID 1).
 #
 # Each service is a program with arguments; it is respawned when it exits,
 # with backoff if it keeps crashing. getty -n -l /bin/sh gives a passwordless
@@ -20,4 +20,4 @@ respawn = false
 # the script simply sleeps, so live/offline boots stay quiet.
 [[service]]
 name = "network"
-exec = ["/bin/sh", "/etc/peregrine/net.sh"]
+exec = ["/bin/sh", "/etc/kelp/net.sh"]

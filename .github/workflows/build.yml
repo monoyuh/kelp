@@ -27,12 +27,12 @@ jobs:
 
       - name: Shell and Python syntax checks
         run: |
-          for f in toolchain/build.sh scripts/*.sh packages/*/build.sh config/kernel/gen-config.sh base/overlay/etc/peregrine/rc base/overlay/etc/peregrine/net.sh; do
+          for f in toolchain/build.sh scripts/*.sh packages/*/build.sh config/kernel/gen-config.sh base/overlay/etc/kelp/rc base/overlay/etc/kelp/net.sh; do
             bash -n "$f"
           done
           python3 -m py_compile scripts/*.py
 
-      - name: Rust unit and CLI tests (dive, peregrine-init, peregrine-install)
+      - name: Rust unit and CLI tests (dive, kelp-init, kelp-install)
         run: cargo test --workspace --locked
 
   toolchain:
@@ -151,7 +151,7 @@ jobs:
           path: build
 
       - name: Restore executable bits on tools
-        run: chmod +x build/bin/dive build/bin/peregrine-init build/bin/peregrine-install
+        run: chmod +x build/bin/dive build/bin/kelp-init build/bin/kelp-install
 
       - name: Install ISO and VM tools
         run: |
@@ -163,13 +163,13 @@ jobs:
         run: ./scripts/build-iso.sh
 
       - name: Smoke boot the ISO in QEMU, BIOS (512 MB RAM)
-        run: ./scripts/smoke-test.py peregrine-*-x86_64.iso build/smoke.log
+        run: ./scripts/smoke-test.py kelp-*-x86_64.iso build/smoke.log
 
       - name: Smoke boot the ISO in QEMU, UEFI (512 MB RAM)
-        run: ./scripts/smoke-test.py peregrine-*-x86_64.iso build/smoke-uefi.log --uefi
+        run: ./scripts/smoke-test.py kelp-*-x86_64.iso build/smoke-uefi.log --uefi
 
       - name: Install to disk, reboot and log in (BIOS, QEMU)
-        run: ./scripts/install-test.py peregrine-*-x86_64.iso build/install-test-work bios build/install-test.log
+        run: ./scripts/install-test.py kelp-*-x86_64.iso build/install-test-work bios build/install-test.log
 
       - name: Upload smoke logs
         if: always()
@@ -184,8 +184,8 @@ jobs:
       - name: Upload live ISO
         uses: actions/upload-artifact@v4
         with:
-          name: peregrine-live-iso
-          path: peregrine-*-x86_64.iso
+          name: kelp-live-iso
+          path: kelp-*-x86_64.iso
           if-no-files-found: error
 
       - name: Publish binary package repository (pkg-repo branch)

@@ -1,15 +1,15 @@
 # Switching from Alpine
 
-Peregrine keeps what makes Alpine attractive — small base, binary packages,
+Kelp keeps what makes Alpine attractive — small base, binary packages,
 BusyBox-style minimalism, fast boot — and changes the two things that cause
 friction for desktop and gaming use: the C library and the systems layer.
 
-| | Alpine | Peregrine |
+| | Alpine | Kelp |
 | --- | --- | --- |
 | libc | musl | glibc 2.44 (no musl, no compat layer) |
 | Packages | `.apk` + `apk` (C) | `.prg` (zstd tar) + `dive` (Rust) |
 | Repository | APKINDEX + `.apk` | `index.json` + one `.prg` per package |
-| Init | OpenRC (shell scripts) | `peregrine-init` (Rust PID 1, TOML services) |
+| Init | OpenRC (shell scripts) | `kelp-init` (Rust PID 1, TOML services) |
 | Shell/userland | BusyBox | BusyBox (same applets) |
 | CPU baseline | x86-64 (often v2) | x86-64-v3 (Haswell: AVX2/FMA/BMI2) |
 | `/` layout | merged `/usr` with `/bin` etc. symlinks | traditional FHS (`/bin`, `/sbin`, `/lib64`, `/usr`) |
@@ -21,17 +21,17 @@ Most proprietary Linux software is built against glibc. On musl that includes
 Wine/Proton games (osu!stable, many Steam titles), closed-source tools and
 some language runtimes. The typical workaround is a second libc plus a
 container or namespace launcher (bubblewrap, Flatpak sandboxes, `proot`,
-distrobox). That adds latency and moving parts. Peregrine only ships glibc,
+distrobox). That adds latency and moving parts. Kelp only ships glibc,
 so ordinary glibc binaries run directly on the host.
 
 The tradeoff is a slightly larger libc (~3 MB vs ~600 KB). That is noise next
 to a desktop install, and the base system is still minimal: BusyBox, glibc,
-`dive`, `peregrine-init`, a kernel and a few config files, with nothing else
+`dive`, `kelp-init`, a kernel and a few config files, with nothing else
 running by default.
 
 ## Command map
 
-| Alpine | Peregrine |
+| Alpine | Kelp |
 | --- | --- |
 | `apk add foo` | `dive add foo` |
 | `apk del foo` | `dive del foo` |
@@ -52,8 +52,8 @@ every archive before unpacking any file.
 
 ## Services
 
-Alpine uses OpenRC init scripts under `/etc/init.d`. Peregrine's PID 1 reads
-`/etc/peregrine/services.toml`:
+Alpine uses OpenRC init scripts under `/etc/init.d`. Kelp's PID 1 reads
+`/etc/kelp/services.toml`:
 
 ```toml
 [[service]]
@@ -61,15 +61,15 @@ name = "ttyS0"
 exec = ["/sbin/getty", "-n", "-l", "/bin/sh", "115200", "ttyS0", "vt100"]
 ```
 
-There is also a one-shot `/etc/peregrine/rc` hook that runs before services
+There is also a one-shot `/etc/kelp/rc` hook that runs before services
 start (used for loopback and the console welcome). Services are respawned on
 exit with backoff; `respawn = false` makes a service one-shot. `SIGTERM`,
 `SIGINT` and Ctrl-Alt-Del stop services and power off.
 
 ## What is not here yet
 
-Peregrine 0.3.0 is a live base system: serial/console shell, `dive`, kernel,
-live ISO, binary repository and an experimental `peregrine-install` disk
+Kelp 0.3.0 is a live base system: serial/console shell, `dive`, kernel,
+live ISO, binary repository and an experimental `kelp-install` disk
 installer. There is no network daemon or user/password setup yet, no package
 set beyond the base, and no desktop stack or Wine. See
 [../ROADMAP.md](../ROADMAP.md); packages are added as recipes and built in CI

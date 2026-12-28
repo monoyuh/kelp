@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Peregrine Linux — build binary .prg packages into build/repo/.
+# Kelp Linux — build binary .prg packages into build/repo/.
 #
 # Usage: ./scripts/build-packages.sh [PACKAGE...]
 #   With no arguments every package is built in dependency order.
@@ -15,8 +15,8 @@ done
 
 export ROOT BUILD SOURCES TOOLCHAIN SYSROOT WORK REPO_OUT BIN_OUT KERNEL_OUT ARCH JOBS TARGET
 
-ALL_PACKAGES=(glibc gcc-runtime busybox limine dive peregrine-init peregrine-install kernel \
-    ca-certificates libnl openssl wpa_supplicant ncurses nano peregrine-base)
+ALL_PACKAGES=(glibc gcc-runtime busybox limine dive kelp-init kelp-install kernel \
+    ca-certificates libnl openssl wpa_supplicant ncurses nano kelp-base)
 if [ "$#" -gt 0 ]; then
     packages=("$@")
 else
@@ -34,13 +34,13 @@ contains() {
 
 # ------------------------------------------------------------ Rust binaries
 mkdir -p "$BIN_OUT"
-log "Building Rust binaries (dive, peregrine-init, peregrine-install) for $X86_64_LEVEL"
+log "Building Rust binaries (dive, kelp-init, kelp-install) for $X86_64_LEVEL"
 RUSTFLAGS="${RUSTFLAGS:-} -C target-cpu=$X86_64_LEVEL" \
     cargo build --release --locked --manifest-path "$ROOT/Cargo.toml" \
-    --bin dive --bin peregrine-init --bin peregrine-install
+    --bin dive --bin kelp-init --bin kelp-install
 cp "$ROOT/target/release/dive" "$BIN_OUT/dive"
-cp "$ROOT/target/release/peregrine-init" "$BIN_OUT/peregrine-init"
-cp "$ROOT/target/release/peregrine-install" "$BIN_OUT/peregrine-install"
+cp "$ROOT/target/release/kelp-init" "$BIN_OUT/kelp-init"
+cp "$ROOT/target/release/kelp-install" "$BIN_OUT/kelp-install"
 
 # ------------------------------------------------------------------ kernel
 if contains kernel "${packages[@]}"; then

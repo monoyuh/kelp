@@ -1,10 +1,10 @@
-//! Minimal GPT partition table writer for peregrine-install.
+//! Minimal GPT partition table writer for kelp-install.
 //!
 //! Creates a 128-entry GPT with protective MBR, primary header at LBA 1 and
 //! backup entries/header at the end of the disk. Layout is fixed:
 //!   1. EFI System Partition (FAT32)
 //!   2. BIOS boot partition (raw, for Limine's BIOS stages)
-//!   3. Peregrine root (ext2/ext4 driver)
+//!   3. Kelp root (ext2/ext4 driver)
 
 use std::fs::File;
 use std::io::{Read, Write};
@@ -150,7 +150,7 @@ impl Layout {
                 unique_guid: Guid::random(rng)?,
                 first_lba: root_first,
                 last_lba: last_usable,
-                name: "Peregrine root".into(),
+                name: "Kelp root".into(),
             },
         })
     }

@@ -1,5 +1,5 @@
 #!/bin/sh
-# BusyBox udhcpc hook used by Peregrine Linux (live and installed).
+# BusyBox udhcpc hook used by Kelp Linux (live and installed).
 # Configure an interface manually with: udhcpc -i eth0
 RESOLV_CONF=/etc/resolv.conf
 

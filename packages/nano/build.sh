@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# nano — small, familiar console text editor. This is Peregrine's editor
+# nano — small, familiar console text editor. This is Kelp's editor
 # instead of vim. Optional features that pull in extra dependencies (NLS,
 # libmagic, spell checker, linter) are disabled; syntax highlighting uses the
 # bundled /usr/share/nano definitions.

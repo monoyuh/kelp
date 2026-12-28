@@ -2,7 +2,7 @@
 # Helpers for GitHub Actions toolchain cache keys.
 #
 # The toolchain cache must depend only on inputs that actually build the
-# toolchain (binutils/GCC/glibc/Linux versions, Peregrine version string and
+# toolchain (binutils/GCC/glibc/Linux versions, Kelp version string and
 # their checksums), not on unrelated package versions or package checksums.
 #
 # Usage: toolchain-cache.sh key|check|stamp
@@ -14,7 +14,7 @@ source "$ROOT/config/versions.env"
 key() {
     {
         cat "$ROOT/toolchain/build.sh"
-        grep -E '^(BINUTILS|GCC|GLIBC|LINUX|PEREGRINE)_VERSION=' "$ROOT/config/versions.env"
+        grep -E '^(BINUTILS|GCC|GLIBC|LINUX|KELP)_VERSION=' "$ROOT/config/versions.env"
         grep -E '^[0-9a-f]{64}  (binutils|gcc|glibc|linux)-.*\.tar\.xz$' "$ROOT/config/sources.sha256"
     } | sha256sum | awk '{print $1}'
 }

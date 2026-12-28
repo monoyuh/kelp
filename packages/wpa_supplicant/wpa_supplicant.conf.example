@@ -1,4 +1,4 @@
-# Example /etc/wpa_supplicant/wpa_supplicant.conf for Peregrine Linux.
+# Example /etc/wpa_supplicant/wpa_supplicant.conf for Kelp Linux.
 # Copy this file to /etc/wpa_supplicant/wpa_supplicant.conf (mode 0600) and
 # add your networks, for example with:
 #

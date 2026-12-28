@@ -1,12 +1,12 @@
 [package]
-name = "peregrine-init"
+name = "kelp-init"
 version = "0.3.0"
 edition = "2021"
-description = "PID 1 and service supervisor for Peregrine Linux"
+description = "PID 1 and service supervisor for Kelp Linux"
 license = "GPL-3.0-or-later"
 
 [[bin]]
-name = "peregrine-init"
+name = "kelp-init"
 path = "src/main.rs"
 
 [dependencies]

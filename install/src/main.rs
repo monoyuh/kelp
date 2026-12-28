@@ -1,4 +1,4 @@
-//! peregrine-install — install Peregrine Linux onto a disk.
+//! kelp-install — install Kelp Linux onto a disk.
 //!
 //! Run from the live ISO as root. Creates a GPT with an EFI System Partition
 //! (FAT32), a 1 MiB BIOS boot partition for Limine, and an ext2 root
@@ -29,15 +29,15 @@ const BLKGETSIZE64: libc::c_ulong = 0x8008_1272;
 const BLKRRPART: libc::c_ulong = 0x125f;
 
 const USAGE: &str = "\
-peregrine-install — install Peregrine Linux onto a disk
+kelp-install — install Kelp Linux onto a disk
 
-Usage: peregrine-install [OPTIONS] [<DISK>]
+Usage: kelp-install [OPTIONS] [<DISK>]
 
   <DISK>                    whole block device to erase and install to
                             (e.g. /dev/sda), or set disk= in --config
   -y, --yes                 do not ask for confirmation
       --efi-size MiB        EFI System Partition size (default: 256, 64-4096)
-      --hostname NAME       hostname for the installed system (default: peregrine)
+      --hostname NAME       hostname for the installed system (default: kelp)
       --root-password PW    set the root password (SHA-512 crypt) and require
                             login on the console; use '-' to read one line from
                             standard input
@@ -54,7 +54,7 @@ Command-line options override values from --config.
 The disk gets a GPT with three partitions:
   1. EFI System Partition (FAT32) — Limine UEFI loader, kernel and config
   2. BIOS boot partition (raw 1 MiB) — Limine BIOS stage 2
-  3. Linux root (ext2) — the Peregrine filesystem
+  3. Linux root (ext2) — the Kelp filesystem
 
 ALL DATA ON THE TARGET DISK IS DESTROYED.
 ";
@@ -85,7 +85,7 @@ fn main() {
     match run() {
         Ok(()) => {}
         Err(err) => {
-            eprintln!("peregrine-install: error: {err}");
+            eprintln!("kelp-install: error: {err}");
             std::process::exit(1);
         }
     }
@@ -109,7 +109,7 @@ fn parse_args() -> Result<Options, String> {
                 std::process::exit(0);
             }
             "-V" | "--version" => {
-                println!("peregrine-install {VERSION}");
+                println!("kelp-install {VERSION}");
                 std::process::exit(0);
             }
             "-y" | "--yes" => cli.yes = Some(true),
@@ -185,7 +185,7 @@ fn parse_args() -> Result<Options, String> {
     };
 
     let disk = raw.disk.take().ok_or("missing target disk (try --help)")?;
-    let hostname = raw.hostname.take().unwrap_or_else(|| "peregrine".into());
+    let hostname = raw.hostname.take().unwrap_or_else(|| "kelp".into());
     validate_hostname(&hostname)?;
     let efi_mib = raw.efi_mib.unwrap_or(256);
     if !(64..=4096).contains(&efi_mib) {
@@ -397,7 +397,7 @@ fn install(opts: &Options) -> Result<(), String> {
         "Partitions: EFI {} MiB, BIOS boot 1 MiB, root {:.1} GiB (ext2)",
         opts.efi_mib, root_gib
     );
-    println!("This will ERASE ALL DATA on {} and install Peregrine Linux.", disk_path.display());
+    println!("This will ERASE ALL DATA on {} and install Kelp Linux.", disk_path.display());
     if !opts.yes {
         eprint!("Type 'yes' to continue: ");
         io::stderr().flush().ok();
@@ -410,7 +410,7 @@ fn install(opts: &Options) -> Result<(), String> {
         }
     }
 
-    eprintln!("peregrine-install: writing partition table");
+    eprintln!("kelp-install: writing partition table");
     layout.write(&mut disk_file)?;
     // Limine's BIOS installer refuses a BIOS boot partition that still carries
     // a filesystem signature and uses the start of the partition, so clear it.
@@ -426,7 +426,7 @@ fn install(opts: &Options) -> Result<(), String> {
     let reread = unsafe { libc::ioctl(disk_file.as_raw_fd(), BLKRRPART) };
     if reread != 0 {
         let err = io::Error::last_os_error();
-        eprintln!("peregrine-install: warning: BLKRRPART failed: {err}; trying blockdev --rereadpt");
+        eprintln!("kelp-install: warning: BLKRRPART failed: {err}; trying blockdev --rereadpt");
         drop(disk_file);
         let _ = run_busybox(&["blockdev", "--rereadpt", &disk_path.to_string_lossy()]);
     } else {
@@ -439,11 +439,11 @@ fn install(opts: &Options) -> Result<(), String> {
     wait_for_node(&esp_dev)?;
     wait_for_node(&root_dev)?;
 
-    eprintln!("peregrine-install: formatting {} (FAT32) and {} (ext2)", esp_dev.display(), root_dev.display());
-    run_busybox(&["mkfs.vfat", "-n", "PRGESP", &esp_dev.to_string_lossy()])?;
-    run_busybox(&["mke2fs", "-F", "-L", "PEREGRINE", &root_dev.to_string_lossy()])?;
+    eprintln!("kelp-install: formatting {} (FAT32) and {} (ext2)", esp_dev.display(), root_dev.display());
+    run_busybox(&["mkfs.vfat", "-n", "KELPESP", &esp_dev.to_string_lossy()])?;
+    run_busybox(&["mke2fs", "-F", "-L", "KELP", &root_dev.to_string_lossy()])?;
 
-    let mountpoint = PathBuf::from(format!("/tmp/peregrine-install.{}", std::process::id()));
+    let mountpoint = PathBuf::from(format!("/tmp/kelp-install.{}", std::process::id()));
     fs::create_dir_all(&mountpoint).map_err(|e| format!("cannot create {}: {e}", mountpoint.display()))?;
     let boot_mount = mountpoint.join("boot");
     let root_uuid = layout.root.unique_guid.to_canonical();
@@ -453,7 +453,7 @@ fn install(opts: &Options) -> Result<(), String> {
         fs::create_dir_all(&boot_mount).map_err(|e| format!("cannot create /boot mountpoint: {e}"))?;
         mount(&esp_dev, &boot_mount, "vfat")?;
 
-        eprintln!("peregrine-install: copying the root filesystem");
+        eprintln!("kelp-install: copying the root filesystem");
         copy_rootfs(&mountpoint)?;
         if opts.root_password.is_some() {
             configure_accounts(&mountpoint, opts)?;
@@ -502,7 +502,7 @@ fn install(opts: &Options) -> Result<(), String> {
 
     // Limine writes its BIOS stage 1/2 into the raw BIOS boot partition. The
     // host tool embeds the stage 2 image.
-    eprintln!("peregrine-install: installing Limine for BIOS boot");
+    eprintln!("kelp-install: installing Limine for BIOS boot");
     let out = Command::new(LIMINE)
         .args(["bios-install", "--quiet"])
         .arg(&disk_path)
@@ -517,7 +517,7 @@ fn install(opts: &Options) -> Result<(), String> {
     }
     unsafe { libc::sync() };
 
-    println!("Installed Peregrine Linux to {}", disk_path.display());
+    println!("Installed Kelp Linux to {}", disk_path.display());
     println!("  root PARTUUID: {root_uuid}");
     println!("  UEFI and legacy BIOS boot are both installed (Limine).");
     if opts.root_password.is_some() {
@@ -802,7 +802,7 @@ fn append_line_if_missing(text: &mut String, prefix: &str, line: &str) {
 }
 
 fn login_services_toml() -> String {
-    r#"# Services supervised by peregrine-init (PID 1), installed with console login.
+    r#"# Services supervised by kelp-init (PID 1), installed with console login.
 #
 # Each service is a program with arguments; it is respawned when it exits,
 # with backoff if it keeps crashing. getty asks for a username and password
@@ -820,7 +820,7 @@ respawn = false
 # Automatic DHCP on wired Ethernet interfaces.
 [[service]]
 name = "network"
-exec = ["/bin/sh", "/etc/peregrine/net.sh"]
+exec = ["/bin/sh", "/etc/kelp/net.sh"]
 "#
     .to_string()
 }
@@ -865,7 +865,7 @@ fn configure_accounts(root: &Path, opts: &Options) -> Result<(), String> {
             &mut passwd,
             &format!("{user}:"),
             &format!(
-                "{user}:x:{FIRST_USER_UID}:{FIRST_USER_UID}:Peregrine User:/home/{user}:/bin/sh"
+                "{user}:x:{FIRST_USER_UID}:{FIRST_USER_UID}:Kelp User:/home/{user}:/bin/sh"
             ),
         );
         append_line_if_missing(
@@ -915,7 +915,7 @@ fn configure_accounts(root: &Path, opts: &Options) -> Result<(), String> {
     write_system_file(&group_path, &group, 0o644)?;
     write_system_file(&shadow_path, &shadow, 0o600)?;
     write_system_file(
-        &root.join("etc/peregrine/services.toml"),
+        &root.join("etc/kelp/services.toml"),
         &login_services_toml(),
         0o644,
     )?;
@@ -924,7 +924,7 @@ fn configure_accounts(root: &Path, opts: &Options) -> Result<(), String> {
 
 fn fstab(root_uuid: &str, esp_uuid: &str) -> String {
     format!(
-        "# /etc/fstab - generated by peregrine-install\n\
+        "# /etc/fstab - generated by kelp-install\n\
          # <file system>                              <mount point>  <type>  <options>                 <dump>  <pass>\n\
          PARTUUID={root_uuid}  /      ext2  rw,relatime               0  1\n\
          PARTUUID={esp_uuid}   /boot  vfat  rw,relatime,fmask=0022,dmask=0022  0  2\n"
@@ -933,18 +933,18 @@ fn fstab(root_uuid: &str, esp_uuid: &str) -> String {
 
 fn limine_conf(root_uuid: &str) -> String {
     format!(
-        "# Peregrine Linux — installed system, generated by peregrine-install\n\
+        "# Kelp Linux — installed system, generated by kelp-install\n\
          timeout: 3\n\
          default_entry: 1\n\
          serial: yes\n\
          serial_baudrate: 115200\n\
          \n\
-         /Peregrine Linux\n\
+         /Kelp Linux\n\
          \x20   protocol: linux\n\
          \x20   kernel_path: boot():/vmlinuz-linux\n\
          \x20   cmdline: root=PARTUUID={root_uuid} rw rootwait init=/sbin/init console=tty0 console=ttyS0,115200 preempt=full loglevel=4\n\
          \n\
-         /Peregrine Linux (verbose)\n\
+         /Kelp Linux (verbose)\n\
          \x20   protocol: linux\n\
          \x20   kernel_path: boot():/vmlinuz-linux\n\
          \x20   cmdline: root=PARTUUID={root_uuid} rw rootwait init=/sbin/init console=tty0 console=ttyS0,115200 preempt=full loglevel=7\n"
@@ -971,7 +971,7 @@ mod tests {
 
     #[test]
     fn hostname_validation() {
-        assert!(validate_hostname("peregrine").is_ok());
+        assert!(validate_hostname("kelp").is_ok());
         assert!(validate_hostname("my-host-01").is_ok());
         assert!(validate_hostname("").is_err());
         assert!(validate_hostname("-bad").is_err());
@@ -1002,7 +1002,7 @@ mod tests {
         let cfg = parse_config_text(
             "# comment\n\
              disk=/dev/vda\n\
-             hostname=\"prg-test\"\n\
+             hostname=\"kelp-test\"\n\
              efi_size=512\n\
              root_password='p#ss word'\n\
              user=tester\n\
@@ -1011,7 +1011,7 @@ mod tests {
         )
         .unwrap();
         assert_eq!(cfg.disk, Some(PathBuf::from("/dev/vda")));
-        assert_eq!(cfg.hostname.as_deref(), Some("prg-test"));
+        assert_eq!(cfg.hostname.as_deref(), Some("kelp-test"));
         assert_eq!(cfg.efi_mib, Some(512));
         assert_eq!(cfg.root_password.as_deref(), Some("p#ss word"));
         assert_eq!(cfg.user.as_deref(), Some("tester"));
@@ -1063,7 +1063,7 @@ mod tests {
         let cfg = login_services_toml();
         assert!(cfg.contains("exec = [\"/sbin/getty\", \"38400\", \"tty1\", \"linux\"]"));
         assert!(cfg.contains("exec /sbin/getty 115200 ttyS0 vt100"));
-        assert!(cfg.contains("/etc/peregrine/net.sh"));
+        assert!(cfg.contains("/etc/kelp/net.sh"));
         assert!(!cfg.contains("-n"));
         assert!(!cfg.contains("-l"));
         assert_eq!(cfg.matches("[[service]]").count(), 3);

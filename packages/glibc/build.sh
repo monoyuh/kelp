@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# glibc — the C library from the Peregrine toolchain sysroot.
+# glibc — the C library from the Kelp toolchain sysroot.
 #
 # On x86-64 glibc installs its runtime shared objects and dynamic loader into
 # the "shared library directory" (here /lib64) and its development files

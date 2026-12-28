@@ -1,6 +1,6 @@
-# Peregrine Linux roadmap
+# Kelp Linux roadmap
 
-Peregrine 0.3.0 is the reboot: a from-scratch base system with a Rust package
+Kelp 0.3.0 is the reboot: a from-scratch base system with a Rust package
 manager, Rust init, glibc-only userland and a CI-built binary repository. The
 roadmap below takes it from a bootable live shell to a daily-driver desktop
 that can replace an Alpine or Arch install for gaming and general use.
@@ -12,12 +12,12 @@ that can replace an Alpine or Arch install for gaming and general use.
 - [x] `dive`: add/del/upgrade/search/info/list/files/sync/clean, local +
       HTTP repositories, dependency resolution, SHA-256 verification before
       unpacking, manifest-based removal, `--root`/`--repo`/`--force`.
-- [x] `peregrine-init`: pseudo-fs mounts, hostname, one-shot rc, TOML
+- [x] `kelp-init`: pseudo-fs mounts, hostname, one-shot rc, TOML
       services, respawn with backoff, orphan reaping, poweroff on signal.
 - [x] Linux 6.18 LTS kernel package (PREEMPT_DYNAMIC, HZ=1000, ntsync,
       zram/zstd, EFI, virtio, common drivers as modules).
 - [x] Base packages: glibc, gcc-runtime, busybox, limine, dive,
-      peregrine-init, peregrine-install, kernel, peregrine-base.
+      kelp-init, kelp-install, kernel, kelp-base.
 - [x] Live ISO (Limine hybrid BIOS/UEFI, zstd cpio initramfs) + QEMU smoke
       test at 512 MB RAM.
 - [x] `pkg-repo` branch published on every main build.
@@ -38,17 +38,17 @@ that can replace an Alpine or Arch install for gaming and general use.
 
 ## 0.4 — installable system
 
-- [x] `peregrine-install` (Rust, experimental): GPT (ESP + 1 MiB BIOS boot +
+- [x] `kelp-install` (Rust, experimental): GPT (ESP + 1 MiB BIOS boot +
       ext2 root), mkfs with BusyBox, copy the live rootfs, Limine UEFI
       (`BOOTX64.EFI`) + BIOS (`limine bios-install`), fstab/hostname, direct
       `root=PARTUUID` boot without initramfs.
-- [x] Installed system mounts `/boot` (the ESP) from `/etc/fstab`; `peregrine-init`
+- [x] Installed system mounts `/boot` (the ESP) from `/etc/fstab`; `kelp-init`
       resolves `PARTUUID=` through `/sys/class/block/*/uevent` without udev.
 - [x] Root password and admin user creation at install (`--root-password`,
       `--user`, `--user-password`): SHA-512 crypt in `/etc/shadow` mode 0600,
       `/etc/securetty`, `/etc/skel`, and getty switched to `/bin/login`.
 - [x] `--config FILE` scripted installer mode (`key=value`, CLI overrides).
-- [x] zram swap at boot (zstd, 50% RAM capped at 4 GiB, `/etc/peregrine/zram.conf`).
+- [x] zram swap at boot (zstd, 50% RAM capped at 4 GiB, `/etc/kelp/zram.conf`).
 - [ ] Installer follow-ups: module loading (`modprobe`) checks for NIC/audio
       modules on installed boot, disk encryption (LUKS), resize/grow root.
 - [x] CI install test (`scripts/install-test.py`): install to a sparse disk in
@@ -59,7 +59,7 @@ that can replace an Alpine or Arch install for gaming and general use.
       Rust binaries no longer depend on the runner's glibc (currently built
       with Ubuntu's rustc against glibc 2.39 and run against 2.44, which is
       forward-compatible).
-- [x] Wired networking: `/etc/peregrine/net.sh` service runs `udhcpc` on
+- [x] Wired networking: `/etc/kelp/net.sh` service runs `udhcpc` on
       physical Ethernet NICs, handles `/etc/resolv.conf` and retries leases.
 - [ ] Wireless networking: `wpa_supplicant` (recipe in `0.5`) plus Wi-Fi
       firmware and a small configuration tool; keep it opt-in so wired/offline
@@ -70,7 +70,7 @@ that can replace an Alpine or Arch install for gaming and general use.
 - [ ] Essential package set only (plus the dependencies they need):
       `ca-certificates`, `libnl`, `openssl`, `wpa_supplicant` (wireless,
       opt-in), `ncurses`, and `nano` (default editor, pulled in by
-      `peregrine-base`), then `kmod` to load Wi-Fi/audio modules on installed
+      `kelp-base`), then `kmod` to load Wi-Fi/audio modules on installed
       boot, and `curl` for HTTPS downloads with real certificate validation.
       No `vim`, `zlib`, `e2fsprogs`, `dosfstools`, `htop`, `tmux`, `less`,
       `python3`, `make`, `pkg-config`, `pciutils`, `usbutils`, `parted`,
@@ -137,4 +137,4 @@ and far below the RAM budget. No KDE/Qt desktop stack, no Wayland requirement.
 - [ ] Stable repository contract: `index.json` format 1 frozen, package ABI
       policy documented, security update process with signed indexes.
 - [ ] Docs for switching from Alpine/Arch: command mapping, philosophy,
-      differences (glibc, non-merged `/usr`, `dive`, `peregrine-init`).
+      differences (glibc, non-merged `/usr`, `dive`, `kelp-init`).

@@ -1,12 +1,12 @@
 [package]
-name = "peregrine-install"
+name = "kelp-install"
 version = "0.3.0"
 edition = "2021"
-description = "Disk installer for Peregrine Linux (GPT + Limine + ext2 root)"
+description = "Disk installer for Kelp Linux (GPT + Limine + ext2 root)"
 license = "GPL-3.0-or-later"
 
 [[bin]]
-name = "peregrine-install"
+name = "kelp-install"
 path = "src/main.rs"
 
 [dependencies]

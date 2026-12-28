@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Peregrine Linux — cross-build the Linux kernel and its modules with the
-# Peregrine toolchain, writing the image to build/kernel/.
+# Kelp Linux — cross-build the Linux kernel and its modules with the
+# Kelp toolchain, writing the image to build/kernel/.
 #
 # Output:
 #   build/kernel/vmlinuz-linux          bzImage
@@ -20,7 +20,7 @@ mkdir -p "$KERNEL_OUT"
 
 if [ "${REBUILD_KERNEL:-0}" = "1" ] || [ ! -f "$KERNEL_OUT/vmlinuz-linux" ]; then
     config_hash=$(cat "$ROOT/config/kernel/gen-config.sh" | sha256sum | awk '{print $1}')
-    stamp="$SRC/.peregrine-config-hash"
+    stamp="$SRC/.kelp-config-hash"
     if [ ! -f "$SRC/.config" ] || [ ! -f "$stamp" ] || [ "$(cat "$stamp")" != "$config_hash" ]; then
         log "Generating kernel configuration"
         bash "$ROOT/config/kernel/gen-config.sh" "$SRC" "$SRC/.config"
@@ -34,7 +34,7 @@ if [ "${REBUILD_KERNEL:-0}" = "1" ] || [ ! -f "$KERNEL_OUT/vmlinuz-linux" ]; the
     # -march=x86-64 from arch/x86/Makefile already.)
     for makefile in drivers/firmware/efi/libstub/Makefile \
                     arch/x86/boot/compressed/Makefile; do
-        marker='# peregrine: generic x86-64 boot code'
+        marker='# kelp: generic x86-64 boot code'
         if ! grep -q "$marker" "$SRC/$makefile"; then
             printf '\n%s\nKBUILD_CFLAGS += -march=x86-64 -mtune=generic -mno-avx -mno-avx2 -std=gnu11\n' \
                 "$marker" >> "$SRC/$makefile"

@@ -1,181 +1,160 @@
-# Peregrine Linux
+<div align="center">
+  <img src="docs/assets/kelp-banner.svg" alt="Kelp Linux" width="100%">
 
-A small, fast, source-built Linux distribution for low-end and Haswell-class
-x86-64 machines. **glibc, not musl. Rust at the core. Binary packages for
-everything.** No bubblewrap, no emulation layer for running ordinary Linux
-binaries, and no Chromium-OS-style container dance.
+  <h1>Kelp Linux</h1>
 
-Peregrine is a from-scratch rebuild — it is not Arch, not Alpine and not a
-respin of anything. Every binary in the base system is compiled by our CI from
-pinned upstream sources with a toolchain we build ourselves:
-binutils → Linux headers → GCC (stage 1) → glibc → GCC (stage 2, C/C++).
+  <p><strong>Small. Fast. Source-built.</strong><br>
+  A glibc-only Linux distribution for low-end and Haswell-class x86-64 machines.<br>
+  Rust at the core, binary packages built in CI, zero local compiling.</p>
 
-```
-NAME="Peregrine Linux"
-ID=peregrine
-x86-64-v3 baseline (Haswell: AVX2, FMA, BMI2)
-```
+  <p>
+    <a href="https://github.com/monoyuh/kelp/actions/workflows/build.yml"><img src="https://github.com/monoyuh/kelp/actions/workflows/build.yml/badge.svg?branch=main&style=flat-square" alt="Build status"></a>
+    <a href="https://github.com/monoyuh/kelp/releases"><img src="https://img.shields.io/github/v/release/monoyuh/kelp?style=flat-square&label=release&color=1f9d6b&labelColor=0b201a" alt="Latest release"></a>
+    <a href="LICENSE"><img src="https://img.shields.io/github/license/monoyuh/kelp?style=flat-square&color=1f9d6b&labelColor=0b201a" alt="License"></a>
+    <img src="https://img.shields.io/badge/libc-glibc%202.44-1f9d6b?style=flat-square&labelColor=0b201a" alt="glibc 2.44">
+    <img src="https://img.shields.io/badge/arch-x86--64--v3%20(Haswell)-1f9d6b?style=flat-square&labelColor=0b201a" alt="x86-64-v3">
+    <img src="https://img.shields.io/badge/rust-powered-1f9d6b?style=flat-square&labelColor=0b201a&logo=rust&logoColor=white" alt="Rust powered">
+    <img src="https://img.shields.io/github/last-commit/monoyuh/kelp?style=flat-square&label=last%20commit&color=1f9d6b&labelColor=0b201a" alt="Last commit">
+  </p>
 
-## Why it exists
+  <p>
+    <a href="#quick-start">Quick start</a> ·
+    <a href="#packages">Packages</a> ·
+    <a href="#under-the-hood">Under the hood</a> ·
+    <a href="#build-it-yourself">Build it</a> ·
+    <a href="ROADMAP.md">Roadmap</a>
+  </p>
+</div>
 
-Alpine is tiny and fast, but musl breaks a class of software people actually
-run — notably Wine/Proton games (osu!stable, Steam titles) — and the usual
-answer is "install a compatibility layer or a second libc". Peregrine keeps
-the small footprint and the binary-package model, but uses **glibc only**, so
-Linux binaries and games that expect glibc just work.
+---
 
-- **Fast binary package manager.** `dive`, written in Rust, installs zstd
-  `.prg` archives fetched from a plain static repository (`index.json` + one
-  file per package), verifies SHA-256 before touching the root, and unpacks
-  in-process — no `tar`/`gzip` subprocesses, no database daemon, no lock files.
-- **Rust-powered systems layer.** `dive` (package manager) and
-  `peregrine-init` (PID 1, service supervisor) are memory-safe Rust. The rest
-  of the base userland is BusyBox.
-- **Low storage, low RAM.** The base install is glibc, a GCC runtime, BusyBox,
-  `dive`, `peregrine-init`, a kernel and a few config files. The live image
-  boots to a shell in 512 MB of RAM (QEMU smoke test) with room to spare.
-- **Haswell floor, built in the compiler.** GCC is configured with
-  `--with-arch=x86-64-v3` and Rust with `-C target-cpu=x86-64-v3`, so
-  AVX2/FMA/BMI2 are used throughout without per-package flags.
-- **Built in CI, never on your machine.** GitHub Actions compiles the
-  toolchain, every package and the live ISO, then publishes the binary
-  repository to the `pkg-repo` branch. Users only download binaries.
+## Why Kelp?
 
-## Try the live image
+Kelp is a from-scratch rebuild — not Arch, not Alpine and not a respin of anything. Every binary in the base system is compiled by CI from pinned upstream sources with a toolchain we build ourselves: binutils → Linux headers → GCC (stage 1) → glibc → GCC (stage 2, C/C++).
 
-Release `v0.3.0` publishes `peregrine-0.3.0-x86_64.iso` on the
-[GitHub releases page](https://github.com/monoyuh/peregrine/releases/tag/v0.3.0),
-and every `Build` workflow run uploads the current ISO as the
-`peregrine-live-iso` artifact. Boot it in QEMU:
+| | |
+|---|---|
+| **glibc, never musl** | Alpine is tiny and fast, but musl breaks a class of software people actually run — notably Wine/Proton games (osu!stable, Steam titles). Kelp keeps the small footprint without the second-libc workaround: ordinary glibc binaries run directly on the host. |
+| **Binary packages built in CI** | `dive` installs zstd `.prg` archives from a static repository, verifies SHA-256 before touching the root, resolves dependencies, and unpacks in-process — no `tar`/`gzip` subprocesses, no daemon, no lock files. Users never compile. |
+| **Rust systems layer** | `dive` (package manager), `kelp-init` (PID 1 / service supervisor) and `kelp-install` (disk installer) are memory-safe Rust. The rest of the base userland is BusyBox. |
+| **Tiny by default** | glibc, a GCC runtime, BusyBox, the kernel, config glue, `nano` + `ncurses`, and nothing extra. The live image boots to a shell in 512 MB of RAM with room to spare. |
+| **Haswell floor, built in** | GCC is configured with `--with-arch=x86-64-v3` and Rust with `-C target-cpu=x86-64-v3`, so AVX2/FMA/BMI2 are available throughout without per-package flags. |
+| **Your own boot chain** | Our own glibc cross-toolchain, Linux 6.18 LTS kernel, hybrid BIOS/UEFI Limine ISO, direct `root=PARTUUID` boot without an initramfs on installed systems. |
+
+> [!NOTE]
+> **Status: v0.3.0, early.** The base system, package manager, init, kernel, live ISO and binary repository work and are tested in CI. `kelp-install` is experimental (no disk encryption yet). There is no desktop environment or network manager yet — wired DHCP, zram swap, `nano`, and the optional `wpa_supplicant` package work, while the X11 + **IceWM** desktop (no KDE, no Wayland requirement) is next. See [ROADMAP.md](ROADMAP.md).
+
+<div align="center">
+  <img src="docs/assets/kelp-terminal.svg" alt="Kelp Linux serial console" width="88%">
+</div>
+
+## Quick start
+
+Release [`v0.3.0`](https://github.com/monoyuh/kelp/releases/tag/v0.3.0) ships `kelp-0.3.0-x86_64.iso`, and every `Build` workflow run uploads the current ISO as the `kelp-live-iso` artifact.
 
 ```sh
 qemu-system-x86_64 -m 512M -smp 2 -cpu max \
-    -cdrom peregrine-0.3.0-x86_64.iso \
+    -cdrom kelp-0.3.0-x86_64.iso \
     -display none -serial stdio -no-reboot -nic user,model=e1000
 ```
 
-Or on real hardware (BIOS or UEFI) by writing the ISO to a USB stick
-(`dd if=peregrine-0.3.0-x86_64.iso of=/dev/sdX bs=4M`).
-
-The live system boots straight to a passwordless root shell on tty1 and on the
-serial port, supervised by `peregrine-init`. You can browse the system with
-BusyBox, inspect the package database with `dive list`, and power off with
-`poweroff -f`. The live initramfs includes `/boot/vmlinuz-linux` so the
-installer can put the kernel on the target disk. Common wired NIC drivers
-(e1000/e1000e/igb/igc/r8169/virtio-net and USB Ethernet) are built in; the
-`network` service runs `udhcpc` automatically on wired Ethernet interfaces and
-writes `/etc/resolv.conf` from the lease. You can still configure an interface
-manually with `udhcpc -i eth0` (or `enp…`). Wireless needs firmware and a
-supplicant: the `wpa_supplicant` package (with `libnl` and `openssl`) is in the
-package repository, but Wi-Fi firmware and automatic wireless setup are not in
-the base image yet. At boot `/etc/peregrine/rc`
-also enables zram swap (zstd, 50% of RAM capped at 4 GiB; tune or disable it
-in `/etc/peregrine/zram.conf`).
-
-To install Peregrine onto a disk from the live system (wipes the whole disk):
+Or write it to a USB stick for real hardware (BIOS or UEFI):
 
 ```sh
-peregrine-install /dev/sdX          # asks you to type 'yes'
-peregrine-install --yes /dev/nvme0n1 --hostname peregrine \
-    --root-password 'secret' --user alice --user-password 'secret'
-peregrine-install --config install.conf /dev/sda
+dd if=kelp-0.3.0-x86_64.iso of=/dev/sdX bs=4M status=progress
 ```
 
-It creates a GPT with an EFI System Partition (`/boot`, FAT32), a 1 MiB BIOS
-boot partition and an ext2 root, copies the live root filesystem, writes
-`/etc/fstab` and `/etc/hostname`, and installs Limine for both UEFI and legacy
-BIOS boot. The installed kernel mounts the root partition directly by
-`PARTUUID` (no initramfs: AHCI, NVMe, USB storage and ext4 are built in).
+The live system boots straight to a passwordless root shell on tty1 and the serial port, supervised by `kelp-init`. Edit files with `nano` (the default `$EDITOR`/`$VISUAL`), browse with BusyBox, inspect packages with `dive list`, and power off with `poweroff -f`. Common wired NIC drivers (e1000/e1000e/igb/igc/r8169/virtio-net and USB Ethernet) are built in; the `network` service runs `udhcpc` automatically on wired Ethernet interfaces and writes `/etc/resolv.conf` from the lease. At boot `/etc/kelp/rc` also enables zram swap (zstd, 50% of RAM capped at 4 GiB; tune or disable in `/etc/kelp/zram.conf`).
 
-`--root-password` stores a SHA-512 crypt hash in `/etc/shadow` (mode 0600) and
-switches the installed console getty from the live passwordless shell to a
-real `/bin/login` prompt; `--user NAME` additionally creates UID/GID 1000,
-`/home/NAME`, and a copy of `/etc/skel`. Pass `-` to read a password from
-stdin instead of the argument list. `--config FILE` reads a simple `key=value`
-file (`disk`, `hostname`, `efi_size`, `root_password`, `user`, `user_password`,
-`yes`); command-line flags override it. Without `--root-password` the installed
-console remains a passwordless root shell, same as the live ISO.
+Wireless needs firmware and a supplicant: the `wpa_supplicant` package (with `libnl` and `openssl`) is in the binary repository, but Wi-Fi firmware and automatic wireless setup are not in the base image yet.
 
-> **Status: v0.3.0, early.** The base system, package manager, init, kernel,
-> live ISO and binary repository work and are tested in CI. `peregrine-install`
-> is experimental (no encryption yet), and there is no desktop environment or
-> network manager — wired DHCP and zram work out of the box, while wireless
-> and the desktop (planned: X11 + **IceWM**, no KDE) are next. See
-> [ROADMAP.md](ROADMAP.md) for the plan (installer → packages → X11/IceWM
-> desktop → Wine/Steam compatibility).
+### Install to disk
 
-## Packages and repositories
+> [!WARNING]
+> Installing wipes the whole target disk. Double-check the device name.
 
-A package is a `.prg` file: a zstd-compressed tar archive of files relative to
-`/`, produced reproducibly (sorted entries, fixed mtime, root ownership).
-
-Repositories are static:
-
-```
-index.json                 format 1, one entry per package with depends/sizes/sha256
-x86_64/<name>-<ver>.prg    the archives
+```sh
+kelp-install /dev/sdX          # asks you to type 'yes'
+kelp-install --yes --hostname kelp --root-password 'secret' \
+    --user alice --user-password 'secret' /dev/nvme0n1
+kelp-install --config install.conf /dev/sda
 ```
 
-The default repository is the `pkg-repo` branch of this repository, served
-through `raw.githubusercontent.com`. Point `dive` at a local directory, a
-`file://` URL or any HTTP(S) mirror with `--repo`, `$DIVE_REPO`, or
-`/etc/dive/repos.conf`.
+`kelp-install` creates a GPT with an EFI System Partition (`/boot`, FAT32), a 1 MiB BIOS boot partition and an ext2 root, copies the live root filesystem, writes `/etc/fstab` and `/etc/hostname`, and installs Limine for both UEFI and legacy BIOS boot. The installed kernel mounts the root partition directly by `PARTUUID` (no initramfs: AHCI, NVMe, USB storage and ext4 are built in).
+
+`--root-password` stores a SHA-512 crypt hash in `/etc/shadow` (mode 0600) and switches the installed console getty from the live passwordless shell to a real `/bin/login` prompt. `--user NAME` additionally creates UID/GID 1000, `/home/NAME`, and a copy of `/etc/skel`. Use `-` to read a password from stdin instead of the argument list. `--config FILE` reads a simple `key=value` file (`disk`, `hostname`, `efi_size`, `root_password`, `user`, `user_password`, `yes`); command-line flags override it. Without `--root-password` the installed console remains a passwordless root shell, same as the live ISO.
+
+## Packages
+
+A `.prg` package is a zstd-compressed tar archive of files relative to `/`, produced reproducibly (sorted entries, fixed mtime, root ownership). Repositories are static: `index.json` (format 1) plus one archive per package under `x86_64/`.
+
+### Base packages
+
+| Package | What it gives you |
+|---|---|
+| `glibc` | glibc 2.44 runtime, loader, headers, startup files |
+| `gcc-runtime` | `libstdc++.so.6`, `libgcc_s.so.1` |
+| `busybox` | `ash`, coreutils, `getty`, `ip`, `vi`, … (one binary, relative symlinks) |
+| `dive` | the Rust package manager |
+| `kelp-init` | Rust PID 1 and service supervisor (`/sbin/init`) |
+| `kelp-install` | Rust disk installer (`/usr/bin/kelp-install`) |
+| `limine` | Limine BIOS/UEFI boot files and host tool |
+| `kernel` | Linux 6.18 LTS bzImage and stripped modules |
+| `kelp-base` | `/etc` overlay, `os-release`, `rc`, `services.toml`, `/init` |
+| `nano` | GNU nano editor (default editor; no vim), syntax highlighting |
+| `ncurses` | `libncursesw` runtime, headers and common terminfo entries |
+
+### Optional packages
+
+Published in the repository, kept out of the base image so wired/offline installs stay small:
+
+| Package | What it gives you |
+|---|---|
+| `wpa_supplicant` | WPA/WPA2/WPA3 (SAE) supplicant, `wpa_cli`, `wpa_passphrase`, and `/etc/wpa_supplicant/wpa_supplicant.conf.example` (pulls in `libnl` and `openssl`) |
+| `libnl` | netlink libraries used by the nl80211 driver |
+| `openssl` | `libssl`/`libcrypto` shared libraries and the `openssl` CLI |
+| `ca-certificates` | Mozilla root CA bundle (`/etc/ssl/certs/ca-certificates.crt`, `/etc/ssl/cert.pem`) |
+
+Install optional packages with `dive add wpa_supplicant`. No `vim`, `zlib`, `e2fsprogs`, `dosfstools`, `htop`, `tmux`, `less`, `python3`, `make`, `pkg-config`, `pciutils`, `usbutils`, `parted`, `iproute2`, `iwd`, `dhcpcd`, `openssh` or `git` by default: BusyBox already covers `vi`, `less`, `ip`, `mkfs.vfat`/`mke2fs`, `fdisk` and `wget`.
+
+### Using `dive`
+
+The default repository is the `pkg-repo` branch at `https://raw.githubusercontent.com/monoyuh/kelp/pkg-repo`. Point `dive` at a local directory, a `file://` URL or any HTTP(S) mirror with `--repo`, `$DIVE_REPO`, or `/etc/dive/repos.conf`.
 
 ```sh
 dive sync                       # refresh cached indexes
 dive search                     # list available packages
-dive info hello                 # details for one package
-dive add hello                  # install (dependencies resolved first)
+dive info nano                  # details for one package
+dive add wpa_supplicant         # install (dependencies resolved first)
 dive upgrade                    # upgrade everything installed (never downgrades)
 dive del hello                  # remove (refuses to break dependencies)
 dive list                       # installed packages
-dive files hello                # files owned by a package
+dive files nano                 # files owned by a package
 dive verify                     # check installed files against recorded SHA-256
 dive history                    # transaction log of installs, upgrades, removals
-dive --root /mnt add peregrine-base kernel   # install into another root
+dive --root /mnt add kelp-base kernel   # install into another root
 ```
 
-Dependencies in package metadata may carry version constraints:
-`libfoo>=2.0`, `bar=1.2-1`, `baz<3`. Versions are ordered with a dpkg-style
-algorithm (`1.10 > 1.9`, `1.0~rc1 < 1.0`, optional `epoch:`), so `dive upgrade`
-and versioned dependencies always pick the newer release. `dive add` will
-upgrade an already-installed dependency if a new package requires a newer
-version than the one on disk.
+Dependencies in package metadata may carry version constraints (`libfoo>=2.0`, `bar=1.2-1`, `baz<3`). Versions use a dpkg-style comparison (`1.10 > 1.9`, `1.0~rc1 < 1.0`, optional `epoch:`), so `dive upgrade` and versioned dependencies always pick the newer release. `dive add` upgrades an already-installed dependency if needed.
 
-`dive` verifies every archive against the SHA-256 in the index and fetches
-all archives of a transaction before unpacking any, so a bad download or
-corrupted mirror cannot leave a half-installed system. It also scans the
-archive file lists first and refuses a transaction that would overwrite a
-path owned by another package (`--force` overrides). Each installed package
-has a JSON manifest in `/var/lib/dive/installed/` listing its files and the
-SHA-256 of each regular file, so `dive verify` can detect missing or modified
-files later. Every install, upgrade and removal is appended to
-`/var/lib/dive/history.jsonl` and shown by `dive history [N]`.
+`dive` verifies every archive against the SHA-256 in the index, fetches all archives of a transaction before unpacking any, and scans archive file lists first so it can refuse to overwrite a path owned by another package (`--force` overrides). Each installed package has a JSON manifest in `/var/lib/dive/installed/` with SHA-256 hashes of every file; each transaction is appended to `/var/lib/dive/history.jsonl`.
 
-## Base packages
+## Under the hood
 
-| Package         | Contents                                                         |
-| --------------- | ---------------------------------------------------------------- |
-| `glibc`         | glibc 2.44 runtime, loader, headers, startup files               |
-| `gcc-runtime`   | `libstdc++.so.6`, `libgcc_s.so.1`                                |
-| `busybox`       | `ash`, coreutils, `getty`, `ip`, `vi`, … (one binary, relative symlinks) |
-| `dive`          | the Rust package manager                                         |
-| `peregrine-init`| Rust PID 1 and service supervisor (`/sbin/init`)                 |
-| `kernel`        | Linux 6.18 LTS bzImage and stripped modules                      |
-| `peregrine-base`| `/etc` overlay, `os-release`, `rc`, `services.toml`, `/init`     |
-| `nano`          | GNU nano editor (default `$EDITOR`; no vim), with ncurses/terminfo  |
-
-Layout is traditional FHS, not merged-`/usr`: real `/bin`, `/sbin`, `/lib64`,
-`/usr/lib`. On x86-64 glibc puts the runtime shared objects and
-`ld-linux-x86-64.so.2` in `/lib64` and development files (`crt*.o`, `libc.so`
-scripts, headers) in `/usr/lib` and `/usr/include`.
+```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#0d3329', 'primaryTextColor': '#e7f7f0', 'primaryBorderColor': '#2fbf71', 'lineColor': '#4fb58c', 'secondaryColor': '#08211b', 'tertiaryColor': '#05100d', 'fontFamily': 'monospace'}}}%%
+flowchart LR
+    A["Pinned upstream sources<br/>config/sources.sha256"] --> B["Cross-toolchain<br/>binutils · GCC 16 · glibc 2.44"]
+    B --> C["GitHub Actions CI"]
+    C --> D["Binary .prg repository<br/>pkg-repo branch"]
+    D --> E["dive<br/>resolve · verify · install"]
+    E --> F["Live ISO<br/>Limine BIOS + UEFI"]
+    E --> G["Installed disk<br/>GPT · Limine · ext2"]
+```
 
 ### Init and services
 
-`peregrine-init` is PID 1. It mounts `/dev` (devtmpfs), `/dev/pts`, `/proc`,
-`/sys`, `/run`, `/tmp`, `/dev/shm` and cgroup2, sets the hostname from
-`/etc/hostname`, runs the one-shot `/etc/peregrine/rc`, then supervises the
-services in `/etc/peregrine/services.toml`:
+`kelp-init` is PID 1. It mounts `/dev` (devtmpfs), `/dev/pts`, `/proc`, `/sys`, `/run`, `/tmp`, `/dev/shm` and cgroup2, sets the hostname from `/etc/hostname`, runs the one-shot `/etc/kelp/rc`, then supervises the services in `/etc/kelp/services.toml`:
 
 ```toml
 [[service]]
@@ -183,80 +162,80 @@ name = "tty1"
 exec = ["/sbin/getty", "-n", "-l", "/bin/sh", "38400", "tty1", "linux"]
 ```
 
-Services are respawned on exit with exponential backoff for crash loops.
-`SIGTERM`/`SIGINT` (including Ctrl-Alt-Del) stop services, sync and power
-off. If the config is missing or invalid, PID 1 falls back to an emergency
-root shell on tty1. `peregrine-init --check-config [PATH]` validates a file
-without booting.
+Services are respawned on exit with exponential backoff for crash loops. `SIGTERM`/`SIGINT` (including Ctrl-Alt-Del) stop services, sync and power off. If the config is missing or invalid, PID 1 falls back to an emergency root shell on tty1. `kelp-init --check-config [PATH]` validates a file without booting.
 
 ### Kernel
 
-Linux 6.18 LTS, configured by `config/kernel/gen-config.sh` from the
-upstream x86-64 defconfig: `PREEMPT_DYNAMIC` (the live ISO boots with
-`preempt=full`), `HZ=1000`, `CONFIG_NTSYNC` (NT synchronization primitives
-for Wine/Proton), zram with zstd, overlayfs, cgroup v2, namespaces, seccomp,
-EFI/VESA framing and DRM fbdev console (so UEFI machines without VGA text
-mode still get a console), virtio, and common network/audio drivers as
-modules, no debug info, tracing or module signature payload. Hardware GPU
-drivers (i915/amdgpu/nouveau/virtio-gpu) are left out until a Mesa/Wayland
-userspace is packaged; the console uses simpledrm/EFI and VESA. USB HID,
-xHCI/EHCI, PS/2 keyboard, AHCI and NVMe are built in because the live
-initramfs has no udev or module loader and must be usable on real hardware.
-Userspace is compiled for x86-64-v3; the kernel itself is built for generic
-x86-64 so early boot and EFI stubs never see AVX instructions.
+Linux 6.18 LTS, generated by `config/kernel/gen-config.sh` from the upstream x86-64 defconfig: `PREEMPT_DYNAMIC` (live ISO boots with `preempt=full`), `HZ=1000`, `CONFIG_NTSYNC` (NT synchronization primitives for Wine/Proton), zram with zstd, overlayfs, cgroup v2, namespaces, seccomp, EFI/VESA framing and DRM fbdev console, virtio, and common network/audio drivers as modules; no debug info, tracing or module signature payload. Hardware GPU drivers (i915/amdgpu/nouveau/virtio-gpu) are left out until a Mesa/Wayland userspace is packaged. USB HID, xHCI/EHCI, PS/2 keyboard, AHCI and NVMe are built in because the live initramfs has no udev or module loader. Userspace targets x86-64-v3; the kernel itself is generic x86-64 so early boot and EFI stubs never see AVX.
+
+### Layout
+
+Traditional FHS, not merged-`/usr`: real `/bin`, `/sbin`, `/lib64`, `/usr/lib`. On x86-64 glibc puts the runtime shared objects and `ld-linux-x86-64.so.2` in `/lib64` and development files (`crt*.o`, `libc.so` scripts, headers) in `/usr/lib` and `/usr/include`.
 
 ## Build it yourself
 
-Nothing is compiled on your machine unless you ask for it. For development,
-either use the devcontainer (`.devcontainer/devcontainer.json`, works with
-Codespaces) or a Debian/Ubuntu machine with the usual C build tools plus Rust,
-`xorriso`, `cpio`, `zstd` and `qemu-system-x86`.
+Nothing is compiled on your machine unless you ask for it. For development, use the devcontainer (`.devcontainer/devcontainer.json`, works with Codespaces) or a Debian/Ubuntu machine with the usual C build tools plus Rust, `xorriso`, `cpio`, `zstd` and `qemu-system-x86`.
 
 ```sh
 ./toolchain/build.sh        # binutils, headers, GCC 1, glibc, GCC 2 -> build/toolchain
 ./scripts/build-packages.sh # Rust tools, kernel, all recipes -> build/repo
 ./scripts/build-iso.sh      # install rootfs with dive, build Limine ISO
-./scripts/smoke-test.py peregrine-0.3.0-x86_64.iso build/smoke.log
+./scripts/smoke-test.py kelp-0.3.0-x86_64.iso build/smoke.log
 cargo test --workspace --locked
 ```
 
-All outputs live under `build/`; sources are pinned in `config/versions.env`
-and verified against `config/sources.sha256`.
+All outputs live under `build/`. Sources are pinned in `config/versions.env` and verified against `config/sources.sha256`.
 
-### CI pipeline (`.github/workflows/build.yml`)
+### CI pipeline
 
-1. **test** — shell/Python syntax checks and `cargo test` for `dive` (34
-   unit tests + 13 end-to-end CLI tests against a synthetic repository),
-   `peregrine-init` (6 tests) and `peregrine-install` (13 tests including
-   GPT, config parsing, account shadow updates and login service config).
-2. **toolchain** — restores the cached glibc toolchain, or builds it from
-   source if the cache key changed (`toolchain.yml` keeps it warm on `main`).
-3. **packages** — builds Rust binaries, the kernel and every recipe, then
-   uploads `build/repo`, `dive` and the kernel image.
-4. **iso** — installs the base system from the fresh repository with `dive`,
-   builds the initramfs and Limine ISO, boots it in QEMU with 512 MB RAM on
-   both BIOS and UEFI, checks os-release, kernel release, `dive list`, zram
-   swap and automatic DHCP on an emulated e1000 NIC, then runs
-   `scripts/install-test.py`: installs to a sparse disk, reboots the installed
-   system, logs in over serial as root, and checks fstab, `/boot` contents,
-   accounts, zram and `dive`.
-5. On pushes to `main`, the binary repository is force-synced to the
-   `pkg-repo` branch.
+[`.github/workflows/build.yml`](.github/workflows/build.yml) runs:
+
+1. **test** — shell/Python syntax checks and `cargo test` for `dive` (34 unit + 13 end-to-end CLI tests against a synthetic repository), `kelp-init` (6 tests) and `kelp-install` (13 tests: GPT, config parsing, account shadow updates and login service config).
+2. **toolchain** — restores the cached glibc toolchain, or builds it from source if the cache key changed; `toolchain.yml` keeps it warm on `main`.
+3. **packages** — builds Rust binaries, the kernel and every recipe, then uploads `build/repo`, `dive` and the kernel image.
+4. **iso** — installs the base system from the fresh repository with `dive`, builds the initramfs and Limine ISO, boots it in QEMU with 512 MB RAM on both BIOS and UEFI, checks `os-release`, kernel release, `dive list`, zram swap and automatic DHCP on an emulated e1000 NIC, then runs `scripts/install-test.py`: installs to a sparse disk, reboots the installed system, logs in over serial as root, and checks fstab, `/boot`, accounts, zram and `dive`.
+5. On pushes to `main`, the binary repository is force-synced to the `pkg-repo` branch.
+
+## Project pulse
+
+<div align="center">
+  <p>
+    <a href="https://github.com/monoyuh/kelp/stargazers"><img src="https://img.shields.io/github/stars/monoyuh/kelp?style=for-the-badge&labelColor=0b201a&color=1f9d6b&logo=github" alt="GitHub stars"></a>
+    <a href="https://github.com/monoyuh/kelp/forks"><img src="https://img.shields.io/github/forks/monoyuh/kelp?style=for-the-badge&labelColor=0b201a&color=1f9d6b&logo=github" alt="GitHub forks"></a>
+    <a href="https://github.com/monoyuh/kelp/graphs/contributors"><img src="https://img.shields.io/github/contributors/monoyuh/kelp?style=for-the-badge&labelColor=0b201a&color=1f9d6b" alt="Contributors"></a>
+    <a href="https://github.com/monoyuh/kelp/issues"><img src="https://img.shields.io/github/issues/monoyuh/kelp?style=for-the-badge&labelColor=0b201a&color=1f9d6b" alt="Open issues"></a>
+  </p>
+  <a href="https://github.com/monoyuh">
+    <img src="https://github-profile-summary-cards.vercel.app/api/cards/profile-details?username=monoyuh&theme=github_dark" alt="monoyuh GitHub profile summary" width="82%">
+  </a>
+  <br><br>
+  <a href="https://github.com/monoyuh/kelp/commits/main">
+    <img src="https://github-readme-activity-graph.vercel.app/graph?username=monoyuh&theme=github-compact&hide_border=true&custom_title=Kelp%20Linux%20activity%20(monoyuh)" alt="Kelp Linux activity graph" width="92%">
+  </a>
+</div>
 
 ## Repository layout
 
-```
-toolchain/        LFS-style glibc cross-toolchain build script
+```text
+toolchain/        from-source glibc cross-toolchain build script
 config/           pinned versions, source checksums, kernel config generator
 packages/         one directory per package: meta.env + build.sh
-base/overlay/     files shipped by peregrine-base (/etc, /root)
+base/overlay/     files shipped by kelp-base (/etc, /root)
 dive/             Rust package manager
 init/             Rust PID 1 + service supervisor
+install/          Rust disk installer
 scripts/          kernel/package/ISO builds, repo index, QEMU smoke test
 .github/          CI workflows (build + toolchain cache warmer)
-docs/             architecture notes
+docs/             architecture notes, packaging guide, assets
 ROADMAP.md        what comes after the base system
 ```
+
+## Docs
+
+- [Architecture](docs/architecture.md) — build pipeline, init, installer, `dive` internals
+- [Packaging](docs/packaging.md) — writing recipes and building `.prg` packages
+- [Switching from Alpine](docs/from-alpine.md) — command map and design differences
+- [Roadmap](ROADMAP.md) — from solid base to X11/IceWM desktop and Wine/Steam
 
 ## License
 

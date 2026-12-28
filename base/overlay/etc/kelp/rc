@@ -1,16 +1,16 @@
 #!/bin/sh
-# One-shot boot script run by peregrine-init (PID 1) after the pseudo
+# One-shot boot script run by kelp-init (PID 1) after the pseudo
 # filesystems are mounted and before services are started.
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 export PATH
 
 . /etc/os-release 2>/dev/null || true
 
-# Enable compressed swap in RAM unless /etc/peregrine/zram.conf disables it.
+# Enable compressed swap in RAM unless /etc/kelp/zram.conf disables it.
 # Best effort: a kernel without zram or a failed mkswap never blocks boot.
 setup_zram() {
-    [ -r /etc/peregrine/zram.conf ] && . /etc/peregrine/zram.conf
-    [ "${PEREGRINE_ZRAM:-1}" = "1" ] || return 0
+    [ -r /etc/kelp/zram.conf ] && . /etc/kelp/zram.conf
+    [ "${KELP_ZRAM:-1}" = "1" ] || return 0
     grep -q '^/dev/zram0 ' /proc/swaps 2>/dev/null && return 0
     if [ ! -e /sys/block/zram0 ]; then
         command -v modprobe >/dev/null 2>&1 && modprobe zram 2>/dev/null
@@ -26,8 +26,8 @@ setup_zram() {
     done < /proc/meminfo
     [ "${total_kb:-0}" -gt 0 ] 2>/dev/null || return 0
 
-    percent=${PEREGRINE_ZRAM_PERCENT:-50}
-    max_mb=${PEREGRINE_ZRAM_MAX_MB:-4096}
+    percent=${KELP_ZRAM_PERCENT:-50}
+    max_mb=${KELP_ZRAM_MAX_MB:-4096}
     size_mb=$(( total_kb * percent / 100 / 1024 ))
     [ "$size_mb" -gt "$max_mb" ] && size_mb=$max_mb
     [ "$size_mb" -lt 32 ] && size_mb=32
@@ -39,14 +39,14 @@ setup_zram() {
     fi
     if echo "${size_mb}M" > /sys/block/zram0/disksize 2>/dev/null; then
         if mkswap /dev/zram0 >/dev/null 2>&1 && swapon -p 100 /dev/zram0 2>/dev/null; then
-            printf 'peregrine: enabled %s MiB zram swap\n' "$size_mb" > /dev/console 2>/dev/null || true
+            printf 'kelp: enabled %s MiB zram swap\n' "$size_mb" > /dev/console 2>/dev/null || true
         fi
     fi
 }
 setup_zram
 
 # Bring up the loopback interface. Wired DHCP is handled by the supervised
-# /etc/peregrine/net.sh service.
+# /etc/kelp/net.sh service.
 if command -v ip >/dev/null 2>&1; then
     ip link set lo up 2>/dev/null || true
 elif command -v ifconfig >/dev/null 2>&1; then
@@ -54,4 +54,4 @@ elif command -v ifconfig >/dev/null 2>&1; then
 fi
 
 printf '\nWelcome to %s (%s, kernel %s)\n' \
-    "${PRETTY_NAME:-Peregrine Linux}" "$(uname -m)" "$(uname -r)" >/dev/tty0 2>/dev/null || true
+    "${PRETTY_NAME:-Kelp Linux}" "$(uname -m)" "$(uname -r)" >/dev/tty0 2>/dev/null || true

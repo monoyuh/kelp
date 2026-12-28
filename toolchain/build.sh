@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Peregrine Linux — bootstrap the x86_64-linux-gnu toolchain from source.
+# Kelp Linux — bootstrap the x86_64-linux-gnu toolchain from source.
 #
 # Builds a self-contained cross toolchain with glibc (no musl anywhere):
 #   binutils -> Linux headers -> gcc (stage 1) -> glibc -> gcc (stage 2)
@@ -192,7 +192,7 @@ if ! step_done gcc-pass2; then
         --enable-default-ssp \
         --with-arch="$X86_64_LEVEL" \
         --with-tune=generic \
-        --with-pkgversion="Peregrine Linux $PEREGRINE_VERSION" \
+        --with-pkgversion="Kelp Linux $KELP_VERSION" \
         --disable-multilib \
         --disable-bootstrap \
         --disable-nls \
@@ -212,9 +212,9 @@ if ! step_done validate; then
 #include <string.h>
 int main(void) {
     char buf[64];
-    snprintf(buf, sizeof buf, "peregrine-toolchain-ok");
+    snprintf(buf, sizeof buf, "kelp-toolchain-ok");
     printf("%s\n", buf);
-    return strcmp(buf, "peregrine-toolchain-ok");
+    return strcmp(buf, "kelp-toolchain-ok");
 }
 EOF
     "$TARGET-gcc" -O3 "$tmp/hello.c" -o "$tmp/hello-dyn"
@@ -222,9 +222,9 @@ EOF
     loader=$(find "$SYSROOT" -name 'ld-linux-x86-64.so.2' -type f | head -1)
     [ -n "$loader" ] || die "dynamic loader missing from sysroot"
     out=$("$loader" --library-path "$SYSROOT/usr/lib" "$tmp/hello-dyn")
-    [ "$out" = "peregrine-toolchain-ok" ] || die "dynamic test binary failed: $out"
+    [ "$out" = "kelp-toolchain-ok" ] || die "dynamic test binary failed: $out"
     out=$("$tmp/hello-static")
-    [ "$out" = "peregrine-toolchain-ok" ] || die "static test binary failed: $out"
+    [ "$out" = "kelp-toolchain-ok" ] || die "static test binary failed: $out"
     echo "  interpreter: $(readelf -l "$tmp/hello-dyn" | sed -n 's/.*interpreter: \([^]]*\).*/\1/p')"
     echo "  loader:      $loader"
     echo "  default march: $("$TARGET-gcc" -Q --help=target 2>/dev/null | awk '/-march=/{print $2; exit}')"
@@ -239,5 +239,5 @@ rm -rf "$PREFIX/share/info" "$PREFIX/share/man" "$PREFIX/share/doc" "$PREFIX/sha
 find "$PREFIX" -name '*.pyc' -delete 2>/dev/null || true
 
 config_hash=$(cat "$ROOT/config/versions.env" "$ROOT/toolchain/build.sh" | sha256sum | awk '{print $1}')
-echo "$config_hash" > "$PREFIX/.peregrine-toolchain"
+echo "$config_hash" > "$PREFIX/.kelp-toolchain"
 log "Toolchain ready: $PREFIX ($(du -sh "$PREFIX" | cut -f1))"

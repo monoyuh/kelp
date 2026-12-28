@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Peregrine Linux — assemble the live ISO.
+# Kelp Linux — assemble the live ISO.
 #
 # The root filesystem is installed from the freshly built binary repository
 # with `dive` itself (dogfooding: the same package manager users run), then
@@ -19,18 +19,18 @@ done
 
 ROOTFS="$BUILD/iso-root"
 ISO_DIR="$BUILD/iso"
-OUTPUT="$ROOT/peregrine-$PEREGRINE_VERSION-x86_64.iso"
+OUTPUT="$ROOT/kelp-$KELP_VERSION-x86_64.iso"
 
 rm -rf "$ROOTFS" "$ISO_DIR"
 mkdir -p "$ROOTFS" "$ISO_DIR/boot" "$ISO_DIR/EFI/BOOT"
 
 log "Installing the base system into the live root with dive"
-"$DIVE" --root "$ROOTFS" --repo "$REPO_OUT" --quiet add peregrine-base kernel
+"$DIVE" --root "$ROOTFS" --repo "$REPO_OUT" --quiet add kelp-base kernel
 
 for path in bin/busybox bin/sh sbin/init init usr/bin/dive \
-            usr/bin/peregrine-install usr/bin/limine usr/share/limine/BOOTX64.EFI \
-            lib64/ld-linux-x86-64.so.2 etc/peregrine/services.toml \
-            etc/peregrine/rc boot/vmlinuz-linux; do
+            usr/bin/kelp-install usr/bin/limine usr/share/limine/BOOTX64.EFI \
+            lib64/ld-linux-x86-64.so.2 etc/kelp/services.toml \
+            etc/kelp/rc boot/vmlinuz-linux; do
     [ -e "$ROOTFS/$path" ] || [ -L "$ROOTFS/$path" ] || die "rootfs is missing /$path"
 done
 [ -e "$ROOTFS/lib64/libc.so.6" ] || [ -e "$ROOTFS/usr/lib/libc.so.6" ] \
@@ -42,7 +42,7 @@ done
 
 log "Building the initramfs (zstd cpio of the root filesystem)"
 # /boot is included so the live system carries /boot/vmlinuz-linux, which
-# peregrine-install copies to the installed system's EFI partition.
+# kelp-install copies to the installed system's EFI partition.
 (
     cd "$ROOTFS"
     find . -print0 | LC_ALL=C sort -z \
@@ -64,7 +64,7 @@ cp "$LIMINE/BOOTX64.EFI" "$ISO_DIR/EFI/BOOT/"
 cp "$KERNEL_OUT/vmlinuz-linux" "$ISO_DIR/boot/vmlinuz-linux"
 
 cat > "$ISO_DIR/limine.conf" <<'EOF'
-# Peregrine Linux live ISO
+# Kelp Linux live ISO
 timeout: 2
 default_entry: 1
 serial: yes
@@ -74,16 +74,16 @@ serial_baudrate: 115200
 # Limine's boot(): resolves to the small El Torito FAT image (which only holds
 # BOOTX64.EFI), not the ISO filesystem containing the kernel and initramfs.
 # fslabel() works for both the BIOS and UEFI boot paths.
-/Peregrine Linux (live)
+/Kelp Linux (live)
     protocol: linux
-    kernel_path: fslabel(PEREGRINE):/boot/vmlinuz-linux
-    module_path: fslabel(PEREGRINE):/boot/initramfs-linux.img
+    kernel_path: fslabel(KELP):/boot/vmlinuz-linux
+    module_path: fslabel(KELP):/boot/initramfs-linux.img
     cmdline: rdinit=/sbin/init console=tty0 console=ttyS0,115200 preempt=full loglevel=4
 
-/Peregrine Linux (verbose)
+/Kelp Linux (verbose)
     protocol: linux
-    kernel_path: fslabel(PEREGRINE):/boot/vmlinuz-linux
-    module_path: fslabel(PEREGRINE):/boot/initramfs-linux.img
+    kernel_path: fslabel(KELP):/boot/vmlinuz-linux
+    module_path: fslabel(KELP):/boot/initramfs-linux.img
     cmdline: rdinit=/sbin/init console=tty0 console=ttyS0,115200 preempt=full loglevel=7
 EOF
 
@@ -94,7 +94,7 @@ xorriso -as mkisofs -R -r -J \
     -no-emul-boot -boot-load-size 4 -boot-info-table \
     --efi-boot limine-uefi-cd.bin \
     -efi-boot-part --efi-boot-image --protective-msdos-label \
-    -volid PEREGRINE -iso-level 3 \
+    -volid KELP -iso-level 3 \
     -output "$OUTPUT" \
     "$ISO_DIR" >/dev/null 2>&1
 

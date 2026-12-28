@@ -7,13 +7,13 @@ packages/<name>/meta.env      metadata (version, description, license, depends)
 packages/<name>/build.sh      builds the staged file tree
 ```
 
-The build runs on a Linux host with the Peregrine cross toolchain in
+The build runs on a Linux host with the Kelp cross toolchain in
 `build/toolchain`; users never compile anything, CI builds `.prg` binaries.
 
 ## `meta.env`
 
 Sourced as shell by `scripts/build-packages.sh`. Variables from
-`config/versions.env` are available (`$BUSYBOX_VERSION`, `$PEREGRINE_VERSION`,
+`config/versions.env` are available (`$BUSYBOX_VERSION`, `$KELP_VERSION`,
 …).
 
 ```sh

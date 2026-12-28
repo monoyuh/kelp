@@ -92,7 +92,7 @@ fn demo_repo(repo: &Path) {
                 description: "Base filesystem layout",
                 depends: &[],
                 files: &[
-                    ("etc/motd", b"welcome to peregrine\n"),
+                    ("etc/motd", b"welcome to kelp\n"),
                     ("usr/share/base/shared.txt", b"shared\n"),
                 ],
             },
@@ -134,7 +134,7 @@ fn install_resolves_dependencies_and_writes_files() {
 
     assert_eq!(
         fs::read(root.join("etc/motd")).unwrap(),
-        b"welcome to peregrine\n"
+        b"welcome to kelp\n"
     );
     assert_eq!(fs::read(root.join("usr/bin/hello")).unwrap(), b"#!/bin/sh\necho hello\n");
     assert!(root.join("var/lib/dive/installed/base-files.json").is_file());
@@ -272,7 +272,7 @@ fn upgrade_replaces_older_packages() {
                 description: "Base filesystem layout",
                 depends: &[],
                 files: &[
-                    ("etc/motd", b"welcome to peregrine\n"),
+                    ("etc/motd", b"welcome to kelp\n"),
                     ("usr/share/base/shared.txt", b"shared\n"),
                 ],
             },

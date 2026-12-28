@@ -1,4 +1,4 @@
-//! dive — the Peregrine Linux package manager.
+//! dive — the Kelp Linux package manager.
 //!
 //! Fast, dependency-resolving binary package installs from `.prg` archives:
 //! zstd-compressed tarballs fetched from local or HTTP repositories, verified
@@ -23,7 +23,7 @@ use resolve::{Mode, PlanItem};
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 const HELP: &str = "\
-dive — Peregrine Linux package manager
+dive — Kelp Linux package manager
 
 USAGE:
     dive [OPTIONS] <COMMAND> [ARGS...]

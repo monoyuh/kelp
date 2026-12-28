@@ -15,7 +15,7 @@ use sha2::{Digest, Sha256};
 
 /// Built-in default mirror. Points at the `pkg-repo` branch, which CI fills
 /// with binary packages on every successful main build.
-pub const DEFAULT_REPO: &str = "https://raw.githubusercontent.com/monoyuh/peregrine/pkg-repo";
+pub const DEFAULT_REPO: &str = "https://raw.githubusercontent.com/monoyuh/kelp/pkg-repo";
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct Package {

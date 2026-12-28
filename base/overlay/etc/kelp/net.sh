@@ -1,12 +1,12 @@
 #!/bin/sh
 # Configure wired Ethernet interfaces with DHCP. Started as a supervised
-# service by peregrine-init; when no wired NIC exists it stays asleep and
+# service by kelp-init; when no wired NIC exists it stays asleep and
 # costs almost nothing. Wireless is intentionally left out until a supplicant
 # is packaged.
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 export PATH
 
-HOSTNAME="${HOSTNAME:-$(cat /etc/hostname 2>/dev/null || echo peregrine)}"
+HOSTNAME="${HOSTNAME:-$(cat /etc/hostname 2>/dev/null || echo kelp)}"
 seen=" "
 pids=""
 stop=0

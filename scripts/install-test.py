@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """End-to-end install test: boot the live ISO, install to a disk, reboot.
 
-Runs QEMU with a throwaway sparse disk image, installs Peregrine Linux from the
+Runs QEMU with a throwaway sparse disk image, installs Kelp Linux from the
 live ISO with a root password and a normal user, then boots the installed
 system and logs in over the serial console. Works with KVM when available and
 falls back to TCG.
@@ -124,7 +124,7 @@ def main() -> int:
             proc.stdin.write(text.encode())
             proc.stdin.flush()
 
-        if not pump(b"peregrine-init: boot complete", boot_timeout):
+        if not pump(b"kelp-init: boot complete", boot_timeout):
             proc.kill()
             return False, output, "boot did not complete"
         time.sleep(1.5)
@@ -142,7 +142,7 @@ def main() -> int:
                 return False, output, "password prompt did not appear"
             time.sleep(0.2)
             send(password + "\n")
-            if not pump(b"root@prg-test", 20):
+            if not pump(b"root@kelp-test", 20):
                 # Fallback prompt check for a differently configured test.
                 if time.time() > deadline:
                     proc.kill()
@@ -169,7 +169,7 @@ def main() -> int:
     install_script = (
         "\n"
         "echo __TEST_BEGIN__\n"
-        "peregrine-install --yes --hostname prg-test "
+        "kelp-install --yes --hostname kelp-test "
         "--root-password testroot --user tester --user-password testuser /dev/vda\n"
         "echo __INSTALL_RC=$?__\n"
         "echo __TEST_DONE__\n"
@@ -178,7 +178,7 @@ def main() -> int:
     if not ok:
         return fail(f"live install: {err}", out, log_path)
     text = out.decode(errors="replace")
-    if "__INSTALL_RC=0__" not in text or "Installed Peregrine Linux to /dev/vda" not in text:
+    if "__INSTALL_RC=0__" not in text or "Installed Kelp Linux to /dev/vda" not in text:
         return fail("installer reported failure", out, log_path)
     print("install-test: install completed")
 
@@ -210,7 +210,7 @@ def main() -> int:
         "ls /boot\n"
         "[ -f /boot/limine.conf ] && echo __BOOT_MOUNTED__\n"
         "dive list\n"
-        "peregrine-install --version\n"
+        "kelp-install --version\n"
         "echo __TEST_DONE__\n"
     )
     ok, out, err = run_vm(boot_extra, check_script, 180, 90, login=("root", "testroot"))
@@ -219,7 +219,7 @@ def main() -> int:
     save_log(log_path, out)
     text = out.decode(errors="replace")
     checks = [
-        ("prg-test", "hostname"),
+        ("kelp-test", "hostname"),
         ("PARTUUID=", "fstab PARTUUID"),
         ("root=PARTUUID=", "kernel root=PARTUUID"),
         ("0", "root uid"),
@@ -230,14 +230,14 @@ def main() -> int:
         ("drwx------", "user home mode 0700"),
         ("1000", "su tester uid"),
         ("__BOOT_MOUNTED__", "/boot mounted with limine.conf"),
-        ("peregrine-install ", "installer version"),
+        ("kelp-install ", "installer version"),
     ]
     if not relaxed:
         checks.extend(
             [
                 ("/dev/zram0", "zram swap active"),
-                ("peregrine-base", "installed package list"),
-                ("-peregrine", "kernel release suffix"),
+                ("kelp-base", "installed package list"),
+                ("-kelp", "kernel release suffix"),
             ]
         )
     for needle, label in checks:

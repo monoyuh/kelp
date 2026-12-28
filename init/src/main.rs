@@ -1,8 +1,8 @@
-//! peregrine-init — PID 1 and service supervisor for Peregrine Linux.
+//! kelp-init — PID 1 and service supervisor for Kelp Linux.
 //!
 //! Small on purpose: mount the pseudo filesystems, set the hostname, run the
-//! one-shot `/etc/peregrine/rc`, then supervise the services declared in
-//! `/etc/peregrine/services.toml`. No dbus, no shell parsing, no PID files.
+//! one-shot `/etc/kelp/rc`, then supervise the services declared in
+//! `/etc/kelp/services.toml`. No dbus, no shell parsing, no PID files.
 //!
 //! Services are respawned when they exit, with a short backoff for crash
 //! loops. SIGTERM/SIGINT (including Ctrl-Alt-Del) shut everything down and
@@ -19,8 +19,8 @@ use std::time::{Duration, Instant};
 use serde::Deserialize;
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
-const SERVICES_PATH: &str = "/etc/peregrine/services.toml";
-const RC_PATH: &str = "/etc/peregrine/rc";
+const SERVICES_PATH: &str = "/etc/kelp/services.toml";
+const RC_PATH: &str = "/etc/kelp/rc";
 
 static SHUTDOWN: AtomicBool = AtomicBool::new(false);
 
@@ -96,7 +96,7 @@ fn mount_fs(source: &str, target: &str, fstype: &str, flags: libc::c_ulong, data
         let err = std::io::Error::last_os_error();
         // Running in an unprivileged test environment, mounts are expected to
         // fail; at boot they must succeed.
-        eprintln!("peregrine-init: mount {fstype} on {target}: {err}");
+        eprintln!("kelp-init: mount {fstype} on {target}: {err}");
         false
     } else {
         true
@@ -240,7 +240,7 @@ fn mount_fstab() {
                 Some(dev) => dev,
                 None => {
                     eprintln!(
-                        "peregrine-init: cannot resolve {} for {}",
+                        "kelp-init: cannot resolve {} for {}",
                         entry.source, entry.target
                     );
                     continue;
@@ -252,7 +252,7 @@ fn mount_fstab() {
         let (flags, data) = parse_mount_options(&entry.options);
         if mount_fs(&source, &entry.target, &entry.fstype, flags, &data) {
             eprintln!(
-                "peregrine-init: mounted {} on {} ({})",
+                "kelp-init: mounted {} on {} ({})",
                 entry.source, entry.target, entry.fstype
             );
         }
@@ -266,8 +266,8 @@ fn run_rc() {
     }
     match Command::new("/bin/sh").arg(RC_PATH).status() {
         Ok(status) if status.success() => {}
-        Ok(status) => eprintln!("peregrine-init: {RC_PATH} exited with {status}"),
-        Err(e) => eprintln!("peregrine-init: cannot run {RC_PATH}: {e}"),
+        Ok(status) => eprintln!("kelp-init: {RC_PATH} exited with {status}"),
+        Err(e) => eprintln!("kelp-init: cannot run {RC_PATH}: {e}"),
     }
 }
 
@@ -337,7 +337,7 @@ impl Service {
             Ok(child) => {
                 if self.logged_starts < 3 {
                     eprintln!(
-                        "peregrine-init: started service '{}' (pid {})",
+                        "kelp-init: started service '{}' (pid {})",
                         self.spec.name,
                         child.id()
                     );
@@ -348,7 +348,7 @@ impl Service {
             }
             Err(e) => {
                 eprintln!(
-                    "peregrine-init: failed to start service '{}': {e}",
+                    "kelp-init: failed to start service '{}': {e}",
                     self.spec.name
                 );
                 self.next_spawn = Instant::now() + Duration::from_secs(2);
@@ -372,7 +372,7 @@ impl Service {
                     Ok(None) => None,
                     Err(e) => {
                         eprintln!(
-                            "peregrine-init: error waiting on service '{}': {e}",
+                            "kelp-init: error waiting on service '{}': {e}",
                             self.spec.name
                         );
                         self.child = None;
@@ -383,7 +383,7 @@ impl Service {
             if let Some(status) = status {
                 let ran = self.started_at.take().map(|t| t.elapsed()).unwrap_or_default();
                 eprintln!(
-                    "peregrine-init: service '{}' exited ({status}) after {:.1}s",
+                    "kelp-init: service '{}' exited ({status}) after {:.1}s",
                     self.spec.name,
                     ran.as_secs_f64()
                 );
@@ -441,7 +441,7 @@ fn emergency_spec() -> ServiceSpec {
 }
 
 fn shutdown(services: &mut [Service]) -> ! {
-    eprintln!("peregrine-init: shutting down");
+    eprintln!("kelp-init: shutting down");
     for svc in services.iter() {
         if let Some(child) = &svc.child {
             unsafe {
@@ -486,7 +486,7 @@ fn check_config(path: &str) -> i32 {
     let text = match fs::read_to_string(path) {
         Ok(t) => t,
         Err(e) => {
-            eprintln!("peregrine-init: cannot read {path}: {e}");
+            eprintln!("kelp-init: cannot read {path}: {e}");
             return 1;
         }
     };
@@ -513,7 +513,7 @@ fn check_config(path: &str) -> i32 {
             }
         }
         Err(e) => {
-            eprintln!("peregrine-init: invalid config: {e}");
+            eprintln!("kelp-init: invalid config: {e}");
             1
         }
     }
@@ -523,11 +523,11 @@ fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     match args.first().map(String::as_str) {
         Some("--version") | Some("-V") => {
-            println!("peregrine-init {VERSION}");
+            println!("kelp-init {VERSION}");
             return;
         }
         Some("--help") | Some("-h") => {
-            println!("peregrine-init {VERSION}\n\nPID 1 for Peregrine Linux.\n\n  --version             print version\n  --check-config [PATH] validate a services.toml and exit");
+            println!("kelp-init {VERSION}\n\nPID 1 for Kelp Linux.\n\n  --version             print version\n  --check-config [PATH] validate a services.toml and exit");
             return;
         }
         Some("--check-config") => {
@@ -538,7 +538,7 @@ fn main() {
     }
 
     if unsafe { libc::getpid() } != 1 {
-        eprintln!("peregrine-init: must be run as PID 1");
+        eprintln!("kelp-init: must be run as PID 1");
         std::process::exit(2);
     }
     install_signal_handlers();
@@ -553,16 +553,16 @@ fn main() {
         Ok(text) => match parse_services(&text) {
             Ok(list) if !list.is_empty() => list,
             Ok(_) => {
-                eprintln!("peregrine-init: {SERVICES_PATH} has no services; starting emergency shell");
+                eprintln!("kelp-init: {SERVICES_PATH} has no services; starting emergency shell");
                 vec![emergency_spec()]
             }
             Err(e) => {
-                eprintln!("peregrine-init: {SERVICES_PATH} is invalid ({e}); starting emergency shell");
+                eprintln!("kelp-init: {SERVICES_PATH} is invalid ({e}); starting emergency shell");
                 vec![emergency_spec()]
             }
         },
         Err(e) => {
-            eprintln!("peregrine-init: cannot read {SERVICES_PATH} ({e}); starting emergency shell");
+            eprintln!("kelp-init: cannot read {SERVICES_PATH} ({e}); starting emergency shell");
             vec![emergency_spec()]
         }
     };
@@ -578,7 +578,7 @@ fn main() {
         }
         reap_orphans(&mut services);
         if !announced_boot {
-            eprintln!("peregrine-init: boot complete");
+            eprintln!("kelp-init: boot complete");
             announced_boot = true;
         }
         std::thread::sleep(Duration::from_millis(100));

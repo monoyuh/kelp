@@ -10,7 +10,7 @@ toolchain/build.sh ──► build/toolchain (binutils, GCC 16 C/C++, glibc 2.44
         │
         ▼
 scripts/build-packages.sh
-  ├─ cargo build --release (dive, peregrine-init)   [Rust, -C target-cpu=x86-64-v3]
+  ├─ cargo build --release (dive, kelp-init)   [Rust, -C target-cpu=x86-64-v3]
   ├─ scripts/build-kernel.sh                         [Linux 6.18 LTS, cross-built]
   └─ packages/<name>/build.sh + pack-package.sh      [.prg + .entries/<name>.json]
         │
@@ -19,9 +19,9 @@ scripts/make-index.py ──► build/repo/{index.json, x86_64/*.prg}
         │
         ▼
 scripts/build-iso.sh
-  ├─ build/bin/dive --root build/iso-root --repo build/repo add peregrine-base kernel
+  ├─ build/bin/dive --root build/iso-root --repo build/repo add kelp-base kernel
   ├─ cpio + zstd ──► build/iso/boot/initramfs-linux.img
-  └─ Limine + xorriso ──► peregrine-<ver>-x86_64.iso
+  └─ Limine + xorriso ──► kelp-<ver>-x86_64.iso
         │
         ▼
 scripts/smoke-test.py (QEMU, 512 MB)  ──►  build/smoke.log
@@ -62,7 +62,7 @@ workflows can restore it.
 
 ## Rust components
 
-`dive` and `peregrine-init` are workspace members built with the runner's
+`dive` and `kelp-init` are workspace members built with the runner's
 stable Rust toolchain (`--locked`, LTO, `panic=abort`, stripped). They link
 dynamically against glibc like everything else; the runner's glibc (2.39 on
 Ubuntu 24.04) is older than the distribution's (2.44), so the binaries run
@@ -71,7 +71,7 @@ unchanged. Rust's `std` needs `libgcc_s.so.1`, which `gcc-runtime` provides.
 - `dive` has no async runtime: plain blocking `ureq` + rustls for HTTP(S),
   `tar` + `zstd` for extraction, `sha2` for hashing, `serde_json` for
   indexes/manifests.
-- `peregrine-init` has three dependencies: `libc`, `serde`, `toml`. The main
+- `kelp-init` has three dependencies: `libc`, `serde`, `toml`. The main
   loop is a 100 ms poll over direct children plus a `waitpid(-1, WNOHANG)`
   orphan reaper; statuses collected by the reaper are handed back to the
   owning service so respawn/backoff logic stays uniform.
@@ -106,10 +106,10 @@ Extraction rules in `dive`:
 
 The live ISO's initramfs **is** the root filesystem: a zstd cpio archive of
 the tree `dive` installed from `build/repo`. The kernel unpacks it into
-rootfs/ramfs and runs `/init` (a symlink to `sbin/init`). `peregrine-init`
+rootfs/ramfs and runs `/init` (a symlink to `sbin/init`). `kelp-init`
 then mounts devtmpfs, devpts, proc, sysfs, tmpfs on `/run`, `/tmp`,
-`/dev/shm` and cgroup2, sets the hostname, runs `/etc/peregrine/rc`, and
-starts the services in `/etc/peregrine/services.toml`. There is no
+`/dev/shm` and cgroup2, sets the hostname, runs `/etc/kelp/rc`, and
+starts the services in `/etc/kelp/services.toml`. There is no
 initramfs-tools, no udev and no shell-based early boot; live memory use is
 dominated by the ramfs itself.
 
@@ -124,16 +124,16 @@ common wired NIC drivers are built into the kernel (not modules) because
 there is no udev/modprobe in the live initramfs; `services.toml` starts the
 serial getty only when `/dev/ttyS0` exists so machines without a serial port
 do not respawn a failing getty. The same `services.toml` starts
-`/etc/peregrine/net.sh`, which watches `/sys/class/net` for physical wired
+`/etc/kelp/net.sh`, which watches `/sys/class/net` for physical wired
 NICs and keeps a foreground `udhcpc` running per interface (the stock
 `/usr/share/udhcpc/default.script` configures the address/route and writes
-`/etc/resolv.conf`). Before services start, the one-shot `/etc/peregrine/rc`
+`/etc/resolv.conf`). Before services start, the one-shot `/etc/kelp/rc`
 brings up loopback and enables zram swap (zstd, sized as a percentage of
-`MemTotal` with a cap via `/etc/peregrine/zram.conf`).
+`MemTotal` with a cap via `/etc/kelp/zram.conf`).
 
 ## Disk installer
 
-`peregrine-install` (Rust, shipped in the live rootfs) writes a GPT with three
+`kelp-install` (Rust, shipped in the live rootfs) writes a GPT with three
 partitions: a FAT32 EFI System Partition mounted at `/boot`, a 1 MiB BIOS boot
 partition for Limine, and an ext2 root partition occupying the rest of the
 disk. It formats them with BusyBox (`mkfs.vfat`, `mke2fs`), mounts them under
@@ -146,7 +146,7 @@ stage 1/2 into the BIOS boot partition.
 The installed system boots without an initramfs: the kernel command line
 passes `root=PARTUUID=... rw rootwait init=/sbin/init` and the storage
 drivers needed to find the root filesystem (AHCI, NVMe, USB storage) plus
-ext4 are built in. `peregrine-init` mounts the pseudo-filesystems and then
+ext4 are built in. `kelp-init` mounts the pseudo-filesystems and then
 mounts the entries in `/etc/fstab` (resolving `PARTUUID=` through
 `/sys/class/block/*/uevent`, with no udev needed), so the ESP is available at
 `/boot`. Because `/boot` is the ESP and `/boot/vmlinuz-linux` is
@@ -173,9 +173,9 @@ ISO.
   ordering, versioned dependency constraints, cycle/missing-dep errors,
   checksum mismatch aborting before any write, shared-file preservation on
   removal, reverse-dependency refusal, upgrade order, repos.conf,
-  search/info/sync/clean/history/verify), 6 tests for `peregrine-init`'s
+  search/info/sync/clean/history/verify), 6 tests for `kelp-init`'s
   TOML parser and fstab/options handling, and 13 tests for
-  `peregrine-install` (GPT encoding/CRCs, partition naming, hostname/user
+  `kelp-install` (GPT encoding/CRCs, partition naming, hostname/user
   validation, config parsing, fstab/Limine config, shadow updates and login
   service config).
   Version handling lives in `dive/src/version.rs` (dpkg-style comparison with
@@ -183,7 +183,7 @@ ISO.
   `>=`, `>`).
 - Shell/Python syntax checks for every script.
 - QEMU smoke test boots the ISO with 512 MB RAM on both BIOS and UEFI, waits
-  for `peregrine-init: boot complete`, runs commands in the serial shell
+  for `kelp-init: boot complete`, runs commands in the serial shell
   (`cat /etc/os-release`, `uname -r`, `dive --version`, `dive list`,
   `/proc/swaps`, `ip -4 addr show dev eth0`, `/etc/resolv.conf`, `free -m`)
   between `__SMOKE_BEGIN__`/`__SMOKE_DONE__` markers, checks the installed

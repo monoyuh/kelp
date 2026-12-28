@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Boot the Peregrine live ISO in QEMU and test it end to end over serial.
+"""Boot the Kelp live ISO in QEMU and test it end to end over serial.
 
 The initramfs carries the whole userland, so booting means the kernel runs
-peregrine-init (PID 1), which runs /etc/peregrine/rc and starts the ttyS0
-shell from /etc/peregrine/services.toml. This script waits for boot, types
+kelp-init (PID 1), which runs /etc/kelp/rc and starts the ttyS0
+shell from /etc/kelp/services.toml. This script waits for boot, types
 commands into that shell, and asserts on their output.
 
 Usage: smoke-test.py ISO [LOG] [--uefi]
@@ -106,9 +106,9 @@ def main() -> int:
         proc.stdin.flush()
 
     boot_deadline = time.time() + timeout
-    if not pump(b"peregrine-init: boot complete", boot_deadline):
+    if not pump(b"kelp-init: boot complete", boot_deadline):
         proc.kill()
-        return fail("system did not reach 'peregrine-init: boot complete'", output)
+        return fail("system did not reach 'kelp-init: boot complete'", output)
 
     # Give getty a moment to hand the tty to /bin/sh, then run the checks in
     # the live shell. Lines echoed by the tty include the prompt, so the
@@ -120,7 +120,7 @@ def main() -> int:
         "cat /etc/os-release\n"
         "uname -r\n"
         "dive --version\n"
-        "peregrine-install --version\n"
+        "kelp-install --version\n"
         "dive list\n"
         "cat /proc/swaps\n"
         "i=0; while [ $i -lt 30 ] && ! ip -4 addr show dev eth0 2>/dev/null | grep -q '10\\.0\\.2\\.15'; do sleep 1; i=$((i+1)); done\n"
@@ -156,16 +156,16 @@ def main() -> int:
     session = "\n".join(lines[begin + 1 : done])
 
     checks = [
-        ('NAME="Peregrine Linux"', "os-release NAME"),
-        ("ID=peregrine", "os-release ID"),
-        ("peregrine-init: boot complete", "init boot complete"),
-        ("-peregrine", "kernel release suffix"),
+        ('NAME="Kelp Linux"', "os-release NAME"),
+        ("ID=kelp", "os-release ID"),
+        ("kelp-init: boot complete", "init boot complete"),
+        ("-kelp", "kernel release suffix"),
         ("dive ", "dive --version"),
-        ("peregrine-install ", "peregrine-install --version"),
+        ("kelp-install ", "kelp-install --version"),
         ("glibc", "glibc installed"),
         ("busybox", "busybox installed"),
-        ("peregrine-init", "peregrine-init installed"),
-        ("peregrine-base", "peregrine-base installed"),
+        ("kelp-init", "kelp-init installed"),
+        ("kelp-base", "kelp-base installed"),
         ("kernel", "kernel installed"),
         ("/dev/zram0", "zram swap active"),
         ("10.0.2.15", "DHCP lease on eth0"),

@@ -2,7 +2,7 @@
 name = "dive"
 version = "0.3.0"
 edition = "2021"
-description = "Peregrine Linux package manager — fast binary package installs from signed-by-hash .prg archives"
+description = "Kelp Linux package manager — fast binary package installs from signed-by-hash .prg archives"
 license = "GPL-3.0-or-later"
 
 [[bin]]

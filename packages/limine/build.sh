@@ -4,7 +4,7 @@
 # The upstream limine-binary tarball ships limine.c (the host installer
 # tool) plus the prebuilt BIOS/UEFI stage images. We compile the host tool
 # with our own toolchain so it runs on the installed glibc and ship the boot
-# files under /usr/share/limine for build-iso.sh and peregrine-install.
+# files under /usr/share/limine for build-iso.sh and kelp-install.
 set -euo pipefail
 source "$ROOT/scripts/lib.sh"
 

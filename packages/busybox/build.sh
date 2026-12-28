@@ -41,7 +41,7 @@ yes "" | make ARCH=x86_64 CROSS_COMPILE="$TARGET-" oldconfig >/dev/null || true
 make -j"$JOBS" ARCH=x86_64 CROSS_COMPILE="$TARGET-" HOSTCC=gcc
 make ARCH=x86_64 CROSS_COMPILE="$TARGET-" CONFIG_PREFIX="$STAGE" install >/dev/null
 
-# /sbin/init belongs to peregrine-init (the Rust PID 1), not to busybox's
+# /sbin/init belongs to kelp-init (the Rust PID 1), not to busybox's
 # init applet. Removing the applet link here keeps package file ownership
 # unambiguous. /linuxrc is a legacy busybox init fallback we do not use.
 rm -f "$STAGE/sbin/init" "$STAGE/linuxrc"

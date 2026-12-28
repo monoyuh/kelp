@@ -1,4 +1,4 @@
-# System-wide shell environment for Peregrine Linux.
+# System-wide shell environment for Kelp Linux.
 export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 export PS1='\u@\h:\w\$ '
 export PAGER=less

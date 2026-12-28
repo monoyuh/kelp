@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Peregrine Linux — generate the kernel configuration.
+# Kelp Linux — generate the kernel configuration.
 #
 # Starts from the upstream x86_64 defconfig (broad hardware coverage, most
 # drivers as modules so unused hardware costs nothing) and tunes it for a
@@ -191,7 +191,7 @@ disable CONFIG_DRM_LEGACY
 disable CONFIG_WERROR
 ./scripts/config --set-str CONFIG_SYSTEM_TRUSTED_KEYS ""
 ./scripts/config --set-str CONFIG_SYSTEM_REVOCATION_KEYS ""
-./scripts/config --set-str CONFIG_LOCALVERSION "-peregrine"
+./scripts/config --set-str CONFIG_LOCALVERSION "-kelp"
 
 make ARCH=x86_64 olddefconfig
 if [ "$(readlink -f .config)" != "$(readlink -f "$OUTPUT")" ]; then

@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 320" width="1280" height="320" role="img" aria-label="Kelp Linux — small, fast, glibc-only, source-built">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#05100d"/>
+      <stop offset="0.55" stop-color="#08241d"/>
+      <stop offset="1" stop-color="#0d3a2d"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.83" cy="0.42" r="0.55">
+      <stop offset="0" stop-color="#31d68a" stop-opacity="0.28"/>
+      <stop offset="0.55" stop-color="#17a271" stop-opacity="0.08"/>
+      <stop offset="1" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="title" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f2fff9"/>
+      <stop offset="1" stop-color="#8be7bc"/>
+    </linearGradient>
+    <linearGradient id="frondA" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#0e6b4e" stop-opacity="0.15"/>
+      <stop offset="0.6" stop-color="#2ecf8b" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#9af5cd" stop-opacity="0.8"/>
+    </linearGradient>
+    <linearGradient id="frondB" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#0a4d3b" stop-opacity="0.1"/>
+      <stop offset="1" stop-color="#42c996" stop-opacity="0.55"/>
+    </linearGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" fill="none" stroke="#7be8b9" stroke-opacity="0.045" stroke-width="1"/>
+    </pattern>
+    <filter id="soft" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="18"/>
+    </filter>
+  </defs>
+
+  <rect width="1280" height="320" rx="22" fill="url(#bg)"/>
+  <rect width="1280" height="320" rx="22" fill="url(#grid)"/>
+  <rect width="1280" height="320" rx="22" fill="url(#glow)"/>
+
+  <!-- soft light behind the kelp -->
+  <ellipse cx="1020" cy="170" rx="210" ry="150" fill="#2fe095" opacity="0.11" filter="url(#soft)"/>
+
+  <!-- kelp fronds -->
+  <g fill="none" stroke-linecap="round">
+    <path d="M1010 320 C 976 248, 1036 190, 1004 122 C 986 84, 1012 52, 1030 28" stroke="url(#frondA)" stroke-width="9"/>
+    <path d="M1088 320 C 1110 254, 1058 206, 1096 146 C 1116 114, 1104 78, 1086 50" stroke="url(#frondB)" stroke-width="12"/>
+    <path d="M1158 320 C 1136 262, 1184 216, 1164 164 C 1152 132, 1172 98, 1192 76" stroke="url(#frondA)" stroke-width="7"/>
+    <path d="M940 320 C 958 268, 922 224, 946 178 C 960 152, 944 126, 926 108" stroke="url(#frondB)" stroke-width="8"/>
+  </g>
+  <g fill="#38d99a">
+    <path d="M1004 122 C 962 110, 948 82, 958 54 C 990 66, 1010 92, 1004 122 Z" opacity="0.38"/>
+    <path d="M1012 190 C 1052 176, 1072 150, 1066 122 C 1034 134, 1010 160, 1012 190 Z" opacity="0.28"/>
+    <path d="M1004 246 C 966 238, 944 214, 948 184 C 978 192, 1002 216, 1004 246 Z" opacity="0.25"/>
+    <path d="M1096 146 C 1138 134, 1158 108, 1152 80 C 1120 90, 1096 116, 1096 146 Z" opacity="0.32"/>
+    <path d="M1084 214 C 1044 204, 1024 180, 1028 152 C 1060 162, 1084 186, 1084 214 Z" opacity="0.22"/>
+    <path d="M1164 164 C 1128 152, 1110 126, 1116 100 C 1144 110, 1164 136, 1164 164 Z" opacity="0.3"/>
+    <path d="M946 178 C 982 168, 1002 144, 998 118 C 968 126, 946 150, 946 178 Z" opacity="0.2"/>
+  </g>
+  <g fill="#9df4ce">
+    <circle cx="968" cy="80" r="3" opacity="0.55"/>
+    <circle cx="1064" cy="72" r="2.2" opacity="0.45"/>
+    <circle cx="1130" cy="112" r="2.6" opacity="0.4"/>
+    <circle cx="1210" cy="188" r="3.4" opacity="0.32"/>
+    <circle cx="1028" cy="40" r="2" opacity="0.45"/>
+    <circle cx="1178" cy="52" r="1.8" opacity="0.4"/>
+  </g>
+
+  <!-- wave lines -->
+  <g fill="none" stroke="#5de3ae" stroke-opacity="0.16" stroke-width="1.5">
+    <path d="M0 282 C 160 262, 300 302, 470 284 C 640 266, 790 300, 960 282 C 1090 268, 1190 292, 1280 280"/>
+    <path d="M0 300 C 170 282, 320 316, 490 300 C 660 284, 810 314, 980 298 C 1110 286, 1200 306, 1280 296"/>
+  </g>
+
+  <!-- text -->
+  <g font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'DejaVu Sans Mono', monospace">
+    <text x="84" y="76" fill="#59d9a4" font-size="14" letter-spacing="3.2">SOURCE-BUILT LINUX  ·  GLIBC  ·  X86-64-V3</text>
+  </g>
+  <g font-family="'Inter', 'SF Pro Display', 'Segoe UI', 'DejaVu Sans', sans-serif">
+    <text x="80" y="188" font-size="132" font-weight="800" letter-spacing="-5" fill="url(#title)">kelp</text>
+    <text x="404" y="180" font-size="37" font-weight="500" letter-spacing="8" fill="#a9e9cc">LINUX</text>
+    <text x="86" y="238" font-size="21" fill="#b8d9cc">small. fast. glibc. Rust at the core.</text>
+  </g>
+  <g font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'DejaVu Sans Mono', monospace" font-size="12.5" fill="#75b89f">
+    <text x="86" y="270">BUILT FROM SOURCE IN CI  ·  BINARY .PRG PACKAGES  ·  NO LOCAL COMPILING</text>
+  </g>
+</svg>
