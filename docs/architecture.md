@@ -114,12 +114,13 @@ preempt=full` so serial consoles and virtual machines see the whole boot.
 
 ## Testing
 
-- `cargo test --workspace --locked`: 32 unit tests + 10 CLI end-to-end tests
+- `cargo test --workspace --locked`: 34 unit tests + 12 CLI end-to-end tests
   for `dive` (real `.prg` archives in a temporary repository; dependency
   ordering, versioned dependency constraints, cycle/missing-dep errors,
   checksum mismatch aborting before any write, shared-file preservation on
   removal, reverse-dependency refusal, upgrade order, repos.conf,
-  search/info/sync/clean) and 4 tests for `peregrine-init`'s TOML parser.
+  search/info/sync/clean/history/verify) and 4 tests for `peregrine-init`'s
+  TOML parser.
   Version handling lives in `dive/src/version.rs` (dpkg-style comparison with
   epochs and `~` pre-releases) and `resolve.rs` (`Dep` specs `<`, `<=`, `=`,
   `>=`, `>`).

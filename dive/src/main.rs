@@ -37,6 +37,7 @@ COMMANDS:
     list, ls                List installed packages
     files <PKG>             List files owned by an installed package
     verify                  Check installed files against manifest hashes
+    history [N]             Show the last N package transactions (default: all)
     sync, update            Refresh repository indexes
     clean                   Empty the download cache
 
@@ -71,6 +72,7 @@ enum Command {
     List,
     Files(String),
     Verify,
+    History(Option<usize>),
     Clean,
     Add(Vec<String>),
     Del(Vec<String>),
@@ -110,6 +112,7 @@ fn run() -> Result<(), String> {
         Command::List => cmd_list(&root),
         Command::Files(name) => cmd_files(&root, &name),
         Command::Verify => cmd_verify(&opts, &root),
+        Command::History(limit) => cmd_history(&root, limit),
         Command::Clean => cmd_clean(&root),
         Command::Add(names) => {
             require_args(&names, "add")?;
@@ -184,6 +187,12 @@ fn parse_args(args: Vec<String>) -> Result<(Options, Command), String> {
                 .ok_or("'files' needs a package name")?,
         ),
         "verify" | "check" => Command::Verify,
+        "history" | "log" => Command::History(
+            rest.into_iter()
+                .next()
+                .map(|n| n.parse::<usize>().map_err(|_| format!("'history' expects a count, got '{n}'")))
+                .transpose()?,
+        ),
         "clean" => Command::Clean,
         "add" | "install" => Command::Add(rest),
         "del" | "remove" | "rm" => Command::Del(rest),
@@ -467,6 +476,52 @@ fn cmd_verify(opts: &Options, root: &std::path::Path) -> Result<(), String> {
     Ok(())
 }
 
+fn format_utc(ts: u64) -> String {
+    let days = (ts / 86_400) as i64;
+    let secs = ts % 86_400;
+    let (year, month, day) = civil_from_days(days);
+    format!(
+        "{year:04}-{month:02}-{day:02} {:02}:{:02}:{:02} UTC",
+        secs / 3600,
+        (secs % 3600) / 60,
+        secs % 60
+    )
+}
+
+/// Convert days since 1970-01-01 to a proleptic Gregorian (year, month, day).
+fn civil_from_days(days: i64) -> (i64, u32, u32) {
+    let z = days + 719_468;
+    let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
+    let doe = (z - era * 146_097) as u64;
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let year = yoe as i64 + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let day = (doy - (153 * mp + 2) / 5 + 1) as u32;
+    let month = if mp < 10 { mp + 3 } else { mp - 9 } as u32;
+    (if month <= 2 { year + 1 } else { year }, month, day)
+}
+
+fn cmd_history(root: &std::path::Path, limit: Option<usize>) -> Result<(), String> {
+    let entries = state::load_history(root)?;
+    if entries.is_empty() {
+        println!("no package history");
+        return Ok(());
+    }
+    let start = match limit {
+        Some(n) => entries.len().saturating_sub(n),
+        None => 0,
+    };
+    for entry in &entries[start..] {
+        let detail = match (entry.action.as_str(), &entry.previous) {
+            ("upgrade", Some(from)) => format!("{} {} -> {}", entry.name, from, entry.version),
+            _ => format!("{} {}", entry.name, entry.version),
+        };
+        println!("{}  {:<8} {}", format_utc(entry.at), entry.action, detail);
+    }
+    Ok(())
+}
+
 fn cmd_clean(root: &std::path::Path) -> Result<(), String> {
     let cache = root.join("var/cache/dive");
     match fs::remove_dir_all(&cache) {
@@ -548,6 +603,7 @@ fn cmd_install(
     let mut bytes = 0u64;
     let now = unix_now();
     for (archive_path, pkg, _repo) in &fetched {
+        let previous_version = installed.get(&pkg.name).map(|p| p.version.clone());
         let files = archive::extract(archive_path, root)
             .map_err(|e| format!("failed to install {}: {e}", pkg.label()))?;
         // Upgrading over an installed package: drop files that the old
@@ -574,12 +630,22 @@ fn cmd_install(
         let mut manifest = state::Installed::from_package(pkg, files, now);
         manifest.file_hashes = state::hash_installed_files(root, &manifest.files);
         state::save(root, &manifest)?;
+        state::append_history(
+            root,
+            &state::HistoryEntry {
+                at: now,
+                action: if previous_version.is_some() { "upgrade" } else { "install" }.into(),
+                name: pkg.name.clone(),
+                version: pkg.version.clone(),
+                previous: previous_version.clone(),
+            },
+        )?;
         installed_count += 1;
         bytes += pkg.package_size;
         if !opts.quiet {
             // `add` can upgrade an installed package to satisfy a versioned
             // dependency, so report by prior state rather than by mode.
-            let verb = if installed.contains_key(&pkg.name) {
+            let verb = if previous_version.is_some() {
                 "upgraded"
             } else {
                 "installed"
@@ -644,6 +710,16 @@ fn cmd_remove(opts: &Options, root: &std::path::Path, names: &[String]) -> Resul
         let pkg = &installed[name];
         let count = archive::remove_files(root, &pkg.files, &keep);
         state::remove(root, name)?;
+        state::append_history(
+            root,
+            &state::HistoryEntry {
+                at: unix_now(),
+                action: "remove".into(),
+                name: pkg.name.clone(),
+                version: pkg.version.clone(),
+                previous: None,
+            },
+        )?;
         removed_pkgs += 1;
         removed_files += count;
         if !opts.quiet {
@@ -690,6 +766,15 @@ mod tests {
         assert_eq!(human_size(1024), "1.0 KiB");
         assert_eq!(human_size(1024 * 1024), "1.0 MiB");
         assert_eq!(human_size(3 * 1024 * 1024 * 1024 / 2), "1.5 GiB");
+    }
+
+    #[test]
+    fn formats_utc_timestamps() {
+        assert_eq!(format_utc(0), "1970-01-01 00:00:00 UTC");
+        assert_eq!(format_utc(1_700_000_000), "2023-11-14 22:13:20 UTC");
+        assert_eq!(format_utc(1_767_225_600), "2026-01-01 00:00:00 UTC");
+        // leap day
+        assert_eq!(format_utc(1_709_164_800), "2024-02-29 00:00:00 UTC");
     }
 
     #[test]

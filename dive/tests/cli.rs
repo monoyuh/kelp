@@ -459,3 +459,53 @@ fn reads_repos_from_repos_conf_when_no_repo_flag_is_given() {
     assert!(out.status.success(), "{}", stderr(&out));
     assert!(root.join("usr/bin/solo").is_file());
 }
+
+#[test]
+fn history_records_install_upgrade_and_remove() {
+    let tmp = tempfile::tempdir().unwrap();
+    let repo = tmp.path().join("repo");
+    let root = tmp.path().join("root");
+    write_repo(
+        &repo,
+        &[PkgDef {
+            name: "tool",
+            version: "1.0-1",
+            description: "Tool",
+            depends: &[],
+            files: &[("usr/bin/tool", b"v1\n")],
+        }],
+    );
+    assert!(dive(&root, &repo, &["add", "tool"]).status.success());
+    write_repo(
+        &repo,
+        &[PkgDef {
+            name: "tool",
+            version: "2.0-1",
+            description: "Tool",
+            depends: &[],
+            files: &[("usr/bin/tool", b"v2\n")],
+        }],
+    );
+    assert!(dive(&root, &repo, &["upgrade"]).status.success());
+    assert!(dive(&root, &repo, &["del", "tool"]).status.success());
+
+    let out = dive(&root, &repo, &["history"]);
+    assert!(out.status.success(), "{}", stderr(&out));
+    let text = stdout(&out);
+    assert!(text.contains("install  tool 1.0-1"), "{text}");
+    assert!(text.contains("upgrade  tool 1.0-1 -> 2.0-1"), "{text}");
+    assert!(text.contains("remove   tool 2.0-1"), "{text}");
+    let lines: Vec<&str> = text.lines().collect();
+    assert_eq!(lines.len(), 3, "{text}");
+    assert!(lines[0].ends_with("UTC  install  tool 1.0-1"), "{text}");
+
+    let out = dive(&root, &repo, &["history", "2"]);
+    assert!(out.status.success(), "{}", stderr(&out));
+    let text = stdout(&out);
+    assert!(!text.contains("tool 1.0-1\n"), "{text}");
+    assert_eq!(text.lines().count(), 2, "{text}");
+
+    let out = dive(&root, &repo, &["history", "nope"]);
+    assert!(!out.status.success());
+    assert!(stderr(&out).contains("expects a count"), "{}", stderr(&out));
+}

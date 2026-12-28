@@ -96,6 +96,61 @@ pub fn hash_installed_files(root: &Path, files: &[String]) -> BTreeMap<String, S
     out
 }
 
+/// One recorded package transaction (`var/lib/dive/history.jsonl`).
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct HistoryEntry {
+    /// Unix timestamp (seconds) of the change.
+    pub at: u64,
+    /// `install`, `upgrade` or `remove`.
+    pub action: String,
+    pub name: String,
+    /// Version installed (or removed).
+    pub version: String,
+    /// Version replaced on upgrade.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub previous: Option<String>,
+}
+
+pub fn history_path(root: &Path) -> PathBuf {
+    root.join("var/lib/dive/history.jsonl")
+}
+
+pub fn append_history(root: &Path, entry: &HistoryEntry) -> Result<(), String> {
+    use std::io::Write;
+    let path = history_path(root);
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent).map_err(|e| format!("cannot create {}: {e}", parent.display()))?;
+    }
+    let mut line = serde_json::to_string(entry).map_err(|e| e.to_string())?;
+    line.push('\n');
+    let mut file = fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(&path)
+        .map_err(|e| format!("cannot open {}: {e}", path.display()))?;
+    file.write_all(line.as_bytes())
+        .map_err(|e| format!("cannot write {}: {e}", path.display()))
+}
+
+pub fn load_history(root: &Path) -> Result<Vec<HistoryEntry>, String> {
+    let path = history_path(root);
+    let text = match fs::read_to_string(&path) {
+        Ok(text) => text,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(e) => return Err(format!("cannot read {}: {e}", path.display())),
+    };
+    let mut out = Vec::new();
+    for (i, line) in text.lines().enumerate() {
+        if line.trim().is_empty() {
+            continue;
+        }
+        let entry: HistoryEntry = serde_json::from_str(line)
+            .map_err(|e| format!("corrupt history {}:{}: {e}", path.display(), i + 1))?;
+        out.push(entry);
+    }
+    Ok(out)
+}
+
 pub fn installed_dir(root: &Path) -> PathBuf {
     root.join("var/lib/dive/installed")
 }
@@ -192,5 +247,30 @@ mod tests {
         assert!(load(root, "hello").unwrap().is_none());
         assert_eq!(load_all(root).unwrap().len(), 1);
         remove(root, "hello").unwrap(); // idempotent
+    }
+
+    #[test]
+    fn appends_and_reads_history() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        assert!(load_history(root).unwrap().is_empty());
+        let first = HistoryEntry {
+            at: 100,
+            action: "install".into(),
+            name: "hello".into(),
+            version: "1.0-1".into(),
+            previous: None,
+        };
+        let second = HistoryEntry {
+            at: 200,
+            action: "upgrade".into(),
+            name: "hello".into(),
+            version: "2.0-1".into(),
+            previous: Some("1.0-1".into()),
+        };
+        append_history(root, &first).unwrap();
+        append_history(root, &second).unwrap();
+        let entries = load_history(root).unwrap();
+        assert_eq!(entries, vec![first, second]);
     }
 }

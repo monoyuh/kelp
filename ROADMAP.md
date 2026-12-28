@@ -31,7 +31,8 @@ that can replace an Alpine or Arch install for gaming and general use.
       `upgrade` never downgrades an installed package.
 - [x] `dive verify`: installed files checked against SHA-256 recorded in
       manifests at install time (reports missing/modified files, non-zero exit).
-- [ ] `dive history`: transaction log of installs/upgrades/removals.
+- [x] `dive history`: transaction log of installs/upgrades/removals
+      (`/var/lib/dive/history.jsonl`).
 
 ## 0.4 — installable system
 
