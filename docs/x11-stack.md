@@ -53,12 +53,16 @@ ready):
   `libxkbfile` (1.2.0, meson), `xkbcomp` (1.5.0), `xauth` (1.1.5),
   `xinit` (1.4.4, `startx` configured with underterm as default terminal and
   `/usr/bin/X` as server).
+- **window manager**: `icewm` (4.2.0, C++/gcc-runtime, XFT/Xinerama/Xrandr,
+  imlib2 + XPM image backend, `--with-xterm=underterm`, no sound/i18n/FDO
+  menus/rsvg yet). The `.tar.lz` release is unpacked with `lzip` (CI build
+  dependency).
 
 Each recipe merges its dependencies' staged trees into a private prefix with
 `stage_deps_prefix` and points pkg-config at that prefix through
 `PKG_CONFIG_SYSROOT_DIR`, so host libraries are never picked up. CI now also
-installs `pkg-config`, `ncurses-bin`, `meson`, `ninja-build` and `perl`
-as build-time-only tools for these recipes.
+installs `pkg-config`, `ncurses-bin`, `meson`, `ninja-build`, `perl` and
+`lzip` as build-time-only tools for these recipes.
 
 ## Layer 2 — graphics/font foundations
 
