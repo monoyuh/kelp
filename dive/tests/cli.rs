@@ -1,0 +1,341 @@
+//! End-to-end tests: build a real local repository of `.prg` archives, then
+//! drive the compiled `dive` binary against a temporary root.
+
+use std::fs;
+use std::path::Path;
+use std::process::{Command, Output};
+
+use sha2::{Digest, Sha256};
+
+struct PkgDef<'a> {
+    name: &'a str,
+    version: &'a str,
+    description: &'a str,
+    depends: &'a [&'a str],
+    files: &'a [(&'a str, &'a [u8])],
+}
+
+fn build_prg(files: &[(&str, &[u8])]) -> Vec<u8> {
+    let mut encoder = zstd::stream::write::Encoder::new(Vec::new(), 0).unwrap();
+    {
+        let mut builder = tar::Builder::new(&mut encoder);
+        for (path, data) in files {
+            let mut header = tar::Header::new_gnu();
+            header.set_size(data.len() as u64);
+            header.set_mode(0o755);
+            header.set_cksum();
+            builder.append_data(&mut header, path, *data).unwrap();
+        }
+        builder.finish().unwrap();
+    }
+    encoder.finish().unwrap()
+}
+
+fn write_repo(repo: &Path, pkgs: &[PkgDef]) {
+    let arch_dir = repo.join("x86_64");
+    fs::create_dir_all(&arch_dir).unwrap();
+    let mut entries = Vec::new();
+    for pkg in pkgs {
+        let bytes = build_prg(pkg.files);
+        let sha = hex::encode(Sha256::digest(&bytes));
+        let file_name = format!("{}-{}.prg", pkg.name, pkg.version);
+        fs::write(arch_dir.join(&file_name), &bytes).unwrap();
+        let installed_size: u64 = pkg.files.iter().map(|(_, d)| d.len() as u64).sum();
+        entries.push(serde_json::json!({
+            "name": pkg.name,
+            "version": pkg.version,
+            "description": pkg.description,
+            "license": "MIT",
+            "depends": pkg.depends,
+            "installed_size": installed_size,
+            "package_size": bytes.len(),
+            "sha256": sha,
+            "path": format!("x86_64/{file_name}"),
+        }));
+    }
+    let index = serde_json::json!({
+        "format": 1,
+        "arch": "x86_64",
+        "generated": "2026-01-01T00:00:00Z",
+        "packages": entries,
+    });
+    fs::write(
+        repo.join("index.json"),
+        serde_json::to_vec_pretty(&index).unwrap(),
+    )
+    .unwrap();
+}
+
+fn dive(root: &Path, repo: &Path, args: &[&str]) -> Output {
+    Command::new(env!("CARGO_BIN_EXE_dive"))
+        .args(["--root", root.to_str().unwrap(), "--repo", repo.to_str().unwrap()])
+        .args(args)
+        .output()
+        .unwrap()
+}
+
+fn stdout(out: &Output) -> String {
+    String::from_utf8_lossy(&out.stdout).into_owned()
+}
+
+fn stderr(out: &Output) -> String {
+    String::from_utf8_lossy(&out.stderr).into_owned()
+}
+
+fn demo_repo(repo: &Path) {
+    write_repo(
+        repo,
+        &[
+            PkgDef {
+                name: "base-files",
+                version: "1.0-1",
+                description: "Base filesystem layout",
+                depends: &[],
+                files: &[
+                    ("etc/motd", b"welcome to peregrine\n"),
+                    ("usr/share/base/shared.txt", b"shared\n"),
+                ],
+            },
+            PkgDef {
+                name: "hello",
+                version: "1.0-1",
+                description: "Hello world program",
+                depends: &["base-files"],
+                files: &[
+                    ("usr/bin/hello", b"#!/bin/sh\necho hello\n"),
+                    ("usr/share/base/hello.txt", b"hello data\n"),
+                ],
+            },
+            PkgDef {
+                name: "solo",
+                version: "1.0-1",
+                description: "Standalone package",
+                depends: &[],
+                files: &[("usr/bin/solo", b"solo\n")],
+            },
+        ],
+    );
+}
+
+#[test]
+fn install_resolves_dependencies_and_writes_files() {
+    let tmp = tempfile::tempdir().unwrap();
+    let repo = tmp.path().join("repo");
+    let root = tmp.path().join("root");
+    demo_repo(&repo);
+
+    let out = dive(&root, &repo, &["add", "hello"]);
+    assert!(out.status.success(), "{}", stderr(&out));
+    let text = stdout(&out);
+    assert!(text.contains("installed base-files 1.0-1"), "{text}");
+    assert!(text.contains("installed hello 1.0-1"), "{text}");
+    // dependency must come before dependent
+    assert!(text.find("base-files").unwrap() < text.find("installed hello").unwrap());
+
+    assert_eq!(
+        fs::read(root.join("etc/motd")).unwrap(),
+        b"welcome to peregrine\n"
+    );
+    assert_eq!(fs::read(root.join("usr/bin/hello")).unwrap(), b"#!/bin/sh\necho hello\n");
+    assert!(root.join("var/lib/dive/installed/base-files.json").is_file());
+    assert!(root.join("var/lib/dive/installed/hello.json").is_file());
+
+    // Installing again is a no-op.
+    let out = dive(&root, &repo, &["add", "hello"]);
+    assert!(out.status.success(), "{}", stderr(&out));
+    assert!(stdout(&out).contains("nothing to do"), "{}", stdout(&out));
+
+    // State is queryable.
+    let out = dive(&root, &repo, &["list"]);
+    let text = stdout(&out);
+    assert!(text.contains("base-files") && text.contains("hello"), "{text}");
+    assert!(!text.contains("solo"), "{text}");
+
+    let out = dive(&root, &repo, &["files", "hello"]);
+    let text = stdout(&out);
+    assert!(text.contains("usr/bin/hello"), "{text}");
+    assert!(!text.contains("etc/motd"), "{text}");
+}
+
+#[test]
+fn remove_refuses_to_break_dependencies_and_cleans_up() {
+    let tmp = tempfile::tempdir().unwrap();
+    let repo = tmp.path().join("repo");
+    let root = tmp.path().join("root");
+    demo_repo(&repo);
+    assert!(dive(&root, &repo, &["add", "hello"]).status.success());
+
+    let out = dive(&root, &repo, &["del", "base-files"]);
+    assert!(!out.status.success());
+    let err = stderr(&out);
+    assert!(err.contains("hello depends on base-files"), "{err}");
+    assert!(root.join("etc/motd").is_file());
+
+    // Removing both together works.
+    let out = dive(&root, &repo, &["del", "hello", "base-files"]);
+    assert!(out.status.success(), "{}", stderr(&out));
+    assert!(!root.join("usr/bin/hello").exists());
+    assert!(!root.join("etc/motd").exists());
+    // shared file lived in base-files only, and empty parents are pruned
+    assert!(!root.join("usr/share/base").exists());
+    assert!(!root.join("var/lib/dive/installed/hello.json").exists());
+
+    let out = dive(&root, &repo, &["list"]);
+    assert!(stdout(&out).contains("no packages installed"));
+
+    let out = dive(&root, &repo, &["del", "hello"]);
+    assert!(!out.status.success());
+    assert!(stderr(&out).contains("not installed: hello"));
+}
+
+#[test]
+fn force_overrides_dependency_check() {
+    let tmp = tempfile::tempdir().unwrap();
+    let repo = tmp.path().join("repo");
+    let root = tmp.path().join("root");
+    demo_repo(&repo);
+    assert!(dive(&root, &repo, &["add", "hello"]).status.success());
+
+    let out = dive(&root, &repo, &["del", "--force", "base-files"]);
+    assert!(out.status.success(), "{}", stderr(&out));
+    assert!(!root.join("etc/motd").exists());
+    assert!(root.join("usr/bin/hello").is_file());
+}
+
+#[test]
+fn checksum_mismatch_aborts_before_installing_anything() {
+    let tmp = tempfile::tempdir().unwrap();
+    let repo = tmp.path().join("repo");
+    let root = tmp.path().join("root");
+    demo_repo(&repo);
+    // Corrupt the hello archive without touching the index.
+    fs::write(repo.join("x86_64/hello-1.0-1.prg"), b"not a real archive").unwrap();
+
+    let out = dive(&root, &repo, &["add", "hello"]);
+    assert!(!out.status.success());
+    let err = stderr(&out);
+    assert!(err.contains("checksum mismatch for hello-1.0-1"), "{err}");
+    // base-files was fetched first but must not be installed either.
+    assert!(!root.join("etc/motd").exists());
+    assert!(!root.join("var/lib/dive/installed/base-files.json").exists());
+}
+
+#[test]
+fn search_info_sync_and_clean_work() {
+    let tmp = tempfile::tempdir().unwrap();
+    let repo = tmp.path().join("repo");
+    let root = tmp.path().join("root");
+    demo_repo(&repo);
+
+    let out = dive(&root, &repo, &["search", "hello"]);
+    assert!(out.status.success(), "{}", stderr(&out));
+    let text = stdout(&out);
+    assert!(text.contains("hello") && text.contains("Hello world program"), "{text}");
+    assert!(!text.contains("solo"), "{text}");
+
+    let out = dive(&root, &repo, &["sync"]);
+    assert!(out.status.success(), "{}", stderr(&out));
+    assert!(stdout(&out).contains("3 packages"), "{}", stdout(&out));
+
+    let out = dive(&root, &repo, &["info", "hello"]);
+    let text = stdout(&out);
+    assert!(text.contains("depends:        base-files"), "{text}");
+    assert!(text.contains("status:         not installed"), "{text}");
+
+    assert!(dive(&root, &repo, &["add", "hello"]).status.success());
+    let out = dive(&root, &repo, &["info", "hello"]);
+    assert!(stdout(&out).contains("status:         installed"), "{}", stdout(&out));
+    assert!(stdout(&dive(&root, &repo, &["search", "hello"])).contains("[installed]"));
+
+    // Cache holds the downloaded archives; clean removes them.
+    assert!(root.join("var/cache/dive/pkgs").is_dir());
+    let out = dive(&root, &repo, &["clean"]);
+    assert!(out.status.success(), "{}", stderr(&out));
+    assert!(!root.join("var/cache/dive").exists());
+}
+
+#[test]
+fn upgrade_replaces_older_packages() {
+    let tmp = tempfile::tempdir().unwrap();
+    let repo = tmp.path().join("repo");
+    let root = tmp.path().join("root");
+    demo_repo(&repo);
+    assert!(dive(&root, &repo, &["add", "hello"]).status.success());
+
+    // Publish a new version of hello (still depending on base-files).
+    write_repo(
+        &repo,
+        &[
+            PkgDef {
+                name: "base-files",
+                version: "1.0-1",
+                description: "Base filesystem layout",
+                depends: &[],
+                files: &[
+                    ("etc/motd", b"welcome to peregrine\n"),
+                    ("usr/share/base/shared.txt", b"shared\n"),
+                ],
+            },
+            PkgDef {
+                name: "hello",
+                version: "2.0-1",
+                description: "Hello world program",
+                depends: &["base-files"],
+                files: &[
+                    ("usr/bin/hello", b"#!/bin/sh\necho hello v2\n"),
+                    ("usr/share/base/hello.txt", b"hello data\n"),
+                ],
+            },
+        ],
+    );
+
+    let out = dive(&root, &repo, &["upgrade"]);
+    assert!(out.status.success(), "{}", stderr(&out));
+    let text = stdout(&out);
+    assert!(text.contains("upgraded hello 2.0-1"), "{text}");
+    assert!(text.contains("base-files 1.0-1 is already installed"), "{text}");
+    assert_eq!(
+        fs::read(root.join("usr/bin/hello")).unwrap(),
+        b"#!/bin/sh\necho hello v2\n"
+    );
+
+    let out = dive(&root, &repo, &["upgrade"]);
+    assert!(stdout(&out).contains("all packages are up to date"), "{}", stdout(&out));
+}
+
+#[test]
+fn missing_package_and_unknown_command_fail_cleanly() {
+    let tmp = tempfile::tempdir().unwrap();
+    let repo = tmp.path().join("repo");
+    let root = tmp.path().join("root");
+    demo_repo(&repo);
+
+    let out = dive(&root, &repo, &["add", "ghost"]);
+    assert!(!out.status.success());
+    assert!(stderr(&out).contains("package 'ghost' is not in any configured repository"));
+
+    let out = dive(&root, &repo, &["frobnicate"]);
+    assert!(!out.status.success());
+    assert!(stderr(&out).contains("unknown command 'frobnicate'"));
+}
+
+#[test]
+fn reads_repos_from_repos_conf_when_no_repo_flag_is_given() {
+    let tmp = tempfile::tempdir().unwrap();
+    let repo = tmp.path().join("repo");
+    let root = tmp.path().join("root");
+    demo_repo(&repo);
+    fs::create_dir_all(root.join("etc/dive")).unwrap();
+    fs::write(
+        root.join("etc/dive/repos.conf"),
+        format!("# local mirror\n{}\n", repo.display()),
+    )
+    .unwrap();
+
+    let out = Command::new(env!("CARGO_BIN_EXE_dive"))
+        .args(["--root", root.to_str().unwrap(), "add", "solo"])
+        .output()
+        .unwrap();
+    assert!(out.status.success(), "{}", stderr(&out));
+    assert!(root.join("usr/bin/solo").is_file());
+}

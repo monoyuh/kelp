@@ -1,0 +1,637 @@
+//! dive — the Peregrine Linux package manager.
+//!
+//! Fast, dependency-resolving binary package installs from `.prg` archives:
+//! zstd-compressed tarballs fetched from local or HTTP repositories, verified
+//! against SHA-256 from the repository index, and unpacked in-process.
+
+mod archive;
+mod repo;
+mod resolve;
+mod state;
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::env;
+use std::fs;
+use std::path::PathBuf;
+use std::process::ExitCode;
+use std::time::{Instant, SystemTime, UNIX_EPOCH};
+
+use repo::{Package, Repo, DEFAULT_REPO};
+use resolve::{Mode, PlanItem};
+
+const VERSION: &str = env!("CARGO_PKG_VERSION");
+
+const HELP: &str = "\
+dive — Peregrine Linux package manager
+
+USAGE:
+    dive [OPTIONS] <COMMAND> [ARGS...]
+
+COMMANDS:
+    add, install <PKG...>   Install packages and their dependencies
+    del, remove <PKG...>    Remove installed packages
+    upgrade [PKG...]        Upgrade installed (or named) packages
+    search [QUERY]          Search available packages
+    info <PKG>              Show details about a package
+    list, ls                List installed packages
+    files <PKG>             List files owned by an installed package
+    sync, update            Refresh repository indexes
+    clean                   Empty the download cache
+
+OPTIONS:
+    --root DIR              Operate on an alternate root filesystem
+    --repo URL_OR_PATH      Use this repository (repeatable; replaces config)
+    --refresh               Ignore cached indexes and refetch them
+    --force                 Remove packages even if others depend on them
+    -q, --quiet             Less output
+    -h, --help              Show this help
+    -V, --version           Show the version
+
+Repositories are read from --repo, then $DIVE_REPO, then
+<root>/etc/dive/repos.conf, then the built-in mirror.
+";
+
+#[derive(Debug, Default)]
+struct Options {
+    root: Option<PathBuf>,
+    repos: Vec<String>,
+    refresh: bool,
+    force: bool,
+    quiet: bool,
+}
+
+enum Command {
+    Help,
+    Version,
+    Sync,
+    Search(Option<String>),
+    Info(String),
+    List,
+    Files(String),
+    Clean,
+    Add(Vec<String>),
+    Del(Vec<String>),
+    Upgrade(Vec<String>),
+}
+
+fn main() -> ExitCode {
+    match run() {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(err) => {
+            eprintln!("dive: error: {err}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+fn run() -> Result<(), String> {
+    let (opts, cmd) = parse_args(env::args().skip(1).collect())?;
+    let root = opts
+        .root
+        .clone()
+        .or_else(|| env::var_os("DIVE_ROOT").map(PathBuf::from))
+        .unwrap_or_else(|| PathBuf::from("/"));
+
+    match cmd {
+        Command::Help => {
+            print!("{HELP}");
+            Ok(())
+        }
+        Command::Version => {
+            println!("dive {VERSION}");
+            Ok(())
+        }
+        Command::Sync => cmd_sync(&opts, &root),
+        Command::Search(query) => cmd_search(&opts, &root, query.as_deref()),
+        Command::Info(name) => cmd_info(&opts, &root, &name),
+        Command::List => cmd_list(&root),
+        Command::Files(name) => cmd_files(&root, &name),
+        Command::Clean => cmd_clean(&root),
+        Command::Add(names) => {
+            require_args(&names, "add")?;
+            cmd_install(&opts, &root, &names, Mode::Install)
+        }
+        Command::Del(names) => {
+            require_args(&names, "del")?;
+            cmd_remove(&opts, &root, &names)
+        }
+        Command::Upgrade(names) => cmd_install(&opts, &root, &names, Mode::Upgrade),
+    }
+}
+
+fn require_args(names: &[String], cmd: &str) -> Result<(), String> {
+    if names.is_empty() {
+        Err(format!("'{cmd}' needs at least one package name"))
+    } else {
+        Ok(())
+    }
+}
+
+fn parse_args(args: Vec<String>) -> Result<(Options, Command), String> {
+    let mut opts = Options::default();
+    let mut positional: Vec<String> = Vec::new();
+    let mut it = args.into_iter();
+
+    while let Some(arg) = it.next() {
+        match arg.as_str() {
+            "--root" => {
+                let v = it.next().ok_or("--root needs a directory")?;
+                opts.root = Some(PathBuf::from(v));
+            }
+            "--repo" => {
+                let v = it.next().ok_or("--repo needs a URL or path")?;
+                opts.repos.push(v);
+            }
+            "--refresh" => opts.refresh = true,
+            "--force" => opts.force = true,
+            "-q" | "--quiet" => opts.quiet = true,
+            "-h" | "--help" => return Ok((opts, Command::Help)),
+            "-V" | "--version" => return Ok((opts, Command::Version)),
+            other if other.starts_with("--root=") => {
+                opts.root = Some(PathBuf::from(&other["--root=".len()..]));
+            }
+            other if other.starts_with("--repo=") => {
+                opts.repos.push(other["--repo=".len()..].to_string());
+            }
+            other if other.starts_with('-') && other != "-" => {
+                return Err(format!("unknown option '{other}' (see 'dive --help')"));
+            }
+            other => positional.push(other.to_string()),
+        }
+    }
+
+    let mut pos = positional.into_iter();
+    let cmd_name = pos.next().unwrap_or_else(|| "help".to_string());
+    let rest: Vec<String> = pos.collect();
+    let cmd = match cmd_name.as_str() {
+        "help" => Command::Help,
+        "version" => Command::Version,
+        "sync" | "update" => Command::Sync,
+        "search" => Command::Search(rest.into_iter().next()),
+        "info" | "show" => Command::Info(
+            rest.into_iter()
+                .next()
+                .ok_or("'info' needs a package name")?,
+        ),
+        "list" | "ls" => Command::List,
+        "files" => Command::Files(
+            rest.into_iter()
+                .next()
+                .ok_or("'files' needs a package name")?,
+        ),
+        "clean" => Command::Clean,
+        "add" | "install" => Command::Add(rest),
+        "del" | "remove" | "rm" => Command::Del(rest),
+        "upgrade" => Command::Upgrade(rest),
+        other => return Err(format!("unknown command '{other}' (see 'dive --help')")),
+    };
+    Ok((opts, cmd))
+}
+
+// ---------------------------------------------------------------- config
+
+fn repo_specs(opts: &Options, root: &std::path::Path) -> Vec<String> {
+    if !opts.repos.is_empty() {
+        return opts.repos.clone();
+    }
+    if let Ok(env_repos) = env::var("DIVE_REPO") {
+        let list: Vec<String> = env_repos
+            .split_whitespace()
+            .filter(|s| !s.is_empty())
+            .map(str::to_string)
+            .collect();
+        if !list.is_empty() {
+            return list;
+        }
+    }
+    let conf = root.join("etc/dive/repos.conf");
+    if let Ok(text) = fs::read_to_string(&conf) {
+        let list = repo::parse_repos_conf(&text);
+        if !list.is_empty() {
+            return list;
+        }
+    }
+    vec![DEFAULT_REPO.to_string()]
+}
+
+struct Catalog {
+    repos: Vec<Repo>,
+    /// name -> (package, index of the repository that provides it)
+    packages: BTreeMap<String, (Package, usize)>,
+}
+
+impl Catalog {
+    fn load(opts: &Options, root: &std::path::Path) -> Result<Catalog, String> {
+        let repo_specs = repo_specs(opts, root);
+        let repos: Vec<Repo> = repo_specs.iter().map(|s| Repo::parse(s)).collect();
+        let mut indexes = Vec::with_capacity(repos.len());
+        for repo in &repos {
+            indexes.push(repo.load_index(root, opts.refresh)?);
+        }
+        let mut packages: BTreeMap<String, (Package, usize)> = BTreeMap::new();
+        for (i, index) in indexes.iter().enumerate() {
+            for pkg in &index.packages {
+                packages
+                    .entry(pkg.name.clone())
+                    .or_insert_with(|| (pkg.clone(), i));
+            }
+        }
+        let _ = &indexes;
+        Ok(Catalog { repos, packages })
+    }
+
+    fn by_name(&self) -> BTreeMap<String, Package> {
+        self.packages
+            .iter()
+            .map(|(k, (p, _))| (k.clone(), p.clone()))
+            .collect()
+    }
+
+    fn provider(&self, pkg: &Package) -> Option<&Repo> {
+        self.packages
+            .get(&pkg.name)
+            .and_then(|(_, idx)| self.repos.get(*idx))
+    }
+}
+
+// --------------------------------------------------------------- commands
+
+fn cmd_sync(opts: &Options, root: &std::path::Path) -> Result<(), String> {
+    let specs = repo_specs(opts, root);
+    for spec in specs {
+        let repo = Repo::parse(&spec);
+        let index = repo.sync(root)?;
+        if !opts.quiet {
+            println!("synced {}: {} packages", repo.base, index.packages.len());
+        }
+    }
+    Ok(())
+}
+
+fn cmd_search(opts: &Options, root: &std::path::Path, query: Option<&str>) -> Result<(), String> {
+    let catalog = Catalog::load(opts, root)?;
+    let installed = state::load_all(root)?;
+    let needle = query.map(|q| q.to_lowercase());
+    let mut rows: Vec<(&String, &Package, bool)> = Vec::new();
+    for (name, (pkg, _)) in &catalog.packages {
+        let matches = match &needle {
+            None => true,
+            Some(q) => {
+                name.to_lowercase().contains(q)
+                    || pkg.description.to_lowercase().contains(q)
+                    || pkg.name.to_lowercase().contains(q)
+            }
+        };
+        if matches {
+            let is_installed = installed
+                .get(name)
+                .map(|i| i.version == pkg.version)
+                .unwrap_or(false);
+            rows.push((name, pkg, is_installed));
+        }
+    }
+    if rows.is_empty() {
+        match query {
+            Some(q) => println!("no packages match '{q}'"),
+            None => println!("no packages available"),
+        }
+        return Ok(());
+    }
+    let width = rows.iter().map(|(n, _, _)| n.len()).max().unwrap_or(4).max(4);
+    let vwidth = rows
+        .iter()
+        .map(|(_, p, _)| p.version.len())
+        .max()
+        .unwrap_or(7)
+        .max(7);
+    if !opts.quiet {
+        println!("{:<width$}  {:<vwidth$}  {}", "NAME", "VERSION", "DESCRIPTION");
+    }
+    for (name, pkg, is_installed) in rows {
+        let flag = if is_installed { " [installed]" } else { "" };
+        println!(
+            "{:<width$}  {:<vwidth$}  {}{}",
+            name, pkg.version, pkg.description, flag
+        );
+    }
+    Ok(())
+}
+
+fn cmd_info(opts: &Options, root: &std::path::Path, name: &str) -> Result<(), String> {
+    let installed = state::load(root, name)?;
+    let catalog = Catalog::load(opts, root);
+    let available = catalog
+        .as_ref()
+        .ok()
+        .and_then(|c| c.packages.get(name).map(|(p, _)| p.clone()));
+
+    if available.is_none() && installed.is_none() {
+        return Err(format!("package '{name}' was not found"));
+    }
+    if let Some(pkg) = &available {
+        println!("name:           {}", pkg.name);
+        println!("version:        {}", pkg.version);
+        if let Some(i) = &installed {
+            let state = if i.version == pkg.version {
+                "installed".to_string()
+            } else {
+                format!("installed ({})", i.version)
+            };
+            println!("status:         {state}");
+        } else {
+            println!("status:         not installed");
+        }
+        if !pkg.description.is_empty() {
+            println!("description:    {}", pkg.description);
+        }
+        if !pkg.license.is_empty() {
+            println!("license:        {}", pkg.license);
+        }
+        println!(
+            "depends:        {}",
+            if pkg.depends.is_empty() {
+                "none".to_string()
+            } else {
+                pkg.depends.join(", ")
+            }
+        );
+        println!("installed size: {}", human_size(pkg.installed_size));
+        println!("package size:   {}", human_size(pkg.package_size));
+        println!("sha256:         {}", pkg.sha256);
+        if let Some(repo) = catalog.as_ref().ok().and_then(|c| c.provider(pkg)) {
+            println!("repository:     {}", repo.base);
+        }
+    } else if let Some(i) = &installed {
+        println!("name:           {}", i.name);
+        println!("version:        {}", i.version);
+        println!("status:         installed");
+        if !i.description.is_empty() {
+            println!("description:    {}", i.description);
+        }
+        println!(
+            "depends:        {}",
+            if i.depends.is_empty() {
+                "none".to_string()
+            } else {
+                i.depends.join(", ")
+            }
+        );
+        println!("installed size: {}", human_size(i.installed_size));
+    }
+    Ok(())
+}
+
+fn cmd_list(root: &std::path::Path) -> Result<(), String> {
+    let installed = state::load_all(root)?;
+    if installed.is_empty() {
+        println!("no packages installed");
+        return Ok(());
+    }
+    let width = installed.keys().map(|n| n.len()).max().unwrap_or(4).max(4);
+    let vwidth = installed
+        .values()
+        .map(|p| p.version.len())
+        .max()
+        .unwrap_or(7)
+        .max(7);
+    println!("{:<width$}  {:<vwidth$}  {}", "NAME", "VERSION", "DESCRIPTION");
+    for pkg in installed.values() {
+        println!(
+            "{:<width$}  {:<vwidth$}  {}",
+            pkg.name, pkg.version, pkg.description
+        );
+    }
+    Ok(())
+}
+
+fn cmd_files(root: &std::path::Path, name: &str) -> Result<(), String> {
+    let pkg = state::load(root, name)?
+        .ok_or_else(|| format!("package '{name}' is not installed"))?;
+    for file in &pkg.files {
+        println!("{file}");
+    }
+    Ok(())
+}
+
+fn cmd_clean(root: &std::path::Path) -> Result<(), String> {
+    let cache = root.join("var/cache/dive");
+    match fs::remove_dir_all(&cache) {
+        Ok(()) => {
+            println!("cleaned {}", cache.display());
+            Ok(())
+        }
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            println!("cache is already empty");
+            Ok(())
+        }
+        Err(e) => Err(format!("cannot clean {}: {e}", cache.display())),
+    }
+}
+
+fn cmd_install(
+    opts: &Options,
+    root: &std::path::Path,
+    requested: &[String],
+    mode: Mode,
+) -> Result<(), String> {
+    let started = Instant::now();
+    let installed = state::load_all(root)?;
+    let catalog = Catalog::load(opts, root)?;
+
+    let names: Vec<String> = match mode {
+        Mode::Upgrade if requested.is_empty() => installed.keys().cloned().collect(),
+        _ => requested.to_vec(),
+    };
+    if names.is_empty() {
+        println!("no packages installed; nothing to upgrade");
+        return Ok(());
+    }
+
+    let available = catalog.by_name();
+    let plan = resolve::resolve(&names, &installed, &available, mode)?;
+
+    let mut to_install: Vec<(&Package, &Repo)> = Vec::new();
+    for item in &plan {
+        match item {
+            PlanItem::Install(pkg) => {
+                let repo = catalog
+                    .provider(pkg)
+                    .ok_or_else(|| format!("no repository provides {}", pkg.label()))?;
+                to_install.push((pkg, repo));
+            }
+            PlanItem::Skip { name, version } => {
+                if !opts.quiet {
+                    println!("  {name} {version} is already installed");
+                }
+            }
+        }
+    }
+    if to_install.is_empty() {
+        match mode {
+            Mode::Upgrade => println!("all packages are up to date"),
+            Mode::Install => println!("nothing to do"),
+        }
+        return Ok(());
+    }
+
+    // Fetch and verify every archive before touching the root, so a network
+    // or checksum failure leaves the system untouched.
+    let mut fetched: Vec<(PathBuf, &Package, &Repo)> = Vec::with_capacity(to_install.len());
+    for (pkg, repo) in &to_install {
+        if !opts.quiet {
+            println!(
+                "fetch {} {} ({})",
+                pkg.name,
+                pkg.version,
+                human_size(pkg.package_size)
+            );
+        }
+        let path = repo.fetch_package(pkg, root)?;
+        fetched.push((path, pkg, repo));
+    }
+
+    let mut installed_count = 0usize;
+    let mut bytes = 0u64;
+    let now = unix_now();
+    for (archive_path, pkg, _repo) in &fetched {
+        let files = archive::extract(archive_path, root)
+            .map_err(|e| format!("failed to install {}: {e}", pkg.label()))?;
+        let manifest = state::Installed::from_package(pkg, files, now);
+        state::save(root, &manifest)?;
+        installed_count += 1;
+        bytes += pkg.package_size;
+        if !opts.quiet {
+            let verb = match mode {
+                Mode::Install => "installed",
+                Mode::Upgrade => "upgraded",
+            };
+            println!("{verb} {} {}", pkg.name, pkg.version);
+        }
+    }
+
+    if !opts.quiet {
+        let verb = match mode {
+            Mode::Install => "installed",
+            Mode::Upgrade => "upgraded",
+        };
+        println!(
+            "{verb} {installed_count} package{} ({}) in {:.2}s",
+            if installed_count == 1 { "" } else { "s" },
+            human_size(bytes),
+            started.elapsed().as_secs_f64()
+        );
+    }
+    Ok(())
+}
+
+fn cmd_remove(opts: &Options, root: &std::path::Path, names: &[String]) -> Result<(), String> {
+    let installed = state::load_all(root)?;
+    let missing: Vec<&String> = names
+        .iter()
+        .filter(|n| !installed.contains_key(*n))
+        .collect();
+    if !missing.is_empty() {
+        return Err(format!(
+            "not installed: {}",
+            missing
+                .iter()
+                .map(|s| s.as_str())
+                .collect::<Vec<_>>()
+                .join(", ")
+        ));
+    }
+
+    let blockers = resolve::reverse_dependants(names, &installed);
+    if !blockers.is_empty() && !opts.force {
+        let mut msg = String::from("refusing to remove packages that others depend on:\n");
+        for (dependant, dep) in &blockers {
+            msg.push_str(&format!("  {dependant} depends on {dep}\n"));
+        }
+        msg.push_str("remove them together or pass --force");
+        return Err(msg);
+    }
+
+    // Files still owned by other installed packages must survive.
+    let mut keep: BTreeSet<String> = BTreeSet::new();
+    for (name, pkg) in &installed {
+        if !names.iter().any(|n| n == name) {
+            keep.extend(pkg.files.iter().cloned());
+        }
+    }
+
+    let mut removed_pkgs = 0usize;
+    let mut removed_files = 0u64;
+    for name in names {
+        let pkg = &installed[name];
+        let count = archive::remove_files(root, &pkg.files, &keep);
+        state::remove(root, name)?;
+        removed_pkgs += 1;
+        removed_files += count;
+        if !opts.quiet {
+            println!("removed {} {} ({} files)", pkg.name, pkg.version, count);
+        }
+    }
+    if !opts.quiet {
+        println!("removed {removed_pkgs} packages, {removed_files} files");
+    }
+    Ok(())
+}
+
+// --------------------------------------------------------------- helpers
+
+fn unix_now() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0)
+}
+
+fn human_size(bytes: u64) -> String {
+    const UNITS: [&str; 5] = ["B", "KiB", "MiB", "GiB", "TiB"];
+    if bytes < 1024 {
+        return format!("{bytes} B");
+    }
+    let mut value = bytes as f64;
+    let mut unit = 0;
+    while value >= 1024.0 && unit < UNITS.len() - 1 {
+        value /= 1024.0;
+        unit += 1;
+    }
+    format!("{value:.1} {}", UNITS[unit])
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn formats_sizes() {
+        assert_eq!(human_size(0), "0 B");
+        assert_eq!(human_size(1023), "1023 B");
+        assert_eq!(human_size(1024), "1.0 KiB");
+        assert_eq!(human_size(1024 * 1024), "1.0 MiB");
+        assert_eq!(human_size(3 * 1024 * 1024 * 1024 / 2), "1.5 GiB");
+    }
+
+    #[test]
+    fn parses_options_and_commands() {
+        let (opts, cmd) = parse_args(vec![
+            "--root".into(),
+            "/tmp/r".into(),
+            "--repo=/srv/repo".into(),
+            "add".into(),
+            "hello".into(),
+            "world".into(),
+        ])
+        .unwrap();
+        assert_eq!(opts.root, Some(PathBuf::from("/tmp/r")));
+        assert_eq!(opts.repos, vec!["/srv/repo"]);
+        assert!(matches!(cmd, Command::Add(names) if names == vec!["hello", "world"]));
+
+        let (_, cmd) = parse_args(vec!["del".into(), "--force".into(), "a".into()]).unwrap();
+        assert!(matches!(cmd, Command::Del(names) if names == vec!["a"]));
+
+        assert!(parse_args(vec!["frobnicate".into()]).is_err());
+        assert!(parse_args(vec!["add".into(), "--bogus".into()]).is_err());
+    }
+}

@@ -24,7 +24,7 @@ jobs:
         id: cache
         uses: actions/cache@v4
         with:
-          path: toolchain
+          path: build/toolchain
           key: toolchain-v1-${{ runner.os }}-${{ hashFiles('toolchain/build.sh', 'config/versions.env', 'config/sources.sha256') }}
 
       - name: Install host build dependencies
@@ -41,6 +41,6 @@ jobs:
 
       - name: Report
         run: |
-          ./toolchain/bin/x86_64-linux-gnu-gcc --version | head -1
-          find toolchain/x86_64-linux-gnu -maxdepth 3 \( -name 'ld-linux*' -o -name 'libc.so*' -o -name 'libc.a' \) -printf '%p -> %l\n' | sort | head -20
-          du -sh toolchain
+          build/toolchain/bin/x86_64-linux-gnu-gcc --version | head -1
+          find build/toolchain/x86_64-linux-gnu -maxdepth 3 \( -name 'ld-linux*' -o -name 'libc.so*' -o -name 'libc.a' \) -printf '%p -> %l\n' | sort | head -20
+          du -sh build/toolchain

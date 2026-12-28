@@ -1,9 +1,5 @@
-sources/
-cache/
-toolchain/
-repo/
-rootfs/
-iso/
+/build/
+/sources/
 *.iso
 *.prg
 target/
