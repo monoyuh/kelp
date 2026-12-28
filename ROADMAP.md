@@ -14,9 +14,10 @@ that can replace an Alpine or Arch install for gaming and general use.
       manifest-based removal, `--root`/`--repo`/`--force`.
 - [x] `kelp-init`: pseudo-fs mounts, hostname, one-shot rc, TOML
       services, respawn with backoff, orphan reaping, poweroff on signal.
-- [x] Linux 6.18 LTS kernel package (PREEMPT_DYNAMIC, HZ=1000, ntsync,
+- [x] Linux 6.18 LTS kernel package (BORE scheduler, PREEMPT_DYNAMIC,
+      HZ=1000, THP always, MGLRU, io_uring, FUSE passthrough, ntsync,
       zram/zstd, EFI, virtio, common drivers as modules, `-O3`, mitigations
-      and KASLR disabled).
+      and KASLR disabled, CachyOS-style runtime VM/scheduler tuning).
 - [x] Base packages: glibc, gcc-runtime, busybox, limine, dive,
       kelp-init, kelp-install, kernel, kelp-base.
 - [x] Live ISO (Limine hybrid BIOS/UEFI, zstd cpio initramfs) + QEMU smoke
@@ -104,9 +105,13 @@ and far below the RAM budget. No KDE/Qt desktop stack, no Wayland requirement.
       `libinput`/`libevdev`, `fontconfig` + DejaVu/Iosevka fonts,
       `xinit`/`startx` helper.
 - [ ] **IceWM** package as the default session (plus a small default theme,
-      menu and `~/.icewm` prefs), a terminal (`st`/`foot` X11/`xterm` or
-      `alacritty`), `xterm`-compatible clipboard tooling, and a minimal X11
-      screenshot tool as needed.
+      menu and `~/.icewm` prefs), **underterm** (`underterm-x11`, pin v1.8.0)
+      as the default terminal — MIT, CPU-drawn with no GPU requirement,
+      ~5–6 MB PSS idle, true colour, ligatures, kitty graphics and 100k
+      scrollback — packaged with the X11 stack once `pixman`, `freetype`,
+      `harfbuzz`, `imlib2`, `libpng` and `libxkbcommon` are in the repo;
+      `st`/`xterm` only as a fallback. Plus `xterm`-compatible clipboard
+      tooling and a minimal X11 screenshot tool as needed.
 - [ ] Icon/theme basics and a menu wired to installed `.desktop` entries;
       no display manager required — start the session from the tty with
       `startx` via a small Rust launcher, `startx` fallback available.
