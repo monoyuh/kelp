@@ -118,6 +118,12 @@ dominated by the ramfs itself.
 `xorriso -as mkisofs`, and runs `limine bios-install` for the hybrid MBR.
 Boot entries pass `rdinit=/sbin/init console=tty0 console=ttyS0,115200
 preempt=full` so serial consoles and virtual machines see the whole boot.
+The cpio includes `/boot/vmlinuz-linux` so the live system can install its
+kernel onto a target disk. USB HID/xHCI/EHCI, PS/2 keyboard, AHCI, NVMe and
+common wired NIC drivers are built into the kernel (not modules) because
+there is no udev/modprobe in the live initramfs; `services.toml` starts the
+serial getty only when `/dev/ttyS0` exists so machines without a serial port
+do not respawn a failing getty.
 
 ## Disk installer
 

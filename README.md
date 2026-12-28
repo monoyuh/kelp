@@ -59,7 +59,10 @@ The live system boots straight to a passwordless root shell on tty1 and on the
 serial port, supervised by `peregrine-init`. You can browse the system with
 BusyBox, inspect the package database with `dive list`, and power off with
 `poweroff -f`. The live initramfs includes `/boot/vmlinuz-linux` so the
-installer can put the kernel on the target disk.
+installer can put the kernel on the target disk. Common wired NIC drivers
+(e1000/e1000e/igb/igc/r8169/virtio-net and USB Ethernet) are built in; bring
+up a link with `udhcpc -i eth0` (or `enp…`). Wireless needs firmware and a
+supplicant, which are not in the base image yet.
 
 To install Peregrine onto a disk from the live system (wipes the whole disk):
 

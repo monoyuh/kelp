@@ -1,0 +1,26 @@
+#!/bin/sh
+# BusyBox udhcpc hook used by Peregrine Linux (live and installed).
+# Configure an interface manually with: udhcpc -i eth0
+RESOLV_CONF=/etc/resolv.conf
+
+case "$1" in
+    deconfig)
+        ifconfig "$interface" 0.0.0.0 up 2>/dev/null || true
+        rm -f "$RESOLV_CONF"
+        ;;
+    bound|renew)
+        ifconfig "$interface" "$ip" netmask "${subnet:-255.255.255.0}" up
+        if [ -n "$router" ]; then
+            # Replace the default route with the one from this lease.
+            while route del default 2>/dev/null; do :; done
+            for r in $router; do
+                route add default gw "$r" dev "$interface" && break
+            done
+        fi
+        : > "$RESOLV_CONF"
+        for d in $dns; do
+            echo "nameserver $d" >> "$RESOLV_CONF"
+        done
+        ;;
+esac
+exit 0

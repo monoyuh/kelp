@@ -135,11 +135,20 @@ enable CONFIG_UNIX
 module_ CONFIG_CFG80211
 module_ CONFIG_MAC80211
 enable CONFIG_WLAN
-module_ CONFIG_VIRTIO_NET
-module_ CONFIG_E1000
-module_ CONFIG_E1000E
-module_ CONFIG_R8169
-module_ CONFIG_IGB
+# Wired NIC drivers are built in: the live initramfs has no udev/modprobe,
+# so otherwise `udhcpc -i eth0` would find no interface on real hardware.
+enable CONFIG_VIRTIO_NET
+enable CONFIG_E1000
+enable CONFIG_E1000E
+enable CONFIG_IGB
+enable CONFIG_IGC
+enable CONFIG_R8169
+enable CONFIG_USB_RTL8152
+enable CONFIG_USB_USBNET
+enable CONFIG_USB_NET_AX8817X
+enable CONFIG_USB_NET_CDCETHER
+enable CONFIG_USB_NET_CDC_NCM
+enable CONFIG_USB_NET_RNDIS_HOST
 enable CONFIG_VIRTIO_PCI
 enable CONFIG_VIRTIO_BLK
 enable CONFIG_VIRTIO_CONSOLE

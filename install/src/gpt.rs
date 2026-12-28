@@ -183,7 +183,7 @@ impl Layout {
             1,
             backup_lba,
             self.last_usable(),
-            backup_entries_lba,
+            2,
             entries_crc,
         );
         head[512..512 + 92].copy_from_slice(&header);
@@ -196,7 +196,7 @@ impl Layout {
             backup_lba,
             1,
             self.last_usable(),
-            2,
+            backup_entries_lba,
             entries_crc,
         );
         tail[entries.len()..entries.len() + 92].copy_from_slice(&backup);
@@ -338,6 +338,11 @@ mod tests {
             u64::from_le_bytes(h[32..40].try_into().unwrap()),
             l.total_sectors - 1
         );
+        assert_eq!(u64::from_le_bytes(h[72..80].try_into().unwrap()), 2);
+        assert_eq!(
+            u64::from_le_bytes(h[32..40].try_into().unwrap()),
+            l.total_sectors - 1
+        );
         // backup header
         let b = &tail[32 * 512..32 * 512 + 92];
         assert_eq!(&b[0..8], b"EFI PART");
@@ -348,6 +353,11 @@ mod tests {
         assert_eq!(
             u64::from_le_bytes(b[24..32].try_into().unwrap()),
             l.total_sectors - 1
+        );
+        assert_eq!(u64::from_le_bytes(b[32..40].try_into().unwrap()), 1);
+        assert_eq!(
+            u64::from_le_bytes(b[72..80].try_into().unwrap()),
+            l.total_sectors - 1 - ENTRY_SECTORS
         );
         // entries crc matches header
         let entries_crc = u32::from_le_bytes(h[88..92].try_into().unwrap());

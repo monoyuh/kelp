@@ -32,7 +32,7 @@ jobs:
           done
           python3 -m py_compile scripts/*.py
 
-      - name: Rust unit and CLI tests (dive, peregrine-init)
+      - name: Rust unit and CLI tests (dive, peregrine-init, peregrine-install)
         run: cargo test --workspace --locked
 
   toolchain:
@@ -128,7 +128,7 @@ jobs:
           path: build
 
       - name: Restore executable bits on tools
-        run: chmod +x build/bin/dive build/bin/peregrine-init
+        run: chmod +x build/bin/dive build/bin/peregrine-init build/bin/peregrine-install
 
       - name: Install ISO and VM tools
         run: |
