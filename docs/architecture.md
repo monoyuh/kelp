@@ -133,9 +133,9 @@ partition for Limine, and an ext2 root partition occupying the rest of the
 disk. It formats them with BusyBox (`mkfs.vfat`, `mke2fs`), mounts them under
 a temporary directory, copies the live root filesystem (excluding pseudo
 filesystems), writes `/etc/fstab` and `/etc/hostname`, and places
-`EFI/BOOT/BOOTX64.EFI`, `vmlinuz-linux` and `limine.conf` on the ESP. After
-unmounting it runs `limine bios-install` to write the BIOS stage 1/2 into the
-BIOS boot partition.
+`EFI/BOOT/BOOTX64.EFI`, `vmlinuz-linux`, `limine-bios.sys` and `limine.conf`
+on the ESP. After unmounting it runs `limine bios-install` to write the BIOS
+stage 1/2 into the BIOS boot partition.
 
 The installed system boots without an initramfs: the kernel command line
 passes `root=PARTUUID=... rw rootwait init=/sbin/init` and the storage

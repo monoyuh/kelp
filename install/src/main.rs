@@ -269,6 +269,12 @@ fn install(opts: &Options) -> Result<(), String> {
             Path::new("/boot/vmlinuz-linux"),
             &boot_mount.join("vmlinuz-linux"),
         )?;
+        // Limine's BIOS stage looks for limine-bios.sys next to limine.conf
+        // on a supported filesystem partition (the ESP here).
+        copy_file(
+            Path::new("/usr/share/limine/limine-bios.sys"),
+            &boot_mount.join("limine-bios.sys"),
+        )?;
 
         write_system_file(&boot_mount.join("limine.conf"), &limine_conf(&root_uuid))?;
         write_system_file(&mountpoint.join("etc/fstab"), &fstab(&root_uuid, &esp_uuid))?;
