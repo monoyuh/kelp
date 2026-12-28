@@ -34,8 +34,8 @@ rm -f "$STAGE"/usr/lib/*.la
 rm -rf "$STAGE/usr/share/doc" "$STAGE/usr/share/man"
 find "$STAGE/usr/lib" -maxdepth 1 -type f \( -name '*.so' -o -name '*.so.*' \) \
     -exec "$TOOLCHAIN/bin/$TARGET-strip" --strip-unneeded {} +
-for f in usr/bin/xinit usr/bin/startx; do
-    [ -e "$STAGE/$f" ] || { echo "xinit: missing $f" >&2; exit 1; }
-    [ -L "$STAGE/$f" ] || "$TOOLCHAIN/bin/$TARGET-strip" "$STAGE/$f"
-done
+[ -f "$STAGE/usr/bin/xinit" ] || { echo "xinit: missing /usr/bin/xinit" >&2; exit 1; }
+[ -f "$STAGE/usr/bin/startx" ] || { echo "xinit: missing /usr/bin/startx" >&2; exit 1; }
+# xinit is ELF; startx is a shell script and must not be passed to strip.
+"$TOOLCHAIN/bin/$TARGET-strip" "$STAGE/usr/bin/xinit"
 echo "xinit: staged $XINIT_VERSION"
