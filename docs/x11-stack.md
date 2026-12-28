@@ -21,7 +21,7 @@ later recipes link against earlier `$WORK/stage/<pkg>` trees):
 
 | Package | Upstream role | Build system | Notes |
 | --- | --- | --- | --- |
-| `xorgproto` | X11 protocol headers | autotools/meson | headers only, installs into `/usr/include/X11` |
+| `xorgproto` | X11 protocol headers | autotools/meson | headers only, installs into `/usr/include/X11`; `--enable-legacy` keeps `XKBgeom.h` for libX11 and all protocol `.pc` files |
 | `xtrans` | X transport headers | autotools | header/script package needed by Xlib/xcb |
 | `libXau` | X authorization | autotools | needed by libxcb/libX11 |
 | `libXdmcp` | display manager control protocol | autotools | needed by libxcb/libX11 |
@@ -74,7 +74,9 @@ Staged with pinned checksums under `packages/` and enabled in
   and `/var/lib/xkb`) and `xf86-video-fbdev` (0.5.1, `/dev/fb0` fallback).
 - **session defaults**: `kelp-desktop` (file-only overlay, in `ALL_PACKAGES`
   and the live ISO): `/usr/bin/kelp-startx` generates evdev input sections
-  from sysfs (Xorg is built without udev), falls back to the fbdev config
+  from sysfs (Xorg is built without udev, so the first pointer/keyboard are
+  marked `CorePointer`/`CoreKeyboard` and all evdev sections get
+  `AutoServerLayout`), falls back to the fbdev config
   when `/dev/dri/card0` is absent, exports the underterm config when the
   user has none, and runs `/usr/bin/startx`; `/etc/X11/xinit/xinitrc` starts
   `icewm-session`, and IceWM's `startup` hook opens underterm running
