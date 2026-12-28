@@ -39,12 +39,19 @@ scripts/smoke-test.py (QEMU, 512 MB)  ──►  build/smoke.log
    --disable-nscd`, installed with `DESTDIR=$SYSROOT`.
    The stage-1 toolchain has no C++ frontend, so glibc is configured with
    `CXX=false`; otherwise autoconf picks up the host `g++` for its test
-   support programs. The loader lives at `/usr/lib/ld-linux-x86-64.so.2` and
-   `/lib64/ld-linux-x86-64.so.2` is a relative symlink to it (canonical
-   interpreter path used by GCC's `-dynamic-linker`).
+   support programs. On x86-64 glibc's own target fragment sets
+   `slibdir=rtlddir=/lib64`, so runtime shared objects and
+   `ld-linux-x86-64.so.2` land in `/lib64` while development files land in
+   `/usr/lib`. (If a build ever installs the loader in `/usr/lib`, the script
+   adds a relative `/lib64` symlink.)
 5. GCC 16.2.0 stage 2: C and C++ (`libstdc++`), `--enable-default-pie
    --enable-default-ssp --with-arch=x86-64-v3 --with-tune=generic
-   --disable-multilib --disable-libsanitizer`.
+   --disable-multilib --disable-libsanitizer`. Because the sysroot sits
+   inside `--prefix`, configure defines `TARGET_SYSTEM_ROOT_RELOCATABLE`;
+   the build strips that define from the generated `gcc/Makefile` so the
+   compiler in the build tree uses the absolute sysroot instead of
+   relocating it into the target-library build directory (which broke
+   `stdio.h` lookup while building `libgcc`).
 6. Validation runs a dynamic and a static test binary through the freshly
    built loader.
 
