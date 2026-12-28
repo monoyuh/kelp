@@ -10,20 +10,13 @@ fetch_source "fontconfig-$FONTCONFIG_VERSION.tar.xz" \
 SRC="$(extract_source "fontconfig-$FONTCONFIG_VERSION.tar.xz" "fontconfig-$FONTCONFIG_VERSION")"
 cd "$SRC"
 
-for dep in expat freetype; do
-    [ -d "$WORK/stage/$dep/usr" ] \
-        || die "fontconfig: $WORK/stage/$dep missing (build $dep first)"
+for tool in gperf; do
+    command -v "$tool" >/dev/null 2>&1 || die "fontconfig: missing build tool $tool"
 done
+# freetype2.pc Requires.private zlib/libpng; include them in the staged prefix
+# so pkg-config can resolve the whole chain.
 DEPS="$WORK/fontconfig-deps"
-rm -rf "$DEPS"
-mkdir -p "$DEPS"
-for dep in expat freetype; do cp -a "$WORK/stage/$dep/." "$DEPS/"; done
-
-export PKG_CONFIG_LIBDIR="$DEPS/usr/lib/pkgconfig:$DEPS/usr/share/pkgconfig"
-export PKG_CONFIG_PATH=""
-export PKG_CONFIG_SYSROOT_DIR="$DEPS"
-export CPPFLAGS="${CPPFLAGS:-} -I$DEPS/usr/include"
-export LDFLAGS="${LDFLAGS:-} -L$DEPS/usr/lib -Wl,-rpath-link,$DEPS/usr/lib"
+stage_deps_prefix "$DEPS" zlib libpng freetype expat
 
 ./configure \
     --host="$TARGET" \
