@@ -72,12 +72,15 @@ Staged with pinned checksums under `packages/` and enabled in
   legacy VGA/int10, Xvfb/Xnest/Xephyr disabled; installs `/usr/bin/Xorg`,
   the `/usr/bin/X` symlink, `/usr/lib/xorg/modules/drivers/modesetting_drv.so`
   and `/var/lib/xkb`) and `xf86-video-fbdev` (0.5.1, `/dev/fb0` fallback).
-- **session defaults**: `kelp-desktop` (file-only overlay, staged): `/usr/bin/kelp-startx`
-  generates evdev input sections from sysfs (Xorg is built without udev),
-  falls back to the fbdev config when `/dev/dri/card0` is absent, exports
-  the underterm config when the user has none, and runs `/usr/bin/startx`;
-  `/etc/X11/xinit/xinitrc` starts `icewm-session`; IceWM prefs/menu and a
-  DejaVu Mono underterm config are installed for `/etc/skel` and `/root`.
+- **session defaults**: `kelp-desktop` (file-only overlay, in `ALL_PACKAGES`
+  and the live ISO): `/usr/bin/kelp-startx` generates evdev input sections
+  from sysfs (Xorg is built without udev), falls back to the fbdev config
+  when `/dev/dri/card0` is absent, exports the underterm config when the
+  user has none, and runs `/usr/bin/startx`; `/etc/X11/xinit/xinitrc` starts
+  `icewm-session`, and IceWM's `startup` hook opens underterm running
+  `fastfetch` then leaves an interactive shell in that window. IceWM
+  prefs/menu and a DejaVu Mono underterm config are installed for
+  `/etc/skel` and `/root`.
 
 Each recipe merges its dependencies' staged trees into a private prefix with
 `stage_deps_prefix` and points pkg-config at that prefix through
