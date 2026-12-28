@@ -46,7 +46,7 @@ verify_source() {
     local line
     line=$(grep -F "  $file" "$ROOT/config/sources.sha256" || true)
     [ -n "$line" ] || die "no checksum pinned for $file in config/sources.sha256"
-    echo "$line" | (cd "$SOURCES" && sha256sum -c - --status -) \
+    echo "$line" | (cd "$SOURCES" && sha256sum -c --status -) \
         || die "checksum mismatch for $file"
 }
 
