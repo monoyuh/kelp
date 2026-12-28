@@ -71,9 +71,9 @@ enable CONFIG_PROC_FS
 enable CONFIG_SYSFS
 enable CONFIG_DEVTMPFS
 enable CONFIG_DEVTMPFS_MOUNT
-module_ CONFIG_BTRFS_FS
-module_ CONFIG_XFS_FS
-module_ CONFIG_NTFS3_FS
+# Additional filesystem modules (btrfs, XFS, NTFS3) are left out until their
+# userspace tools are packaged; keeping them out cuts kernel build time and
+# initramfs size. They are one-line module_ entries when needed.
 
 # Low-memory machines: zram swap compressed with zstd.
 enable CONFIG_ZRAM
@@ -102,10 +102,10 @@ enable CONFIG_DRM_FBDEV_EMULATION
 enable CONFIG_FRAMEBUFFER_CONSOLE
 enable CONFIG_SYSFB_SIMPLEFB
 enable CONFIG_INPUT_EVDEV
-module_ CONFIG_DRM_I915
-module_ CONFIG_DRM_AMDGPU
-module_ CONFIG_DRM_NOUVEAU
-module_ CONFIG_DRM_VIRTIO_GPU
+# Hardware GPU drivers (i915/amdgpu/nouveau/virtio-gpu) are intentionally not
+# built yet: there is no Mesa/Wayland userspace to use them, and they dominate
+# kernel build time and initramfs size. Console output works through simpledrm
+# (UEFI) and VESA (BIOS). Add them back when the graphics stack is packaged.
 module_ CONFIG_SND_HDA_INTEL
 module_ CONFIG_SND_USB_AUDIO
 # Built in, not modules: the live initramfs has no udev/modprobe, so the
