@@ -33,6 +33,7 @@ set(CMAKE_SYSTEM_PROCESSOR x86_64)
 set(CMAKE_C_COMPILER "$TARGET-gcc")
 set(CMAKE_CXX_COMPILER "$TARGET-g++")
 set(CMAKE_AR "$TARGET-ar" CACHE FILEPATH "")
+set(CMAKE_RANLIB "$TARGET-ranlib" CACHE FILEPATH "")
 set(CMAKE_STRIP "$TOOLCHAIN/bin/$TARGET-strip" CACHE FILEPATH "")
 set(CMAKE_C_FLAGS_INIT "-I$DEPS/usr/include")
 set(CMAKE_CXX_FLAGS_INIT "-I$DEPS/usr/include")
@@ -46,7 +47,12 @@ cmake -S "$SRC" -B "$BUILDDIR" \
     -G Ninja \
     -DCMAKE_TOOLCHAIN_FILE="$CROSS" \
     -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_C_FLAGS="$CFLAGS -I$DEPS/usr/include" \
+    -DCMAKE_CXX_FLAGS="$CXXFLAGS -I$DEPS/usr/include" \
+    -DCMAKE_EXE_LINKER_FLAGS="$LDFLAGS" \
+    -DCMAKE_SHARED_LINKER_FLAGS="$LDFLAGS" \
     -DCMAKE_INSTALL_PREFIX=/usr \
+    -Dx11_LIBDIR="$DEPS/usr/lib" \
     -DBINDIR=/usr/bin \
     -DDATADIR=/usr/share \
     -DLIBDIR=/usr/share/icewm \
