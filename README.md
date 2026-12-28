@@ -1,0 +1,199 @@
+# Peregrine Linux
+
+A small, fast, source-built Linux distribution for low-end and Haswell-class
+x86-64 machines. **glibc, not musl. Rust at the core. Binary packages for
+everything.** No bubblewrap, no emulation layer for running ordinary Linux
+binaries, and no Chromium-OS-style container dance.
+
+Peregrine is a from-scratch rebuild — it is not Arch, not Alpine and not a
+respin of anything. Every binary in the base system is compiled by our CI from
+pinned upstream sources with a toolchain we build ourselves:
+binutils → Linux headers → GCC (stage 1) → glibc → GCC (stage 2, C/C++).
+
+```
+NAME="Peregrine Linux"
+ID=peregrine
+x86-64-v3 baseline (Haswell: AVX2, FMA, BMI2)
+```
+
+## Why it exists
+
+Alpine is tiny and fast, but musl breaks a class of software people actually
+run — notably Wine/Proton games (osu!stable, Steam titles) — and the usual
+answer is "install a compatibility layer or a second libc". Peregrine keeps
+the small footprint and the binary-package model, but uses **glibc only**, so
+Linux binaries and games that expect glibc just work.
+
+- **Fast binary package manager.** `dive`, written in Rust, installs zstd
+  `.prg` archives fetched from a plain static repository (`index.json` + one
+  file per package), verifies SHA-256 before touching the root, and unpacks
+  in-process — no `tar`/`gzip` subprocesses, no database daemon, no lock files.
+- **Rust-powered systems layer.** `dive` (package manager) and
+  `peregrine-init` (PID 1, service supervisor) are memory-safe Rust. The rest
+  of the base userland is BusyBox.
+- **Low storage, low RAM.** The base install is glibc, a GCC runtime, BusyBox,
+  `dive`, `peregrine-init`, a kernel and a few config files. The live image
+  boots to a shell in 512 MB of RAM (QEMU smoke test) with room to spare.
+- **Haswell floor, built in the compiler.** GCC is configured with
+  `--with-arch=x86-64-v3` and Rust with `-C target-cpu=x86-64-v3`, so
+  AVX2/FMA/BMI2 are used throughout without per-package flags.
+- **Built in CI, never on your machine.** GitHub Actions compiles the
+  toolchain, every package and the live ISO, then publishes the binary
+  repository to the `pkg-repo` branch. Users only download binaries.
+
+## Try the live image
+
+The latest `Build` workflow run publishes `peregrine-0.3.0-x86_64.iso` as the
+`peregrine-live-iso` artifact. Boot it in QEMU:
+
+```sh
+qemu-system-x86_64 -m 512M -smp 2 -cpu max \
+    -cdrom peregrine-0.3.0-x86_64.iso \
+    -display none -serial stdio -no-reboot -nic none
+```
+
+Or on real hardware (BIOS or UEFI) by writing the ISO to a USB stick
+(`dd if=peregrine-0.3.0-x86_64.iso of=/dev/sdX bs=4M`).
+
+The live system boots straight to a passwordless root shell on tty1 and on the
+serial port, supervised by `peregrine-init`. You can browse the system with
+BusyBox, inspect the package database with `dive list`, and power off with
+`poweroff -f`.
+
+> **Status: v0.3.0, early.** The base system, package manager, init, kernel,
+> live ISO and binary repository all work and are tested in CI. There is no
+> disk installer, no desktop environment and no network manager yet — see
+> [ROADMAP.md](ROADMAP.md) for the plan (installer → packages → Wayland
+> desktop → Wine/Steam compatibility).
+
+## Packages and repositories
+
+A package is a `.prg` file: a zstd-compressed tar archive of files relative to
+`/`, produced reproducibly (sorted entries, fixed mtime, root ownership).
+
+Repositories are static:
+
+```
+index.json                 format 1, one entry per package with depends/sizes/sha256
+x86_64/<name>-<ver>.prg    the archives
+```
+
+The default repository is the `pkg-repo` branch of this repository, served
+through `raw.githubusercontent.com`. Point `dive` at a local directory, a
+`file://` URL or any HTTP(S) mirror with `--repo`, `$DIVE_REPO`, or
+`/etc/dive/repos.conf`.
+
+```sh
+dive sync                       # refresh cached indexes
+dive search                     # list available packages
+dive info hello                 # details for one package
+dive add hello                  # install (dependencies resolved first)
+dive upgrade                    # upgrade everything installed
+dive del hello                  # remove (refuses to break dependencies)
+dive list                       # installed packages
+dive files hello                # files owned by a package
+dive --root /mnt add peregrine-base kernel   # install into another root
+```
+
+`dive` verifies every archive against the SHA-256 in the index and fetches
+all archives of a transaction before unpacking any, so a bad download or
+corrupted mirror cannot leave a half-installed system. Each installed package
+has a JSON manifest in `/var/lib/dive/installed/` listing its files.
+
+## Base packages
+
+| Package         | Contents                                                         |
+| --------------- | ---------------------------------------------------------------- |
+| `glibc`         | glibc 2.44 runtime, loader, headers, startup files               |
+| `gcc-runtime`   | `libstdc++.so.6`, `libgcc_s.so.1`                                |
+| `busybox`       | `ash`, coreutils, `getty`, `ip`, `vi`, … (one binary, relative symlinks) |
+| `dive`          | the Rust package manager                                         |
+| `peregrine-init`| Rust PID 1 and service supervisor (`/sbin/init`)                 |
+| `kernel`        | Linux 6.18 LTS bzImage and stripped modules                      |
+| `peregrine-base`| `/etc` overlay, `os-release`, `rc`, `services.toml`, `/init`     |
+
+Layout is traditional FHS, not merged-`/usr`: real `/bin`, `/sbin`, `/lib64`,
+`/usr/lib`, with `/lib64/ld-linux-x86-64.so.2 -> ../usr/lib/ld-linux-x86-64.so.2`.
+
+### Init and services
+
+`peregrine-init` is PID 1. It mounts `/dev` (devtmpfs), `/dev/pts`, `/proc`,
+`/sys`, `/run`, `/tmp`, `/dev/shm` and cgroup2, sets the hostname from
+`/etc/hostname`, runs the one-shot `/etc/peregrine/rc`, then supervises the
+services in `/etc/peregrine/services.toml`:
+
+```toml
+[[service]]
+name = "tty1"
+exec = ["/bin/getty", "-n", "-l", "/bin/sh", "38400", "tty1", "linux"]
+```
+
+Services are respawned on exit with exponential backoff for crash loops.
+`SIGTERM`/`SIGINT` (including Ctrl-Alt-Del) stop services, sync and power
+off. If the config is missing or invalid, PID 1 falls back to an emergency
+root shell on tty1. `peregrine-init --check-config [PATH]` validates a file
+without booting.
+
+### Kernel
+
+Linux 6.18 LTS, configured by `config/kernel/gen-config.sh` from the
+upstream x86-64 defconfig: `PREEMPT_DYNAMIC` (the live ISO boots with
+`preempt=full`), `HZ=1000`, `CONFIG_NTSYNC` (NT synchronization primitives
+for Wine/Proton), zram with zstd, overlayfs, cgroup v2, namespaces, seccomp,
+EFI stub/framebuffer, virtio and common graphics/network drivers as modules,
+no debug info, tracing or module signature payload. Userspace is compiled for
+x86-64-v3; the kernel itself is built for generic x86-64 (`KCFLAGS=-march=x86-64`)
+so early boot and EFI stubs never see AVX instructions.
+
+## Build it yourself
+
+Nothing is compiled on your machine unless you ask for it. For development,
+either use the devcontainer (`.devcontainer/devcontainer.json`, works with
+Codespaces) or a Debian/Ubuntu machine with the usual C build tools plus Rust,
+`xorriso`, `cpio`, `zstd` and `qemu-system-x86`.
+
+```sh
+./toolchain/build.sh        # binutils, headers, GCC 1, glibc, GCC 2 -> build/toolchain
+./scripts/build-packages.sh # Rust tools, kernel, all recipes -> build/repo
+./scripts/build-iso.sh      # install rootfs with dive, build Limine ISO
+./scripts/smoke-test.py peregrine-0.3.0-x86_64.iso build/smoke.log
+cargo test --workspace --locked
+```
+
+All outputs live under `build/`; sources are pinned in `config/versions.env`
+and verified against `config/sources.sha256`.
+
+### CI pipeline (`.github/workflows/build.yml`)
+
+1. **test** — shell/Python syntax checks and `cargo test` for `dive` (26
+   tests: unit + end-to-end CLI against a synthetic repository) and
+   `peregrine-init`.
+2. **toolchain** — restores the cached glibc toolchain, or builds it from
+   source if the cache key changed (`toolchain.yml` keeps it warm on `main`).
+3. **packages** — builds Rust binaries, the kernel and every recipe, then
+   uploads `build/repo`, `dive` and the kernel image.
+4. **iso** — installs the base system from the fresh repository with `dive`,
+   builds the initramfs and Limine ISO, boots it in QEMU with 512 MB RAM,
+   types commands into the serial shell and asserts on os-release, kernel
+   release, `dive list`, `free -m`, then powers the machine off.
+5. On pushes to `main`, the binary repository is force-synced to the
+   `pkg-repo` branch.
+
+## Repository layout
+
+```
+toolchain/        LFS-style glibc cross-toolchain build script
+config/           pinned versions, source checksums, kernel config generator
+packages/         one directory per package: meta.env + build.sh
+base/overlay/     files shipped by peregrine-base (/etc, /root)
+dive/             Rust package manager
+init/             Rust PID 1 + service supervisor
+scripts/          kernel/package/ISO builds, repo index, QEMU smoke test
+.github/          CI workflows (build + toolchain cache warmer)
+docs/             architecture notes
+ROADMAP.md        what comes after the base system
+```
+
+## License
+
+GPL-3.0-or-later. See [LICENSE](LICENSE).

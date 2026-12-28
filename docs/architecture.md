@@ -1,0 +1,123 @@
+# Architecture notes
+
+## Build flow
+
+```
+config/versions.env + config/sources.sha256
+        │
+        ▼
+toolchain/build.sh ──► build/toolchain (binutils, GCC 16 C/C++, glibc 2.44 sysroot)
+        │
+        ▼
+scripts/build-packages.sh
+  ├─ cargo build --release (dive, peregrine-init)   [Rust, -C target-cpu=x86-64-v3]
+  ├─ scripts/build-kernel.sh                         [Linux 6.18 LTS, cross-built]
+  └─ packages/<name>/build.sh + pack-package.sh      [.prg + .entries/<name>.json]
+        │
+        ▼
+scripts/make-index.py ──► build/repo/{index.json, x86_64/*.prg}
+        │
+        ▼
+scripts/build-iso.sh
+  ├─ build/bin/dive --root build/iso-root --repo build/repo add peregrine-base kernel
+  ├─ cpio + zstd ──► build/iso/boot/initramfs-linux.img
+  └─ Limine + xorriso ──► peregrine-<ver>-x86_64.iso
+        │
+        ▼
+scripts/smoke-test.py (QEMU, 512 MB)  ──►  build/smoke.log
+```
+
+## Toolchain
+
+`toolchain/build.sh` is LFS-style and self-contained:
+
+1. binutils 2.47 (deterministic archives, no gold/gdb/sim)
+2. Linux 6.18.71 headers installed into the sysroot
+3. GCC 16.2.0 stage 1: C only, `--without-headers --with-newlib`,
+   `all-gcc` + `all-target-libgcc`
+4. glibc 2.44: `--prefix=/usr --libdir=/usr/lib --enable-kernel=5.10
+   --disable-nscd`, installed with `DESTDIR=$SYSROOT`.
+   The stage-1 toolchain has no C++ frontend, so glibc is configured with
+   `CXX=false`; otherwise autoconf picks up the host `g++` for its test
+   support programs. The loader lives at `/usr/lib/ld-linux-x86-64.so.2` and
+   `/lib64/ld-linux-x86-64.so.2` is a relative symlink to it (canonical
+   interpreter path used by GCC's `-dynamic-linker`).
+5. GCC 16.2.0 stage 2: C and C++ (`libstdc++`), `--enable-default-pie
+   --enable-default-ssp --with-arch=x86-64-v3 --with-tune=generic
+   --disable-multilib --disable-libsanitizer`.
+6. Validation runs a dynamic and a static test binary through the freshly
+   built loader.
+
+The toolchain directory is cached by `actions/cache` under a key derived
+from `toolchain/build.sh`, `config/versions.env` and
+`config/sources.sha256`. Because the cache is created on `main`, pull-request
+workflows can restore it.
+
+## Rust components
+
+`dive` and `peregrine-init` are workspace members built with the runner's
+stable Rust toolchain (`--locked`, LTO, `panic=abort`, stripped). They link
+dynamically against glibc like everything else; the runner's glibc (2.39 on
+Ubuntu 24.04) is older than the distribution's (2.44), so the binaries run
+unchanged. Rust's `std` needs `libgcc_s.so.1`, which `gcc-runtime` provides.
+
+- `dive` has no async runtime: plain blocking `ureq` + rustls for HTTP(S),
+  `tar` + `zstd` for extraction, `sha2` for hashing, `serde_json` for
+  indexes/manifests.
+- `peregrine-init` has three dependencies: `libc`, `serde`, `toml`. The main
+  loop is a 100 ms poll over direct children plus a `waitpid(-1, WNOHANG)`
+  orphan reaper; statuses collected by the reaper are handed back to the
+  owning service so respawn/backoff logic stays uniform.
+
+## Package format
+
+`.prg` = zstd(level 19) of a GNU tar archive with entries relative to `/`
+(`./usr/bin/foo`), `--sort=name --mtime=@0 --owner=0 --group=0
+--numeric-owner`. The index entry carries name, version, description,
+license, depends, installed size, archive size, SHA-256 and relative path.
+
+Extraction rules in `dive`:
+
+- only regular files, directories, symlinks and hardlinks are extracted;
+- absolute paths, `..` components and `Prefix` components are rejected with
+  an error ("unsafe archive path") before anything is written;
+- existing files/symlinks are replaced atomically enough for package
+  upgrades (remove then create); replacing a directory with a file is an
+  error;
+- all archives of a transaction are fetched and SHA-256 verified before the
+  first file is unpacked;
+- installation state is one JSON manifest per package under
+  `/var/lib/dive/installed/`; removal deletes only files not owned by another
+  installed package and prunes empty parent directories.
+
+## Root filesystem and boot
+
+The live ISO's initramfs **is** the root filesystem: a zstd cpio archive of
+the tree `dive` installed from `build/repo`. The kernel unpacks it into
+rootfs/ramfs and runs `/init` (a symlink to `sbin/init`). `peregrine-init`
+then mounts devtmpfs, devpts, proc, sysfs, tmpfs on `/run`, `/tmp`,
+`/dev/shm` and cgroup2, sets the hostname, runs `/etc/peregrine/rc`, and
+starts the services in `/etc/peregrine/services.toml`. There is no
+initramfs-tools, no udev and no shell-based early boot; live memory use is
+dominated by the ramfs itself.
+
+`build-iso.sh` layers the kernel image, initramfs, `limine-bios.sys` and
+`limine.conf` on top, adds Limine's El Torito/EFI boot images through
+`xorriso -as mkisofs`, and runs `limine bios-install` for the hybrid MBR.
+Boot entries pass `rdinit=/sbin/init console=tty0 console=ttyS0,115200
+preempt=full` so serial consoles and virtual machines see the whole boot.
+
+## Testing
+
+- `cargo test --workspace --locked`: 18 unit tests + 8 CLI end-to-end tests
+  for `dive` (real `.prg` archives in a temporary repository; dependency
+  ordering, cycle/missing-dep errors, checksum mismatch aborting before any
+  write, shared-file preservation on removal, reverse-dependency refusal,
+  upgrade, repos.conf, search/info/sync/clean) and 4 tests for
+  `peregrine-init`'s TOML parser.
+- Shell/Python syntax checks for every script.
+- QEMU smoke test boots the ISO with 512 MB RAM, waits for
+  `peregrine-init: boot complete`, runs commands in the serial shell
+  (`cat /etc/os-release`, `uname -r`, `dive --version`, `dive list`,
+  `free -m`) between `__SMOKE_BEGIN__`/`__SMOKE_DONE__` markers, checks the
+  installed package set and powers off with `poweroff -f`.
