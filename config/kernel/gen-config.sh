@@ -71,9 +71,12 @@ enable CONFIG_PROC_FS
 enable CONFIG_SYSFS
 enable CONFIG_DEVTMPFS
 enable CONFIG_DEVTMPFS_MOUNT
-# Additional filesystem modules (btrfs, XFS, NTFS3) are left out until their
+# Additional filesystems (btrfs, XFS, NTFS3) are left out until their
 # userspace tools are packaged; keeping them out cuts kernel build time and
 # initramfs size. They are one-line module_ entries when needed.
+disable CONFIG_BTRFS_FS
+disable CONFIG_XFS_FS
+disable CONFIG_NTFS3_FS
 
 # Low-memory machines: zram swap compressed with zstd.
 enable CONFIG_ZRAM
