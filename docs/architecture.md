@@ -84,6 +84,9 @@ Extraction rules in `dive`:
 - existing files/symlinks are replaced atomically enough for package
   upgrades (remove then create); replacing a directory with a file is an
   error;
+- dependency entries may carry version constraints (`foo>=1.2`, `foo=1.0`,
+  `foo<2`); resolution refuses a repository version that does not satisfy a
+  constraint and `upgrade` only moves forward (newer wins, no downgrades);
 - all archives of a transaction are fetched and SHA-256 verified before the
   first file is unpacked;
 - installation state is one JSON manifest per package under
@@ -109,12 +112,15 @@ preempt=full` so serial consoles and virtual machines see the whole boot.
 
 ## Testing
 
-- `cargo test --workspace --locked`: 18 unit tests + 8 CLI end-to-end tests
+- `cargo test --workspace --locked`: 32 unit tests + 9 CLI end-to-end tests
   for `dive` (real `.prg` archives in a temporary repository; dependency
-  ordering, cycle/missing-dep errors, checksum mismatch aborting before any
-  write, shared-file preservation on removal, reverse-dependency refusal,
-  upgrade, repos.conf, search/info/sync/clean) and 4 tests for
-  `peregrine-init`'s TOML parser.
+  ordering, versioned dependency constraints, cycle/missing-dep errors,
+  checksum mismatch aborting before any write, shared-file preservation on
+  removal, reverse-dependency refusal, upgrade order, repos.conf,
+  search/info/sync/clean) and 4 tests for `peregrine-init`'s TOML parser.
+  Version handling lives in `dive/src/version.rs` (dpkg-style comparison with
+  epochs and `~` pre-releases) and `resolve.rs` (`Dep` specs `<`, `<=`, `=`,
+  `>=`, `>`).
 - Shell/Python syntax checks for every script.
 - QEMU smoke test boots the ISO with 512 MB RAM, waits for
   `peregrine-init: boot complete`, runs commands in the serial shell

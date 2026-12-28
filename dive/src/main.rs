@@ -8,6 +8,7 @@ mod archive;
 mod repo;
 mod resolve;
 mod state;
+mod version;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::env;
@@ -501,9 +502,12 @@ fn cmd_install(
         installed_count += 1;
         bytes += pkg.package_size;
         if !opts.quiet {
-            let verb = match mode {
-                Mode::Install => "installed",
-                Mode::Upgrade => "upgraded",
+            // `add` can upgrade an installed package to satisfy a versioned
+            // dependency, so report by prior state rather than by mode.
+            let verb = if installed.contains_key(&pkg.name) {
+                "upgraded"
+            } else {
+                "installed"
             };
             println!("{verb} {} {}", pkg.name, pkg.version);
         }

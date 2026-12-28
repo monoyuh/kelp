@@ -88,12 +88,19 @@ dive sync                       # refresh cached indexes
 dive search                     # list available packages
 dive info hello                 # details for one package
 dive add hello                  # install (dependencies resolved first)
-dive upgrade                    # upgrade everything installed
+dive upgrade                    # upgrade everything installed (never downgrades)
 dive del hello                  # remove (refuses to break dependencies)
 dive list                       # installed packages
 dive files hello                # files owned by a package
 dive --root /mnt add peregrine-base kernel   # install into another root
 ```
+
+Dependencies in package metadata may carry version constraints:
+`libfoo>=2.0`, `bar=1.2-1`, `baz<3`. Versions are ordered with a dpkg-style
+algorithm (`1.10 > 1.9`, `1.0~rc1 < 1.0`, optional `epoch:`), so `dive upgrade`
+and versioned dependencies always pick the newer release. `dive add` will
+upgrade an already-installed dependency if a new package requires a newer
+version than the one on disk.
 
 `dive` verifies every archive against the SHA-256 in the index and fetches
 all archives of a transaction before unpacking any, so a bad download or
@@ -165,9 +172,9 @@ and verified against `config/sources.sha256`.
 
 ### CI pipeline (`.github/workflows/build.yml`)
 
-1. **test** — shell/Python syntax checks and `cargo test` for `dive` (26
-   tests: unit + end-to-end CLI against a synthetic repository) and
-   `peregrine-init`.
+1. **test** — shell/Python syntax checks and `cargo test` for `dive` (32
+   unit tests + 9 end-to-end CLI tests against a synthetic repository) and
+   `peregrine-init` (4 tests).
 2. **toolchain** — restores the cached glibc toolchain, or builds it from
    source if the cache key changed (`toolchain.yml` keeps it warm on `main`).
 3. **packages** — builds Rust binaries, the kernel and every recipe, then

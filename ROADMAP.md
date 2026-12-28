@@ -26,9 +26,9 @@ that can replace an Alpine or Arch install for gaming and general use.
 - [ ] Transaction journal so an interrupted `dive add`/`del` can be completed
       or rolled back; package conflict detection (two packages owning the same
       path unless identical or explicitly allowed).
-- [ ] Real version comparison (`1.2.3` vs `1.10`) and version constraints in
-      dependencies; `dive` should not rely on version string equality alone
-      for upgrades.
+- [x] Real version comparison (`1.2.3` vs `1.10`, `~rc1 < release`, epochs)
+      and version constraints in dependencies (`>=`, `<=`, `=`, `>`, `<`);
+      `upgrade` never downgrades an installed package.
 - [ ] Diagnostics: `dive verify` (manifest vs disk), `dive history`.
 
 ## 0.4 — installable system

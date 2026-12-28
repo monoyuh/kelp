@@ -304,6 +304,57 @@ fn upgrade_replaces_older_packages() {
 }
 
 #[test]
+fn versioned_dependency_upgrades_installed_package() {
+    let tmp = tempfile::tempdir().unwrap();
+    let repo = tmp.path().join("repo");
+    let root = tmp.path().join("root");
+    write_repo(
+        &repo,
+        &[PkgDef {
+            name: "lib",
+            version: "1.0-1",
+            description: "Library",
+            depends: &[],
+            files: &[("usr/lib/libx.txt", b"old\n")],
+        }],
+    );
+    assert!(dive(&root, &repo, &["add", "lib"]).status.success());
+    assert_eq!(fs::read(root.join("usr/lib/libx.txt")).unwrap(), b"old\n");
+
+    write_repo(
+        &repo,
+        &[
+            PkgDef {
+                name: "lib",
+                version: "2.0-1",
+                description: "Library",
+                depends: &[],
+                files: &[("usr/lib/libx.txt", b"new\n")],
+            },
+            PkgDef {
+                name: "app",
+                version: "1.0-1",
+                description: "Application",
+                depends: &["lib>=2.0"],
+                files: &[("usr/bin/app", b"app\n")],
+            },
+        ],
+    );
+
+    let out = dive(&root, &repo, &["add", "app"]);
+    assert!(out.status.success(), "{}", stderr(&out));
+    let text = stdout(&out);
+    assert!(text.contains("upgraded lib 2.0-1"), "{text}");
+    assert!(text.contains("installed app 1.0-1"), "{text}");
+    assert_eq!(fs::read(root.join("usr/lib/libx.txt")).unwrap(), b"new\n");
+
+    // The versioned constraint is recorded and blocks removing lib.
+    let out = dive(&root, &repo, &["del", "lib"]);
+    assert!(!out.status.success());
+    assert!(stderr(&out).contains("app depends on lib"), "{}", stderr(&out));
+}
+
+#[test]
 fn missing_package_and_unknown_command_fail_cleanly() {
     let tmp = tempfile::tempdir().unwrap();
     let repo = tmp.path().join("repo");
