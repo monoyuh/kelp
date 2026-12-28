@@ -62,7 +62,9 @@ fetch_source() {
     mkdir -p "$SOURCES"
     if [ ! -s "$SOURCES/$file" ]; then
         log "Fetching $file"
-        curl -fL --retry 3 --retry-delay 2 -o "$SOURCES/$file.part" "$url"
+        curl -fL --retry 3 --retry-delay 2 --connect-timeout 20 \
+            --speed-limit 1024 --speed-time 60 --max-time 600 \
+            -o "$SOURCES/$file.part" "$url"
         mv "$SOURCES/$file.part" "$SOURCES/$file"
     fi
     verify_source "$file"
