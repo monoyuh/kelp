@@ -34,12 +34,25 @@ later recipes link against earlier `$WORK/stage/<pkg>` trees):
 
 Already staged with pinned checksums under `packages/` (not yet in
 `ALL_PACKAGES`, so CI does not build them until the rest of the chain is
-ready): `xorgproto` (2026.1), `xtrans` (1.6.0), `libXau` (1.0.12),
-`libXdmcp` (1.1.5), `zlib` (1.4), `expat` (2.11.0), `libpng` (1.6.59),
-`freetype` (2.15.0) and `fontconfig` (2.16.0). Each recipe merges its
-dependencies' staged trees into a private prefix and points pkg-config at
-that prefix through `PKG_CONFIG_SYSROOT_DIR`, so host libraries are never
-picked up.
+ready):
+
+- **headers/compression/XML**: `xorgproto` (2026.1), `xtrans` (1.6.0),
+  `libXau` (1.0.12), `libXdmcp` (1.1.5), `zlib` (1.4), `expat` (2.11.0).
+- **XCB**: `xcb-proto` (1.17.0), `libxcb` (1.17.0).
+- **fonts/images**: `libpng` (1.6.59), `freetype` (2.15.0), `fontconfig`
+  (2.16.0), `harfbuzz` (15.2.0, meson, core + `hb-ft` only), `imlib2`
+  (1.13.0, X11 + PNG/zlib/FreeType only).
+- **X client libraries**: `libX11` (1.8.14), `libXext` (1.3.7),
+  `libXrender` (0.9.13), `libXfixes` (6.0.2), `libXcursor` (1.2.3),
+  `libXrandr` (1.5.5), `libXinerama` (1.1.6), `libXcomposite` (0.4.7),
+  `libXdamage` (1.1.7), `libXi` (1.8.4), `libICE` (1.1.2), `libSM` (1.2.6),
+  `libXpm` (3.5.20), `libXft` (2.3.9), `libfontenc` (1.1.10).
+
+Each recipe merges its dependencies' staged trees into a private prefix with
+`stage_deps_prefix` and points pkg-config at that prefix through
+`PKG_CONFIG_SYSROOT_DIR`, so host libraries are never picked up. CI now also
+installs `pkg-config`, `ncurses-bin`, `meson` and `ninja-build` as
+build-time-only tools for these recipes.
 
 ## Layer 2 — graphics/font foundations
 

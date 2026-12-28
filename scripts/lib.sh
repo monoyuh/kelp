@@ -89,6 +89,29 @@ extract_source() {
 }
 
 # Require the toolchain produced by toolchain/build.sh.
+# Merge earlier staged package trees into one private prefix and point the
+# cross build's pkg-config/compiler/linker at it. Used by the staged X11
+# recipes so host libraries are never picked up.
+# Usage: stage_deps_prefix OUTDIR PKG...
+stage_deps_prefix() {
+    local out="$1"; shift
+    local dep
+    for dep in "$@"; do
+        [ -d "$WORK/stage/$dep/usr" ] \
+            || die "missing staged dependency: $dep (build it first)"
+    done
+    rm -rf "$out"
+    mkdir -p "$out"
+    for dep in "$@"; do
+        cp -a "$WORK/stage/$dep/." "$out/"
+    done
+    export PKG_CONFIG_LIBDIR="$out/usr/lib/pkgconfig:$out/usr/share/pkgconfig"
+    export PKG_CONFIG_PATH=""
+    export PKG_CONFIG_SYSROOT_DIR="$out"
+    export CPPFLAGS="${CPPFLAGS:-} -I$out/usr/include"
+    export LDFLAGS="${LDFLAGS:-} -L$out/usr/lib -Wl,-rpath-link,$out/usr/lib"
+}
+
 require_toolchain() {
     [ -x "$TOOLCHAIN/bin/$TARGET-gcc" ] || die "toolchain missing at $TOOLCHAIN (run ./toolchain/build.sh first)"
     [ -f "$SYSROOT/usr/lib/libc.so.6" ] || [ -f "$SYSROOT/lib64/libc.so.6" ] \
