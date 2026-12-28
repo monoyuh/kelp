@@ -1,0 +1,120 @@
+#!/bin/sh
+# Kelp X11 session launcher.
+#
+# Xorg is built without udev, so input devices are described explicitly.
+# This wrapper regenerates /etc/X11/xorg.conf.d/10-kelp-input.conf from
+# sysfs before starting the server and falls back to the fbdev driver when
+# no DRM card exists (the current kernel has no GPU drivers yet).
+set -eu
+
+# underterm defaults for users without ~/.config/underterm/config (root in
+# the live image, freshly installed accounts without skel config).
+USER_UT="${XDG_CONFIG_HOME:-$HOME/.config}/underterm/config"
+if [ ! -f "$USER_UT" ] && [ -z "${UNDERTERM_CONFIG:-}" ]; then
+    if [ -r /usr/share/kelp/underterm-config ]; then
+        UNDERTERM_CONFIG=/usr/share/kelp/underterm-config
+        export UNDERTERM_CONFIG
+    fi
+fi
+
+XKB_LAYOUT="${KELP_XKB_LAYOUT:-us}"
+CONFDIR=/etc/X11/xorg.conf.d
+
+generate_inputs() {
+    tmp="$CONFDIR/.kelp-input.$$"
+    : > "$tmp"
+    n=0
+    keys=0
+    for dev in /sys/class/input/event*; do
+        [ -d "$dev" ] || continue
+        ev="${dev##*/}"
+        name="$(cat "$dev/device/name" 2>/dev/null || true)"
+        lname="$(printf '%s' "$name" | tr 'A-Z' 'a-z')"
+        kind=""
+        case "$lname" in
+            *keyboard*|*kbd*) kind=keyboard ;;
+            *mouse*|*touchpad*|*trackpad*|*tablet*|*pointer*|*touchscreen*) kind=pointer ;;
+        esac
+        if [ -z "$kind" ]; then
+            rel="$(cat "$dev/device/capabilities/rel" 2>/dev/null || true)"
+            abs="$(cat "$dev/device/capabilities/abs" 2>/dev/null || true)"
+            if [ -n "$rel$abs" ] && [ -z "${KELP_NO_FALLBACK_INPUT:-}" ]; then
+                kind=pointer
+            fi
+        fi
+        [ -n "$kind" ] || continue
+        n=$((n + 1))
+        if [ "$kind" = pointer ]; then
+            cat >> "$tmp" <<EOF_INPUT
+Section "InputDevice"
+    Identifier "KelpPointer$n"
+    Driver "evdev"
+    Option "Device" "/dev/input/$ev"
+    Option "Emulate3Buttons" "true"
+EndSection
+EOF_INPUT
+        else
+            keys=$((keys + 1))
+            cat >> "$tmp" <<EOF_INPUT
+Section "InputDevice"
+    Identifier "KelpKeyboard$n"
+    Driver "evdev"
+    Option "Device" "/dev/input/$ev"
+    Option "XkbRules" "evdev"
+    Option "XkbModel" "pc105"
+    Option "XkbLayout" "$XKB_LAYOUT"
+EndSection
+EOF_INPUT
+        fi
+    done
+
+    # No named keyboards (some virtual/odd hardware): treat key-only event
+    # devices that are not pointers as keyboards, skipping common buttons.
+    if [ "$keys" -eq 0 ]; then
+        for dev in /sys/class/input/event*; do
+            [ -d "$dev" ] || continue
+            ev="${dev##*/}"
+            name="$(cat "$dev/device/name" 2>/dev/null || true)"
+            lname="$(printf '%s' "$name" | tr 'A-Z' 'a-z')"
+            case "$lname" in
+                *button*|*power*|*sleep*|*lid*|*video*bus*) continue ;;
+            esac
+            key="$(cat "$dev/device/capabilities/key" 2>/dev/null || true)"
+            rel="$(cat "$dev/device/capabilities/rel" 2>/dev/null || true)"
+            abs="$(cat "$dev/device/capabilities/abs" 2>/dev/null || true)"
+            [ -n "$key" ] && [ -z "$rel$abs" ] || continue
+            n=$((n + 1))
+            keys=$((keys + 1))
+            cat >> "$tmp" <<EOF_INPUT
+Section "InputDevice"
+    Identifier "KelpKeyboard$n"
+    Driver "evdev"
+    Option "Device" "/dev/input/$ev"
+    Option "XkbRules" "evdev"
+    Option "XkbModel" "pc105"
+    Option "XkbLayout" "$XKB_LAYOUT"
+EndSection
+EOF_INPUT
+        done
+    fi
+
+    if [ "$n" -eq 0 ]; then
+        rm -f "$tmp"
+        echo "kelp-startx: no keyboard/pointer found under /sys/class/input" >&2
+        return 1
+    fi
+    mv -f "$tmp" "$CONFDIR/10-kelp-input.conf"
+}
+
+if [ -d "$CONFDIR" ] && [ -w "$CONFDIR" ]; then
+    generate_inputs || true
+else
+    echo "kelp-startx: $CONFDIR is not writable; starting X without regenerating input config" >&2
+fi
+
+# startx [client] [options] -- [server options]
+set -- "$@" -- /usr/bin/X -nolisten tcp
+if [ ! -e /dev/dri/card0 ]; then
+    set -- "$@" -config /usr/share/kelp/xorg-fbdev.conf
+fi
+exec /usr/bin/startx "$@"

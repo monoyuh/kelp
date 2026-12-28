@@ -1,0 +1,11 @@
+# Kelp default underterm config (used when ~/.config/underterm/config is absent).
+# a fontconfig name, with :size=12 (points) or :pixelsize=15
+font = DejaVu Sans Mono:pixelsize=14:antialias=true:autohint=true
+# cell width/height multipliers
+cell-width = 1
+cell-height = 1
+bold-is-bright = true
+ligatures = true
+box-drawing = true
+cursor-shape = block
+cursor-blink = false

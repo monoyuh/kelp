@@ -1,0 +1,60 @@
+{
+    "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+    "logo": {
+        "type": "file",
+        "source": "/usr/share/kelp/fastfetch/kelp.txt",
+        "padding": {
+            "left": 2,
+            "right": 4,
+            "top": 0,
+            "bottom": 0
+        },
+        "color": {
+            "1": "#e2fff3",
+            "2": "#9df4ce",
+            "3": "#5ee2a8",
+            "4": "#2ecf8b",
+            "5": "#17a271",
+            "6": "#5eead4",
+            "7": "#2dd4bf",
+            "8": "#0f9f84",
+            "9": "#f4fffb"
+        }
+    },
+    "display": {
+        "separator": "  ",
+        "color": {
+            "keys": "#9ad9c2",
+            "title": "#5ee2a8",
+            "output": "#f2fcf8",
+            "separator": "#3f8f78"
+        },
+        "key": {
+            "width": 13,
+            "paddingLeft": 0
+        }
+    },
+    "modules": [
+        {
+            "type": "title",
+            "format": "{##9df4ce}{user-name}{##3f8f78}@{##5ee2a8}{host-name}"
+        },
+        {
+            "type": "custom",
+            "format": "{##2b7a63}────────────────────────────────────────"
+        },
+        { "type": "os", "key": "{##5ee2a8}●{##9ad9c2} os" },
+        { "type": "kernel", "key": "{##5ee2a8}●{##9ad9c2} kernel" },
+        { "type": "uptime", "key": "{##5ee2a8}●{##9ad9c2} uptime", "format": "{?days}{days}d {?}{hours}h {minutes}m" },
+        { "type": "packages", "key": "{##5ee2a8}●{##9ad9c2} packages" },
+        { "type": "shell", "key": "{##5ee2a8}●{##9ad9c2} shell" },
+        { "type": "de", "key": "{##5ee2a8}●{##9ad9c2} desktop" },
+        { "type": "wm", "key": "{##5ee2a8}●{##9ad9c2} wm" },
+        { "type": "theme", "key": "{##5ee2a8}●{##9ad9c2} theme" },
+        { "type": "cpu", "key": "{##5ee2a8}●{##9ad9c2} cpu" },
+        { "type": "gpu", "key": "{##5ee2a8}●{##9ad9c2} gpu" },
+        { "type": "memory", "key": "{##5ee2a8}●{##9ad9c2} memory" },
+        { "type": "disk", "key": "{##5ee2a8}●{##9ad9c2} disk", "folders": "/" },
+        { "type": "localip", "key": "{##5ee2a8}●{##9ad9c2} network" }
+    ]
+}

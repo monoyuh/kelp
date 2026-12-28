@@ -1,0 +1,14 @@
+# Kelp default IceWM preferences (Xft fonts from DejaVu).
+TitleFontNameXft = "DejaVu Sans:size=11:bold"
+MenuFontNameXft = "DejaVu Sans:size=10:bold"
+StatusFontNameXft = "DejaVu Sans Mono:size=10:bold"
+QuickSwitchFontNameXft = "DejaVu Sans Mono:size=10:bold"
+NormalButtonFontNameXft = "DejaVu Sans:size=10"
+ActiveButtonFontNameXft = "DejaVu Sans:size=10:bold"
+NormalTaskBarFontNameXft = "DejaVu Sans:size=10"
+ActiveTaskBarFontNameXft = "DejaVu Sans:size=10:bold"
+ToolButtonFontNameXft = "DejaVu Sans:size=10"
+NormalWorkspaceFontNameXft = "DejaVu Sans:size=10"
+ActiveWorkspaceFontNameXft = "DejaVu Sans:size=10:bold"
+ToolTipFontNameXft = "DejaVu Sans:size=9"
+TaskBarClockLeds = 1

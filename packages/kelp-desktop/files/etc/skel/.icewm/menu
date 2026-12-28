@@ -1,0 +1,5 @@
+# Kelp 0.6 default IceWM menu.
+prog "Underterm" "utilities-terminal" underterm
+separator
+restart "Restart IceWM" "view-refresh" icewm --restart
+prog "Power off" "system-shutdown" poweroff -f
