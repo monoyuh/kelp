@@ -59,7 +59,8 @@ ready):
   dependency).
 - **Xorg foundations**: `pixman` (0.46.4, meson) and `libdrm` (2.4.134,
   meson, no udev/tests/man pages, Intel driver disabled without
-  libpciaccess).
+  libpciaccess). `libXfont2` (2.0.10, FreeType/builtin
+  bitmap fonts, no bzip2/xfs).
 
 Each recipe merges its dependencies' staged trees into a private prefix with
 `stage_deps_prefix` and points pkg-config at that prefix through
