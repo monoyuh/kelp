@@ -103,8 +103,24 @@ module_ CONFIG_DRM_NOUVEAU
 module_ CONFIG_DRM_VIRTIO_GPU
 module_ CONFIG_SND_HDA_INTEL
 module_ CONFIG_SND_USB_AUDIO
-module_ CONFIG_USB_HID
-module_ CONFIG_HID_GENERIC
+# Built in, not modules: the live initramfs has no udev/modprobe, so the
+# console needs keyboard, USB host and disk drivers present at boot on real
+# hardware. (A module that is never loaded is the same as no driver.)
+enable CONFIG_HID
+enable CONFIG_HID_GENERIC
+enable CONFIG_USB_HID
+enable CONFIG_USB
+enable CONFIG_USB_XHCI_HCD
+enable CONFIG_USB_EHCI_HCD
+enable CONFIG_USB_OHCI_HCD
+enable CONFIG_USB_UHCI_HCD
+enable CONFIG_USB_STORAGE
+enable CONFIG_SERIO
+enable CONFIG_SERIO_I8042
+enable CONFIG_INPUT_KEYBOARD
+enable CONFIG_KEYBOARD_ATKBD
+enable CONFIG_SATA_AHCI
+enable CONFIG_BLK_DEV_NVME
 
 # ---------------------------------------------------- networking & wireless
 enable CONFIG_NET
