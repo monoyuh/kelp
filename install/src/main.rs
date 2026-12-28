@@ -174,6 +174,12 @@ fn install(opts: &Options) -> Result<(), String> {
         .and_then(|n| n.to_str())
         .ok_or("target disk path has no name")?
         .to_string();
+    if Path::new(&format!("/sys/class/block/{disk_name}/partition")).exists() {
+        return Err(format!(
+            "{} is a partition, not a whole disk (pass e.g. /dev/sda or /dev/nvme0n1)",
+            disk_path.display()
+        ));
+    }
     let model = fs::read_to_string(format!("/sys/class/block/{disk_name}/device/model"))
         .map(|s| s.trim().to_string())
         .unwrap_or_default();
