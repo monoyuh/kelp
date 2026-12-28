@@ -1,7 +1,7 @@
 {
   "format": 1,
   "arch": "x86_64",
-  "generated": "2026-12-28T21:01:08Z",
+  "generated": "2026-12-28T21:27:38Z",
   "packages": [
     {
       "name": "busybox",
@@ -12,8 +12,8 @@
         "glibc"
       ],
       "installed_size": 1426896,
-      "package_size": 754596,
-      "sha256": "b1bcdfb34c9b2020125ae4ec029757fe8828c87d28701ea0ae554ed005ec3d33",
+      "package_size": 754592,
+      "sha256": "dc9ad35bbb64e80540dafc28be62bc7d2348688ace751b4431a8bed62e7f053c",
       "path": "x86_64/busybox-1.38.0.prg"
     },
     {
@@ -122,8 +122,8 @@
       "license": "GPL-2.0-only",
       "depends": [],
       "installed_size": 15242634,
-      "package_size": 11618582,
-      "sha256": "4c530f97a1adb2480d020746c849c91b41dee64de4d232f67b41f90189f78087",
+      "package_size": 11617728,
+      "sha256": "a46a2b6301b8992674dead4288ed05f4f29abddd3e631776188882fa9497d9be",
       "path": "x86_64/kernel-6.18.71.prg"
     },
     {
@@ -188,8 +188,8 @@
         "glibc"
       ],
       "installed_size": 11143681,
-      "package_size": 3175292,
-      "sha256": "8f77cf5df77c2631236c3f669eafebdedce41e6aaa29952b88f850133d72faf5",
+      "package_size": 3175291,
+      "sha256": "863d57971d7bc19ec639d124224177a1ea3b69f7f8e4508c3e5cde148aa1d030",
       "path": "x86_64/openssl-3.5.10.prg"
     },
     {
