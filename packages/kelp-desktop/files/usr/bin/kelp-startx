@@ -25,6 +25,8 @@ generate_inputs() {
     : > "$tmp"
     n=0
     keys=0
+    core_pointer=0
+    core_keyboard=0
     for dev in /sys/class/input/event*; do
         [ -d "$dev" ] || continue
         ev="${dev##*/}"
@@ -51,8 +53,13 @@ Section "InputDevice"
     Driver "evdev"
     Option "Device" "/dev/input/$ev"
     Option "Emulate3Buttons" "true"
-EndSection
+    Option "AutoServerLayout" "on"
 EOF_INPUT
+            if [ "$core_pointer" -eq 0 ]; then
+                printf '    Option "CorePointer" "on"\n' >> "$tmp"
+                core_pointer=1
+            fi
+            printf 'EndSection\n' >> "$tmp"
         else
             keys=$((keys + 1))
             cat >> "$tmp" <<EOF_INPUT
@@ -63,8 +70,13 @@ Section "InputDevice"
     Option "XkbRules" "evdev"
     Option "XkbModel" "pc105"
     Option "XkbLayout" "$XKB_LAYOUT"
-EndSection
+    Option "AutoServerLayout" "on"
 EOF_INPUT
+            if [ "$core_keyboard" -eq 0 ]; then
+                printf '    Option "CoreKeyboard" "on"\n' >> "$tmp"
+                core_keyboard=1
+            fi
+            printf 'EndSection\n' >> "$tmp"
         fi
     done
 
@@ -93,8 +105,13 @@ Section "InputDevice"
     Option "XkbRules" "evdev"
     Option "XkbModel" "pc105"
     Option "XkbLayout" "$XKB_LAYOUT"
-EndSection
+    Option "AutoServerLayout" "on"
 EOF_INPUT
+            if [ "$core_keyboard" -eq 0 ]; then
+                printf '    Option "CoreKeyboard" "on"\n' >> "$tmp"
+                core_keyboard=1
+            fi
+            printf 'EndSection\n' >> "$tmp"
         done
     fi
 
