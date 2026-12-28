@@ -60,7 +60,17 @@ ready):
 - **Xorg foundations**: `pixman` (0.46.4, meson) and `libdrm` (2.4.134,
   meson, no udev/tests/man pages, Intel driver disabled without
   libpciaccess). `libXfont2` (2.0.10, FreeType/builtin
-  bitmap fonts, no bzip2/xfs).
+  bitmap fonts, no bzip2/xfs). `libxcvt` (0.1.3, meson) and `openssl`
+  (existing base package) provide CVT modelines and the SHA-1 backend for
+  `xorg-server`.
+- **input stack**: `libevdev` (1.14.0, meson, no tools/tests/docs), `mtdev`
+  (1.1.7), `xf86-input-evdev` (2.11.0, libudev-free, installs
+  `/usr/lib/xorg/modules/input/evdev_drv.so`).
+- **X server and video**: `xorg-server` (26.1.0, meson-only, Xorg with
+  modesetting + fbdevhw, no GLX/glamor/DRI1-3/udev/systemd/pciaccess/
+  legacy VGA/int10, Xvfb/Xnest/Xephyr disabled; installs `/usr/bin/Xorg`,
+  the `/usr/bin/X` symlink, `/usr/lib/xorg/modules/drivers/modesetting_drv.so`
+  and `/var/lib/xkb`) and `xf86-video-fbdev` (0.5.1, `/dev/fb0` fallback).
 
 Each recipe merges its dependencies' staged trees into a private prefix with
 `stage_deps_prefix` and points pkg-config at that prefix through
@@ -124,7 +134,11 @@ in `config/kernel/gen-config.sh` and split firmware into vendor packages.
 
 1. Build and package `xorgproto` through `libxcb`/`libX11` and a minimal
    `freetype`/`fontconfig`/`libXft` chain.
-2. Build `xorg-server` with modesetting + evdev/kbd and a QEMU smoke boot.
+2. Build `libxcvt`, `libevdev`, `mtdev`, `xorg-server` 26.1 and
+   `xf86-input-evdev`/`xf86-video-fbdev`, then run a QEMU smoke boot.
+   Note that `xorg-server` needs `openssl` staged before it for
+   `-Dsha1=libcrypto`, and `libxcvt`/`libdrm`/`pixman`/`libXfont2`/
+   `libxkbfile`/`xkbcomp`/`xkeyboard-config` all precede it.
 3. Enable `underterm` and `icewm`, test `startx` from the tty in QEMU, then
    add the 0.6 session launcher and default `~/.icewm` configuration.
 

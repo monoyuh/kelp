@@ -1,0 +1,108 @@
+#!/usr/bin/env bash
+# xorg-server — X.Org 26.1 Xorg server. Built without GLX/glamor/DRI/udev/
+# systemd/legacy PCI/VGA BIOS code; keeps the modesetting driver (libdrm),
+# fbdevhw and the Xorg core. Xvfb/Xnest/Xephyr are disabled. Staged for the
+# 0.6 X11 stack, not yet in ALL_PACKAGES.
+set -euo pipefail
+source "$ROOT/scripts/lib.sh"
+
+fetch_source "xorg-server-$XORG_SERVER_VERSION.tar.xz" \
+    "https://www.x.org/releases/individual/xserver/xorg-server-$XORG_SERVER_VERSION.tar.xz"
+SRC="$(extract_source "xorg-server-$XORG_SERVER_VERSION.tar.xz" "xorg-server-$XORG_SERVER_VERSION")"
+
+for tool in meson ninja pkg-config awk; do
+    command -v "$tool" >/dev/null 2>&1 || die "xorg-server: missing build tool $tool"
+done
+
+DEPS_PKGS=(zlib xorgproto xtrans libXau libXdmcp xcb-proto libxcb expat libpng
+    freetype fontconfig libX11 libXext libXrender libXfixes libXcursor
+    libXrandr libXinerama libXcomposite libXdamage libXi libICE libSM
+    libXpm libXft libfontenc harfbuzz imlib2 libXt libXmu xkeyboard-config
+    libxkbfile xkbcomp libXfont2 pixman libdrm libxcvt openssl)
+DEPS="$WORK/xorg-server-deps"
+stage_deps_prefix "$DEPS" "${DEPS_PKGS[@]}"
+
+CROSS="$WORK/xorg-server-cross.ini"
+cat > "$CROSS" <<EOF_INI
+[binaries]
+c = '$TARGET-gcc'
+ar = '$TARGET-ar'
+strip = '$TOOLCHAIN/bin/$TARGET-strip'
+pkg-config = 'pkg-config'
+
+[built-in options]
+c_args = ['-I$DEPS/usr/include']
+c_link_args = ['-L$DEPS/usr/lib', '-Wl,-rpath-link,$DEPS/usr/lib']
+
+[properties]
+sys_root = '$DEPS'
+
+[host_machine]
+system = 'linux'
+cpu_family = 'x86_64'
+cpu = 'x86_64'
+endian = 'little'
+EOF_INI
+
+BUILDDIR="$WORK/build-xorg-server"
+rm -rf "$BUILDDIR"
+meson setup "$BUILDDIR" "$SRC" \
+    --cross-file "$CROSS" \
+    --prefix=/usr \
+    --libdir=lib \
+    --buildtype=release \
+    --default-library=shared \
+    -Dxorg=true \
+    -Dglamor=false \
+    -Dxephyr=false \
+    -Dxnest=false \
+    -Dxvfb=false \
+    -Dxwin=false \
+    -Dxquartz=false \
+    -Dglx=false \
+    -Dglx_dri=false \
+    -Ddri1=false \
+    -Ddri2=false \
+    -Ddri3=false \
+    -Ddrm=true \
+    -Dudev=false \
+    -Dudev_kms=false \
+    -Dpciaccess=false \
+    -Dxdmcp=false \
+    -Dhal=false \
+    -Dsystemd_notify=false \
+    -Dsystemd_logind=false \
+    -Dxselinux=false \
+    -Ddtrace=false \
+    -Dsuid_wrapper=false \
+    -Dint10=false \
+    -Dvgahw=false \
+    -Dxf86-input-inputtest=false \
+    -Dxv=false \
+    -Dxvmc=false \
+    -Ddga=false \
+    -Dagp=false \
+    -Dlinux_apm=false \
+    -Dlinux_acpi=false \
+    -Dsha1=libcrypto \
+    -Ddocs=false \
+    -Ddevel-docs=false \
+    -Ddocs-pdf=false \
+    -Dxkb_dir=/usr/share/X11/xkb \
+    -Dxkb_output_dir=/var/lib/xkb \
+    -Dxkb_bin_dir=/usr/bin
+ninja -C "$BUILDDIR"
+DESTDIR="$STAGE" meson install --no-rebuild -C "$BUILDDIR"
+
+mkdir -p "$STAGE/var/lib/xkb"
+rm -rf "$STAGE/usr/share/doc" "$STAGE/usr/share/man"
+find "$STAGE/usr/lib/xorg/modules" -type f -name '*.so' \
+    -exec "$TOOLCHAIN/bin/$TARGET-strip" --strip-unneeded {} +
+"$TOOLCHAIN/bin/$TARGET-strip" --strip-unneeded "$STAGE/usr/bin/Xorg"
+for f in usr/bin/Xorg usr/bin/X usr/lib/xorg/modules/drivers/modesetting_drv.so \
+         usr/include/xorg/xf86.h usr/lib/pkgconfig/xorg-server.pc; do
+    [ -e "$STAGE/$f" ] || [ -L "$STAGE/$f" ] \
+        || { echo "xorg-server: missing $f" >&2; exit 1; }
+done
+[ -L "$STAGE/usr/bin/X" ] || { echo "xorg-server: /usr/bin/X is not a symlink" >&2; exit 1; }
+echo "xorg-server: staged $XORG_SERVER_VERSION"
