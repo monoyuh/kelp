@@ -47,6 +47,7 @@ ready):
   `libXrandr` (1.5.5), `libXinerama` (1.1.6), `libXcomposite` (0.4.7),
   `libXdamage` (1.1.7), `libXi` (1.8.4), `libICE` (1.1.2), `libSM` (1.2.6),
   `libXpm` (3.5.20), `libXft` (2.3.9), `libfontenc` (1.1.10).
+- **fonts**: `dejavu-fonts` (2.37, TTF under `/usr/share/fonts/dejavu`).
 
 Each recipe merges its dependencies' staged trees into a private prefix with
 `stage_deps_prefix` and points pkg-config at that prefix through
