@@ -30,13 +30,34 @@ enable CONFIG_MODULE_UNLOAD
 # ------------------------------------------------------- desktop scheduling
 # PREEMPT_DYNAMIC: choose at boot between none/voluntary/full; the live ISO
 # passes preempt=full for snappy interactivity, servers can stay lazy.
+# Compile with full preemption as the default, like CachyOS. Keep NO_HZ_IDLE:
+# NO_HZ_FULL only does anything with nohz_full= and otherwise adds context
+# tracking overhead.
 enable CONFIG_PREEMPT_DYNAMIC
+enable CONFIG_PREEMPT
+disable CONFIG_PREEMPT_NONE
+disable CONFIG_PREEMPT_VOLUNTARY
+disable CONFIG_PREEMPT_LAZY
 enable CONFIG_HZ_1000
 disable CONFIG_HZ_300
 disable CONFIG_HZ_250
 disable CONFIG_HZ_100
 disable CONFIG_NO_HZ_FULL
 enable CONFIG_NO_HZ_IDLE
+enable CONFIG_SCHED_AUTOGROUP
+enable CONFIG_SCHED_HRTICK
+enable CONFIG_SCHED_SMT
+enable CONFIG_SCHED_MC
+enable CONFIG_SCHED_MM_CID
+enable CONFIG_UCLAMP_TASK
+enable CONFIG_UCLAMP_TASK_GROUP
+
+# BORE (Burst-Oriented Response Enhancer): the CachyOS default scheduler.
+# Interactive tasks that sleep often get a shorter effective slice than
+# CPU-bound bursty tasks, keeping terminals and games responsive under load.
+# The patch lives in config/kernel/patches/ and is applied by build-kernel.sh.
+enable CONFIG_SCHED_BORE
+./scripts/config --set-val CONFIG_MIN_BASE_SLICE_NS 2000000
 
 # --------------------------------------------------- speed over security
 # Performance is Kelp's first priority. Build the kernel at -O3 and strip
@@ -123,6 +144,23 @@ enable CONFIG_CRYPTO_LZ4
 enable CONFIG_CRYPTO_ZSTD
 enable CONFIG_ZSWAP
 enable CONFIG_FRONTSWAP
+
+# ------------------------------------------------------ memory & I/O speed
+# CachyOS defaults that pay off on a desktop: transparent hugepages for all
+# allocations, multigenerational LRU, CPU-partial SLUB, io_uring and FUSE
+# passthrough/io_uring. The rest of CachyOS's memory tuning is runtime
+# sysctl knobs applied by /etc/kelp/rc.
+enable CONFIG_TRANSPARENT_HUGEPAGE
+enable CONFIG_TRANSPARENT_HUGEPAGE_ALWAYS
+disable CONFIG_TRANSPARENT_HUGEPAGE_MADVISE
+disable CONFIG_TRANSPARENT_HUGEPAGE_NEVER
+enable CONFIG_LRU_GEN
+enable CONFIG_LRU_GEN_ENABLED
+disable CONFIG_LRU_GEN_STATS
+enable CONFIG_SLUB_CPU_PARTIAL
+enable CONFIG_IO_URING
+enable CONFIG_FUSE_PASSTHROUGH
+enable CONFIG_FUSE_IO_URING
 
 # --------------------------------------------------- console, EFI and video
 enable CONFIG_VT

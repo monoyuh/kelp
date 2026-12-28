@@ -16,6 +16,27 @@ fetch_source "linux-$LINUX_VERSION.tar.xz" \
     "https://cdn.kernel.org/pub/linux/kernel/v${LINUX_VERSION%%.*}.x/linux-$LINUX_VERSION.tar.xz"
 SRC="$(extract_source "linux-$LINUX_VERSION.tar.xz" "linux-$LINUX_VERSION")"
 
+# Apply the scheduler patch set (BORE) once per extracted source. If the
+# patches change, re-extract instead of trying to stack diffs on an already
+# patched tree.
+PATCH_DIR="$ROOT/config/kernel/patches"
+patch_hash="$( { cat "$PATCH_DIR"/*.patch 2>/dev/null || true; } | sha256sum | awk '{print $1}')"
+patch_stamp="$SRC/.kelp-patch-hash"
+if [ "$(cat "$patch_stamp" 2>/dev/null || true)" != "$patch_hash" ]; then
+    if [ -f "$patch_stamp" ]; then
+        log "Kernel patches changed; re-extracting Linux $LINUX_VERSION"
+        rm -rf "$SRC"
+        SRC="$(extract_source "linux-$LINUX_VERSION.tar.xz" "linux-$LINUX_VERSION")"
+    fi
+    for patch_file in "$PATCH_DIR"/*.patch; do
+        [ -e "$patch_file" ] || continue
+        log "Applying $(basename "$patch_file")"
+        patch -d "$SRC" -p1 -N --batch < "$patch_file" >/dev/null \
+            || die "failed to apply $(basename "$patch_file")"
+    done
+    printf '%s\n' "$patch_hash" > "$patch_stamp"
+fi
+
 mkdir -p "$KERNEL_OUT"
 
 if [ "${REBUILD_KERNEL:-0}" = "1" ] || [ ! -f "$KERNEL_OUT/vmlinuz-linux" ]; then

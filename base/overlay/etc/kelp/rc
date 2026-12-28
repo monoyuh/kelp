@@ -6,6 +6,28 @@ export PATH
 
 . /etc/os-release 2>/dev/null || true
 
+# CachyOS-inspired VM/scheduler tuning. Best effort: a knob missing from a
+# stripped kernel is skipped instead of blocking boot.
+tune() {
+    [ -w "$1" ] || return 0
+    printf '%s\n' "$2" > "$1" 2>/dev/null || true
+}
+# Prefer compressed zram swap over evicting file cache; no swap readahead.
+tune /proc/sys/vm/swappiness 100
+tune /proc/sys/vm/page-cluster 0
+# Keep VFS metadata cached and background memory work out of the way.
+tune /proc/sys/vm/vfs_cache_pressure 50
+tune /proc/sys/vm/compaction_proactiveness 0
+tune /proc/sys/vm/watermark_boost_factor 0
+# Batch disk writeback instead of flushing every few seconds.
+tune /proc/sys/vm/dirty_ratio 10
+tune /proc/sys/vm/dirty_background_ratio 5
+tune /proc/sys/vm/dirty_writeback_centisecs 1000
+# CachyOS scheduler defaults: shorter CFS bandwidth slice, no split-lock
+# mitigation traps.
+tune /proc/sys/kernel/sched_cfs_bandwidth_slice_us 3000
+tune /proc/sys/kernel/split_lock_mitigate 0
+
 # Enable compressed swap in RAM unless /etc/kelp/zram.conf disables it.
 # Best effort: a kernel without zram or a failed mkswap never blocks boot.
 setup_zram() {
