@@ -29,7 +29,9 @@ that can replace an Alpine or Arch install for gaming and general use.
 - [x] Real version comparison (`1.2.3` vs `1.10`, `~rc1 < release`, epochs)
       and version constraints in dependencies (`>=`, `<=`, `=`, `>`, `<`);
       `upgrade` never downgrades an installed package.
-- [ ] Diagnostics: `dive verify` (manifest vs disk), `dive history`.
+- [x] `dive verify`: installed files checked against SHA-256 recorded in
+      manifests at install time (reports missing/modified files, non-zero exit).
+- [ ] `dive history`: transaction log of installs/upgrades/removals.
 
 ## 0.4 — installable system
 

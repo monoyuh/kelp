@@ -92,6 +92,7 @@ dive upgrade                    # upgrade everything installed (never downgrades
 dive del hello                  # remove (refuses to break dependencies)
 dive list                       # installed packages
 dive files hello                # files owned by a package
+dive verify                     # check installed files against recorded SHA-256
 dive --root /mnt add peregrine-base kernel   # install into another root
 ```
 
@@ -105,7 +106,9 @@ version than the one on disk.
 `dive` verifies every archive against the SHA-256 in the index and fetches
 all archives of a transaction before unpacking any, so a bad download or
 corrupted mirror cannot leave a half-installed system. Each installed package
-has a JSON manifest in `/var/lib/dive/installed/` listing its files.
+has a JSON manifest in `/var/lib/dive/installed/` listing its files and the
+SHA-256 of each regular file, so `dive verify` can detect missing or modified
+files later.
 
 ## Base packages
 
@@ -173,7 +176,7 @@ and verified against `config/sources.sha256`.
 ### CI pipeline (`.github/workflows/build.yml`)
 
 1. **test** — shell/Python syntax checks and `cargo test` for `dive` (32
-   unit tests + 9 end-to-end CLI tests against a synthetic repository) and
+   unit tests + 10 end-to-end CLI tests against a synthetic repository) and
    `peregrine-init` (4 tests).
 2. **toolchain** — restores the cached glibc toolchain, or builds it from
    source if the cache key changed (`toolchain.yml` keeps it warm on `main`).

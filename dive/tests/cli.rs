@@ -355,6 +355,35 @@ fn versioned_dependency_upgrades_installed_package() {
 }
 
 #[test]
+fn verify_checks_installed_files_against_recorded_hashes() {
+    let tmp = tempfile::tempdir().unwrap();
+    let repo = tmp.path().join("repo");
+    let root = tmp.path().join("root");
+    demo_repo(&repo);
+    assert!(dive(&root, &repo, &["add", "hello"]).status.success());
+
+    let manifest = fs::read_to_string(root.join("var/lib/dive/installed/hello.json")).unwrap();
+    assert!(manifest.contains("file_hashes"), "{manifest}");
+    assert!(manifest.contains("usr/bin/hello"), "{manifest}");
+
+    let out = dive(&root, &repo, &["verify"]);
+    assert!(out.status.success(), "{}", stderr(&out));
+    let text = stdout(&out);
+    assert!(text.contains("ok   hello 1.0-1"), "{text}");
+    assert!(text.contains("verified 4 files in 2 packages"), "{text}");
+
+    // Tamper with one file and delete another.
+    fs::write(root.join("usr/bin/hello"), b"tampered\n").unwrap();
+    fs::remove_file(root.join("etc/motd")).unwrap();
+    let out = dive(&root, &repo, &["verify"]);
+    assert!(!out.status.success());
+    let err = stderr(&out);
+    assert!(err.contains("modified: usr/bin/hello"), "{err}");
+    assert!(err.contains("missing: etc/motd"), "{err}");
+    assert!(err.contains("2 problem(s)"), "{err}");
+}
+
+#[test]
 fn missing_package_and_unknown_command_fail_cleanly() {
     let tmp = tempfile::tempdir().unwrap();
     let repo = tmp.path().join("repo");

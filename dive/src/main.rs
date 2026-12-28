@@ -36,6 +36,7 @@ COMMANDS:
     info <PKG>              Show details about a package
     list, ls                List installed packages
     files <PKG>             List files owned by an installed package
+    verify                  Check installed files against manifest hashes
     sync, update            Refresh repository indexes
     clean                   Empty the download cache
 
@@ -69,6 +70,7 @@ enum Command {
     Info(String),
     List,
     Files(String),
+    Verify,
     Clean,
     Add(Vec<String>),
     Del(Vec<String>),
@@ -107,6 +109,7 @@ fn run() -> Result<(), String> {
         Command::Info(name) => cmd_info(&opts, &root, &name),
         Command::List => cmd_list(&root),
         Command::Files(name) => cmd_files(&root, &name),
+        Command::Verify => cmd_verify(&opts, &root),
         Command::Clean => cmd_clean(&root),
         Command::Add(names) => {
             require_args(&names, "add")?;
@@ -180,6 +183,7 @@ fn parse_args(args: Vec<String>) -> Result<(Options, Command), String> {
                 .next()
                 .ok_or("'files' needs a package name")?,
         ),
+        "verify" | "check" => Command::Verify,
         "clean" => Command::Clean,
         "add" | "install" => Command::Add(rest),
         "del" | "remove" | "rm" => Command::Del(rest),
@@ -414,6 +418,55 @@ fn cmd_files(root: &std::path::Path, name: &str) -> Result<(), String> {
     Ok(())
 }
 
+fn cmd_verify(opts: &Options, root: &std::path::Path) -> Result<(), String> {
+    let installed = state::load_all(root)?;
+    if installed.is_empty() {
+        println!("no packages installed");
+        return Ok(());
+    }
+    let mut checked = 0usize;
+    let mut problems = 0usize;
+    for (name, pkg) in &installed {
+        let mut pkg_problems: Vec<String> = Vec::new();
+        for rel in &pkg.files {
+            checked += 1;
+            let path = root.join(rel);
+            match fs::symlink_metadata(&path) {
+                Err(_) => pkg_problems.push(format!("missing: {rel}")),
+                Ok(meta) if meta.file_type().is_file() => {
+                    if let Some(want) = pkg.file_hashes.get(rel) {
+                        match state::hash_file(&path) {
+                            Ok(got) if &got == want => {}
+                            Ok(_) => pkg_problems.push(format!("modified: {rel}")),
+                            Err(e) => pkg_problems.push(format!("unreadable: {rel} ({e})")),
+                        }
+                    }
+                }
+                Ok(_) => {}
+            }
+        }
+        if pkg_problems.is_empty() {
+            if !opts.quiet {
+                println!("ok   {name} {}", pkg.version);
+            }
+        } else {
+            problems += pkg_problems.len();
+            eprintln!("FAIL {name} {}:", pkg.version);
+            for p in pkg_problems {
+                eprintln!("  {p}");
+            }
+        }
+    }
+    if problems > 0 {
+        return Err(format!(
+            "{problems} problem(s) found while verifying {checked} files in {} packages",
+            installed.len()
+        ));
+    }
+    println!("verified {checked} files in {} packages", installed.len());
+    Ok(())
+}
+
 fn cmd_clean(root: &std::path::Path) -> Result<(), String> {
     let cache = root.join("var/cache/dive");
     match fs::remove_dir_all(&cache) {
@@ -497,7 +550,8 @@ fn cmd_install(
     for (archive_path, pkg, _repo) in &fetched {
         let files = archive::extract(archive_path, root)
             .map_err(|e| format!("failed to install {}: {e}", pkg.label()))?;
-        let manifest = state::Installed::from_package(pkg, files, now);
+        let mut manifest = state::Installed::from_package(pkg, files, now);
+        manifest.file_hashes = state::hash_installed_files(root, &manifest.files);
         state::save(root, &manifest)?;
         installed_count += 1;
         bytes += pkg.package_size;

@@ -90,8 +90,10 @@ Extraction rules in `dive`:
 - all archives of a transaction are fetched and SHA-256 verified before the
   first file is unpacked;
 - installation state is one JSON manifest per package under
-  `/var/lib/dive/installed/`; removal deletes only files not owned by another
-  installed package and prunes empty parent directories.
+  `/var/lib/dive/installed/`, including the SHA-256 of every regular file as
+  installed; `dive verify` recomputes them to detect missing or modified
+  files; removal deletes only files not owned by another installed package
+  and prunes empty parent directories.
 
 ## Root filesystem and boot
 
@@ -112,7 +114,7 @@ preempt=full` so serial consoles and virtual machines see the whole boot.
 
 ## Testing
 
-- `cargo test --workspace --locked`: 32 unit tests + 9 CLI end-to-end tests
+- `cargo test --workspace --locked`: 32 unit tests + 10 CLI end-to-end tests
   for `dive` (real `.prg` archives in a temporary repository; dependency
   ordering, versioned dependency constraints, cycle/missing-dep errors,
   checksum mismatch aborting before any write, shared-file preservation on

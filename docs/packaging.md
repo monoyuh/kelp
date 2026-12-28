@@ -109,8 +109,8 @@ rejects absolute paths, `..` and `PaxHeader` entries.
 ```
 
 Use `dive clean` to clear the download cache, `dive --refresh` to re-read
-remote indexes, `dive verify`-style checks are on the roadmap (see
-`ROADMAP.md`).
+remote indexes, and `dive verify` to confirm the installed files still match
+the hashes recorded when they were installed.
 
 ## Local repositories and mirrors
 
