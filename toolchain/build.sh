@@ -190,6 +190,13 @@ if ! step_done gcc-pass2; then
         --disable-nls \
         --disable-werror \
         --disable-libsanitizer
+    # The sysroot lives inside the toolchain prefix, which makes configure
+    # define TARGET_SYSTEM_ROOT_RELOCATABLE. In the build tree the driver
+    # then "relocates" the sysroot to build/gcc-pass2/$TARGET (which exists
+    # as the target-library build directory) and loses usr/include. The
+    # toolchain is installed at a fixed absolute prefix anyway, so keep the
+    # sysroot absolute.
+    sed -i 's/ -DTARGET_SYSTEM_ROOT_RELOCATABLE//g' gcc/Makefile
     make -j"$JOBS"
     make install
     mark_done gcc-pass2

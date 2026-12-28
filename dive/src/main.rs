@@ -550,6 +550,27 @@ fn cmd_install(
     for (archive_path, pkg, _repo) in &fetched {
         let files = archive::extract(archive_path, root)
             .map_err(|e| format!("failed to install {}: {e}", pkg.label()))?;
+        // Upgrading over an installed package: drop files that the old
+        // version owned but the new one no longer ships (unless another
+        // installed package also owns them).
+        if let Some(previous) = installed.get(&pkg.name) {
+            let new_files: BTreeSet<String> = files.iter().cloned().collect();
+            let stale: Vec<String> = previous
+                .files
+                .iter()
+                .filter(|f| !new_files.contains(*f))
+                .cloned()
+                .collect();
+            if !stale.is_empty() {
+                let mut keep: BTreeSet<String> = BTreeSet::new();
+                for (other_name, other) in &installed {
+                    if other_name != &pkg.name {
+                        keep.extend(other.files.iter().cloned());
+                    }
+                }
+                archive::remove_files(root, &stale, &keep);
+            }
+        }
         let mut manifest = state::Installed::from_package(pkg, files, now);
         manifest.file_hashes = state::hash_installed_files(root, &manifest.files);
         state::save(root, &manifest)?;

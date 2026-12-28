@@ -304,6 +304,46 @@ fn upgrade_replaces_older_packages() {
 }
 
 #[test]
+fn upgrade_removes_files_dropped_by_the_new_version() {
+    let tmp = tempfile::tempdir().unwrap();
+    let repo = tmp.path().join("repo");
+    let root = tmp.path().join("root");
+    write_repo(
+        &repo,
+        &[PkgDef {
+            name: "tool",
+            version: "1.0-1",
+            description: "Tool",
+            depends: &[],
+            files: &[
+                ("usr/bin/tool", b"#!/bin/sh\necho v1\n"),
+                ("usr/share/tool/old.txt", b"old\n"),
+            ],
+        }],
+    );
+    assert!(dive(&root, &repo, &["add", "tool"]).status.success());
+    assert!(root.join("usr/share/tool/old.txt").is_file());
+
+    write_repo(
+        &repo,
+        &[PkgDef {
+            name: "tool",
+            version: "2.0-1",
+            description: "Tool",
+            depends: &[],
+            files: &[("usr/bin/tool", b"#!/bin/sh\necho v2\n")],
+        }],
+    );
+    let out = dive(&root, &repo, &["upgrade"]);
+    assert!(out.status.success(), "{}", stderr(&out));
+    assert_eq!(fs::read(root.join("usr/bin/tool")).unwrap(), b"#!/bin/sh\necho v2\n");
+    assert!(!root.join("usr/share/tool/old.txt").exists());
+    assert!(!root.join("usr/share/tool").exists()); // empty parent pruned
+    let out = dive(&root, &repo, &["verify"]);
+    assert!(out.status.success(), "{}", stderr(&out));
+}
+
+#[test]
 fn versioned_dependency_upgrades_installed_package() {
     let tmp = tempfile::tempdir().unwrap();
     let repo = tmp.path().join("repo");
