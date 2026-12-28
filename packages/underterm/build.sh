@@ -10,7 +10,7 @@ fetch_source "underterm-$UNDERTERM_VERSION.tar.gz" \
 SRC="$(extract_source "underterm-$UNDERTERM_VERSION.tar.gz" "underterm-$UNDERTERM_VERSION")"
 cd "$SRC"
 
-deps=(xorgproto xtrans libX11 libXext libXft libXrender libxcb imlib2 zlib expat libpng fontconfig freetype harfbuzz)
+deps=(xorgproto xtrans libXau libXdmcp libX11 libXext libXft libXrender libxcb imlib2 zlib expat libpng fontconfig freetype harfbuzz)
 for dep in "${deps[@]}"; do
     [ -d "$WORK/stage/$dep/usr" ] \
         || die "underterm: $WORK/stage/$dep missing (build the X11 stack first)"
