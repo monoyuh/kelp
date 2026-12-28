@@ -171,6 +171,14 @@ fi
 # -------------------------------------------------------------- GCC stage 2
 if ! step_done gcc-pass2; then
     log "Building GCC $GCC_VERSION (stage 2: C, C++, libstdc++)"
+    # GCC's gcc/configure adds -DTARGET_SYSTEM_ROOT_RELOCATABLE whenever the
+    # sysroot lies inside --prefix. In the build tree the driver then
+    # "relocates" the sysroot to build/gcc-pass2/$TARGET (which exists as the
+    # target-library build directory) and loses usr/include. The toolchain is
+    # installed at a fixed absolute prefix anyway, so keep the sysroot
+    # absolute by patching the relocation define out before configuring.
+    sed -i 's/-DTARGET_SYSTEM_ROOT_RELOCATABLE//g' \
+        "$WORK/src/gcc-$GCC_VERSION/gcc/configure"
     rm -rf "$WORK/build/gcc-pass2" && mkdir -p "$WORK/build/gcc-pass2"
     cd "$WORK/build/gcc-pass2"
     "$WORK/src/gcc-$GCC_VERSION/configure" \
@@ -190,13 +198,6 @@ if ! step_done gcc-pass2; then
         --disable-nls \
         --disable-werror \
         --disable-libsanitizer
-    # The sysroot lives inside the toolchain prefix, which makes configure
-    # define TARGET_SYSTEM_ROOT_RELOCATABLE. In the build tree the driver
-    # then "relocates" the sysroot to build/gcc-pass2/$TARGET (which exists
-    # as the target-library build directory) and loses usr/include. The
-    # toolchain is installed at a fixed absolute prefix anyway, so keep the
-    # sysroot absolute.
-    sed -i 's/ -DTARGET_SYSTEM_ROOT_RELOCATABLE//g' gcc/Makefile
     make -j"$JOBS"
     make install
     mark_done gcc-pass2
