@@ -125,7 +125,9 @@ files later. Every install, upgrade and removal is appended to
 | `peregrine-base`| `/etc` overlay, `os-release`, `rc`, `services.toml`, `/init`     |
 
 Layout is traditional FHS, not merged-`/usr`: real `/bin`, `/sbin`, `/lib64`,
-`/usr/lib`, with `/lib64/ld-linux-x86-64.so.2 -> ../usr/lib/ld-linux-x86-64.so.2`.
+`/usr/lib`. On x86-64 glibc puts the runtime shared objects and
+`ld-linux-x86-64.so.2` in `/lib64` and development files (`crt*.o`, `libc.so`
+scripts, headers) in `/usr/lib` and `/usr/include`.
 
 ### Init and services
 
@@ -152,10 +154,13 @@ Linux 6.18 LTS, configured by `config/kernel/gen-config.sh` from the
 upstream x86-64 defconfig: `PREEMPT_DYNAMIC` (the live ISO boots with
 `preempt=full`), `HZ=1000`, `CONFIG_NTSYNC` (NT synchronization primitives
 for Wine/Proton), zram with zstd, overlayfs, cgroup v2, namespaces, seccomp,
-EFI stub/framebuffer, virtio and common graphics/network drivers as modules,
-no debug info, tracing or module signature payload. Userspace is compiled for
-x86-64-v3; the kernel itself is built for generic x86-64 (`KCFLAGS=-march=x86-64`)
-so early boot and EFI stubs never see AVX instructions.
+EFI/VESA framing and DRM fbdev console (so UEFI machines without VGA text
+mode still get a console), virtio, and common graphics/network drivers as
+modules, no debug info, tracing or module signature payload. USB HID,
+xHCI/EHCI, PS/2 keyboard, AHCI and NVMe are built in because the live
+initramfs has no udev or module loader and must be usable on real hardware.
+Userspace is compiled for x86-64-v3; the kernel itself is built for generic
+x86-64 so early boot and EFI stubs never see AVX instructions.
 
 ## Build it yourself
 
