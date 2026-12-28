@@ -48,12 +48,17 @@ ready):
   `libXdamage` (1.1.7), `libXi` (1.8.4), `libICE` (1.1.2), `libSM` (1.2.6),
   `libXpm` (3.5.20), `libXft` (2.3.9), `libfontenc` (1.1.10).
 - **fonts**: `dejavu-fonts` (2.37, TTF under `/usr/share/fonts/dejavu`).
+- **X apps/data**: `libXt` (1.3.1), `libXmu` (1.3.1, `libXmu` + `libXmuu`),
+  `xkeyboard-config` (2.48, meson, `/usr/share/X11/xkb` symlink),
+  `libxkbfile` (1.2.0, meson), `xkbcomp` (1.5.0), `xauth` (1.1.5),
+  `xinit` (1.4.4, `startx` configured with underterm as default terminal and
+  `/usr/bin/X` as server).
 
 Each recipe merges its dependencies' staged trees into a private prefix with
 `stage_deps_prefix` and points pkg-config at that prefix through
 `PKG_CONFIG_SYSROOT_DIR`, so host libraries are never picked up. CI now also
-installs `pkg-config`, `ncurses-bin`, `meson` and `ninja-build` as
-build-time-only tools for these recipes.
+installs `pkg-config`, `ncurses-bin`, `meson`, `ninja-build` and `perl`
+as build-time-only tools for these recipes.
 
 ## Layer 2 — graphics/font foundations
 
