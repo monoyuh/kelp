@@ -4,7 +4,8 @@
 set -euo pipefail
 source "$ROOT/scripts/lib.sh"
 
-tag="libnl3_${LIBNL_VERSION//./_}"
+tag="libnl3_${LIBNL_VERSION#3.}"
+tag="${tag//./_}"
 fetch_source "libnl-$LIBNL_VERSION.tar.gz" \
     "https://github.com/thom311/libnl/releases/download/$tag/libnl-$LIBNL_VERSION.tar.gz"
 SRC="$(extract_source "libnl-$LIBNL_VERSION.tar.gz" "libnl-$LIBNL_VERSION")"
