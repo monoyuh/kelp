@@ -50,6 +50,8 @@ meson setup "$BUILDDIR" "$SRC" \
     --cross-file "$CROSS" \
     --prefix=/usr \
     --libdir=lib \
+    --sysconfdir=/etc \
+    --localstatedir=/var \
     --buildtype=release \
     --default-library=shared \
     -Dxorg=true \
