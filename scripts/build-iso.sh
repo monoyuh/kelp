@@ -27,11 +27,13 @@ mkdir -p "$ROOTFS" "$ISO_DIR/boot" "$ISO_DIR/EFI/BOOT"
 log "Installing the base system into the live root with dive"
 "$DIVE" --root "$ROOTFS" --repo "$REPO_OUT" --quiet add peregrine-base kernel
 
-for path in bin/busybox bin/sh sbin/init init usr/bin/dive lib64/ld-linux-x86-64.so.2 \
-            lib64/libc.so.6 usr/lib/libc.so.6 lib64/ld-linux-x86-64.so.2 \
-            etc/peregrine/services.toml etc/peregrine/rc boot/vmlinuz-linux; do
+for path in bin/busybox bin/sh sbin/init init usr/bin/dive etc/os-release \
+            lib64/ld-linux-x86-64.so.2 etc/peregrine/services.toml \
+            etc/peregrine/rc boot/vmlinuz-linux; do
     [ -e "$ROOTFS/$path" ] || [ -L "$ROOTFS/$path" ] || die "rootfs is missing /$path"
 done
+[ -e "$ROOTFS/lib64/libc.so.6" ] || [ -e "$ROOTFS/usr/lib/libc.so.6" ] \
+    || die "rootfs is missing libc.so.6"
 "$DIVE" --root "$ROOTFS" list
 
 log "Building the initramfs (zstd cpio of the root filesystem)"
