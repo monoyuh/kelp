@@ -91,9 +91,14 @@ enable CONFIG_SERIAL_8250
 enable CONFIG_SERIAL_8250_CONSOLE
 enable CONFIG_EFI
 enable CONFIG_EFI_STUB
+# Framebuffer console: UEFI machines lose VGA text mode, so the console must
+# be able to run on top of efifb/simpledrm (fbcon via DRM fbdev emulation).
+enable CONFIG_FB
 enable CONFIG_FB_EFI
+enable CONFIG_FB_VESA
 enable CONFIG_DRM
 enable CONFIG_DRM_SIMPLEDRM
+enable CONFIG_DRM_FBDEV_EMULATION
 enable CONFIG_FRAMEBUFFER_CONSOLE
 enable CONFIG_SYSFB_SIMPLEFB
 enable CONFIG_INPUT_EVDEV
