@@ -24,6 +24,27 @@ export CFLAGS="${CFLAGS:--O3 -pipe}"
 export CXXFLAGS="${CXXFLAGS:--O3 -pipe}"
 export LDFLAGS="${LDFLAGS:--Wl,-O1,--as-needed}"
 
+# ccache masquerade: put symlinks named like the cross compiler first on PATH
+# so every recipe (autoconf, kbuild, OpenSSL, wpa_supplicant) is cached without
+# changing its CC invocation. Purely a build-time cache; output is identical.
+if command -v ccache >/dev/null 2>&1; then
+    ccache_bin="$(command -v ccache)"
+    ccache_shims="$BUILD/ccache-bin"
+    mkdir -p "$ccache_shims"
+    for tool in gcc g++; do
+        ln -sfn "$ccache_bin" "$ccache_shims/$TARGET-$tool"
+    done
+    export CCACHE_DIR="${CCACHE_DIR:-$BUILD/cache/ccache}"
+    export CCACHE_BASEDIR="${CCACHE_BASEDIR:-$ROOT}"
+    export CCACHE_NOHASHDIR=1
+    export CCACHE_COMPILERCHECK="${CCACHE_COMPILERCHECK:-content}"
+    export CCACHE_MAXSIZE="${CCACHE_MAXSIZE:-1G}"
+    case ":$PATH:" in
+        *":$ccache_shims:"*) ;;
+        *) export PATH="$ccache_shims:$PATH" ;;
+    esac
+fi
+
 # The cross toolchain's binutils and gcc are on PATH for every build step.
 case ":$PATH:" in
     *":$TOOLCHAIN/bin:"*) ;;

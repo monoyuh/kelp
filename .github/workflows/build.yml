@@ -110,12 +110,20 @@ jobs:
           restore-keys: |
             sources-v1-${{ runner.os }}-
 
+      - name: Restore ccache
+        uses: actions/cache@v4
+        with:
+          path: build/cache/ccache
+          key: ccache-v1-${{ runner.os }}-packages-${{ hashFiles('config/versions.env', 'toolchain/build.sh', 'scripts/lib.sh', 'scripts/build-packages.sh', 'packages/**/build.sh', 'config/kernel/gen-config.sh') }}
+          restore-keys: |
+            ccache-v1-${{ runner.os }}-packages-
+
       - name: Install build dependencies
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq --no-install-recommends \
             bc flex bison libelf-dev libssl-dev cpio zstd kmod python3 file \
-            curl xz-utils bzip2 gcc make
+            curl xz-utils bzip2 gcc make ccache
 
       - name: Build all packages and the repository index
         run: ./scripts/build-packages.sh

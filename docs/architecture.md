@@ -62,6 +62,13 @@ from `toolchain/build.sh`, `config/versions.env` and
 `config/sources.sha256`. Because the cache is created on `main`, pull-request
 workflows can restore it.
 
+C/C++ package builds also use `ccache` when it is installed (CI does this,
+restoring `build/cache/ccache`). `scripts/lib.sh` creates symlinks named
+`x86_64-linux-gnu-gcc`/`g++` pointing at the `ccache` binary and prepends
+that directory to `PATH`, so autoconf, kbuild, OpenSSL and every recipe call
+`ccache` transparently without recipe changes. Rust builds are not covered
+by `ccache`.
+
 ## Rust components
 
 `dive` and `kelp-init` are workspace members built with the runner's
