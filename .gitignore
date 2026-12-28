@@ -1,5 +1,10 @@
+sources/
 cache/
+toolchain/
+repo/
 rootfs/
-pkg/
+iso/
 *.iso
-*.tar.*
+*.prg
+target/
+__pycache__/

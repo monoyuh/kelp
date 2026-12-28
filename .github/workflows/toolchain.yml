@@ -1,0 +1,46 @@
+name: Toolchain
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "toolchain/**"
+      - "config/versions.env"
+      - "config/sources.sha256"
+      - ".github/workflows/toolchain.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  toolchain:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Restore toolchain cache
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: toolchain
+          key: toolchain-v1-${{ runner.os }}-${{ hashFiles('toolchain/build.sh', 'config/versions.env', 'config/sources.sha256') }}
+
+      - name: Install host build dependencies
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends \
+            build-essential flex bison texinfo gawk rsync xz-utils bzip2 \
+            curl ca-certificates python3 file
+
+      - name: Build toolchain from source
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: ./toolchain/build.sh
+
+      - name: Report
+        run: |
+          ./toolchain/bin/x86_64-linux-gnu-gcc --version | head -1
+          find toolchain/x86_64-linux-gnu -maxdepth 3 \( -name 'ld-linux*' -o -name 'libc.so*' -o -name 'libc.a' \) -printf '%p -> %l\n' | sort | head -20
+          du -sh toolchain
