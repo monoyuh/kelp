@@ -193,7 +193,7 @@ All outputs live under `build/`. Sources are pinned in `config/versions.env` and
 
 [`.github/workflows/build.yml`](.github/workflows/build.yml) runs:
 
-1. **test** — shell/Python syntax checks and `cargo test` for `dive` (34 unit + 13 end-to-end CLI tests against a synthetic repository), `kelp-init` (6 tests) and `kelp-install` (13 tests: GPT, config parsing, account shadow updates and login service config).
+1. **test** — shell/Python syntax checks and `cargo test` for `dive` (38 unit + 16 end-to-end CLI tests against a synthetic repository, including crash-recovery rollback), `kelp-init` (6 tests) and `kelp-install` (13 tests: GPT, config parsing, account shadow updates and login service config).
 2. **toolchain** — restores the cached glibc toolchain, or builds it from source if the cache key changed; `toolchain.yml` keeps it warm on `main`.
 3. **packages** — builds Rust binaries, the kernel and every recipe (with a `ccache` cache for C/C++ objects), then uploads `build/repo`, `dive` and the kernel image.
 4. **iso** — installs the base system from the fresh repository with `dive`, builds the initramfs and Limine ISO, boots it in QEMU with 512 MB RAM on both BIOS and UEFI, checks `os-release`, kernel release, `dive list`, zram swap and automatic DHCP on an emulated e1000 NIC, then runs `scripts/install-test.py`: installs to a sparse disk, reboots the installed system, logs in over serial as root, and checks fstab, `/boot`, accounts, zram and `dive`.

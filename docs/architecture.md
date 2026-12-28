@@ -187,13 +187,14 @@ ISO.
 
 ## Testing
 
-- `cargo test --workspace --locked`: 34 unit tests + 13 CLI end-to-end tests
+- `cargo test --workspace --locked`: 38 unit tests + 16 CLI end-to-end tests
   for `dive` (real `.prg` archives in a temporary repository; dependency
   ordering, versioned dependency constraints, cycle/missing-dep errors,
   corrupt-archive failure before any write, shared-file preservation on
   removal, reverse-dependency refusal, upgrade order, repos.conf,
-  search/info/sync/clean/history/existence-only verify), 6 tests for `kelp-init`'s
-  TOML parser and fstab/options handling, and 13 tests for
+  search/info/sync/clean/history/existence-only verify, and simulated
+  crash-recovery rollback for install/upgrade/remove), 6 tests for
+  `kelp-init`'s TOML parser and fstab/options handling, and 13 tests for
   `kelp-install` (GPT encoding/CRCs, partition naming, hostname/user
   validation, config parsing, fstab/Limine config, shadow updates and login
   service config).
@@ -204,10 +205,10 @@ ISO.
 - QEMU smoke test boots the ISO with 512 MB RAM on both BIOS and UEFI, waits
   for `kelp-init: boot complete`, runs commands in the serial shell
   (`cat /etc/os-release`, `uname -r`, `dive --version`, `dive list`,
-  `/proc/swaps`, `ip -4 addr show dev eth0`, `/etc/resolv.conf`, `free -m`)
-  between `__SMOKE_BEGIN__`/`__SMOKE_DONE__` markers, checks the installed
-  package set, active zram swap and DHCP lease on an emulated e1000 NIC, and
-  powers off with `poweroff -f`.
+  `/proc/swaps`, `ip -4 addr show dev eth0`, `/etc/resolv.conf`, `free -m`,
+  BORE/THP/split-lock sysfs checks) between `__SMOKE_BEGIN__`/`__SMOKE_DONE__`
+  markers, checks the installed package set, active zram swap and DHCP lease
+  on an emulated e1000 NIC, and powers off with `poweroff -f`.
 - `scripts/install-test.py` boots the live ISO, installs to a 4 GiB sparse
   disk with a root password and a normal user, reboots the installed system,
   logs in as root over the serial getty, and asserts fstab PARTUUIDs,
