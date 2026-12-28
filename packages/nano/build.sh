@@ -7,7 +7,7 @@ set -euo pipefail
 source "$ROOT/scripts/lib.sh"
 
 fetch_source "nano-$NANO_VERSION.tar.xz" \
-    "https://www.nano-editor.org/dist/v${NANO_VERSION%%.*}/nano-$NANO_VERSION.tar.xz"
+    "https://ftp.gnu.org/gnu/nano/nano-$NANO_VERSION.tar.xz"
 SRC="$(extract_source "nano-$NANO_VERSION.tar.xz" "nano-$NANO_VERSION")"
 
 NC="$WORK/stage/ncurses"
