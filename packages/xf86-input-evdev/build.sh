@@ -10,6 +10,31 @@ fetch_source "xf86-input-evdev-$XF86_INPUT_EVDEV_VERSION.tar.xz" \
 SRC="$(extract_source "xf86-input-evdev-$XF86_INPUT_EVDEV_VERSION.tar.xz" "xf86-input-evdev-$XF86_INPUT_EVDEV_VERSION")"
 cd "$SRC"
 
+# Kelp has no udev/systemd. Upstream guards the udev code with
+# HAVE_LIBUDEV and has a plain /dev/input fallback, but 2.11.0's
+# configure.ac forgot the action-if-not-found argument and therefore
+# aborts when libudev.pc is absent. Patch the generated configure so a
+# missing libudev leaves HAVE_LIBUDEV undefined instead of erroring.
+python3 - "$SRC/configure" <<'PY_PATCH'
+import re
+import sys
+
+path = sys.argv[1]
+text = open(path).read()
+start = text.index('checking for libudev')
+end = text.index('\npkg_failed=no\n', start)
+block = text[start:end]
+patched, count = re.subn(
+    r'as_fn_error \$\? ".*?" "\$LINENO" 5',
+    ':',
+    block,
+    flags=re.S,
+)
+assert count == 2, f'xf86-input-evdev: expected 2 libudev error branches, found {count}'
+assert 'as_fn_error' not in patched
+open(path, 'w').write(text[:start] + patched + text[end:])
+PY_PATCH
+
 DEPS_PKGS=(zlib xorgproto xtrans libXau libXdmcp xcb-proto libxcb expat libpng
     freetype fontconfig libX11 libXext libXrender libXfixes libXcursor
     libXrandr libXinerama libXcomposite libXdamage libXi libICE libSM
