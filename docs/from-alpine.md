@@ -69,8 +69,9 @@ exit with backoff; `respawn = false` makes a service one-shot. `SIGTERM`,
 ## What is not here yet
 
 Peregrine 0.3.0 is a live base system: serial/console shell, `dive`, kernel,
-live ISO and binary repository. There is no installer, network daemon,
-package set beyond the base, desktop stack or Wine yet. See
+live ISO, binary repository and an experimental `peregrine-install` disk
+installer. There is no network daemon or user/password setup yet, no package
+set beyond the base, and no desktop stack or Wine. See
 [../ROADMAP.md](../ROADMAP.md); packages are added as recipes and built in CI
 like the base ones.
 
