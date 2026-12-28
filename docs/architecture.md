@@ -140,7 +140,10 @@ stage 1/2 into the BIOS boot partition.
 The installed system boots without an initramfs: the kernel command line
 passes `root=PARTUUID=... rw rootwait init=/sbin/init` and the storage
 drivers needed to find the root filesystem (AHCI, NVMe, USB storage) plus
-ext4 are built in. Because `/boot` is the ESP and `/boot/vmlinuz-linux` is
+ext4 are built in. `peregrine-init` mounts the pseudo-filesystems and then
+mounts the entries in `/etc/fstab` (resolving `PARTUUID=` through
+`/sys/class/block/*/uevent`, with no udev needed), so the ESP is available at
+`/boot`. Because `/boot` is the ESP and `/boot/vmlinuz-linux` is
 present in the live initramfs, the installer can copy the kernel from the
 running live system. There is no user account or root password setup yet;
 the default console remains the same passwordless `getty -n -l /bin/sh`

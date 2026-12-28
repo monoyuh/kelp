@@ -127,6 +127,138 @@ fn set_hostname() {
     }
 }
 
+#[derive(Debug, PartialEq, Eq)]
+struct FstabEntry {
+    source: String,
+    target: String,
+    fstype: String,
+    options: String,
+}
+
+/// Parse the non-comment lines of an fstab. Only the first four fields are
+/// needed; dump/pass are optional in practice.
+fn parse_fstab(text: &str) -> Vec<FstabEntry> {
+    let mut out = Vec::new();
+    for line in text.lines() {
+        let line = line.trim();
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        let mut fields = line.split_whitespace();
+        let (Some(source), Some(target), Some(fstype), Some(options)) =
+            (fields.next(), fields.next(), fields.next(), fields.next())
+        else {
+            continue;
+        };
+        out.push(FstabEntry {
+            source: source.to_string(),
+            target: target.to_string(),
+            fstype: fstype.to_string(),
+            options: options.to_string(),
+        });
+    }
+    out
+}
+
+/// Translate fstab mount options into mount(2) flags and filesystem-specific
+/// data options. Unknown options (fmask=..., iocharset=..., ...) are passed
+/// through as data.
+fn parse_mount_options(options: &str) -> (libc::c_ulong, String) {
+    let mut flags: libc::c_ulong = 0;
+    let mut data = Vec::new();
+    for opt in options.split(',').map(str::trim).filter(|o| !o.is_empty()) {
+        match opt {
+            "defaults" | "rw" | "auto" | "user" | "users" | "nofail" => {}
+            "ro" => flags |= libc::MS_RDONLY,
+            "nosuid" => flags |= libc::MS_NOSUID,
+            "nodev" => flags |= libc::MS_NODEV,
+            "noexec" => flags |= libc::MS_NOEXEC,
+            "sync" => flags |= libc::MS_SYNCHRONOUS,
+            "dirsync" => flags |= libc::MS_DIRSYNC,
+            "noatime" => flags |= libc::MS_NOATIME,
+            "nodiratime" => flags |= libc::MS_NODIRATIME,
+            "relatime" => flags |= libc::MS_RELATIME,
+            _ => data.push(opt),
+        }
+    }
+    (flags, data.join(","))
+}
+
+/// Find the /dev node for a partition by its PARTUUID without udev: the
+/// kernel exposes PARTUUID and DEVNAME in /sys/class/block/*/uevent.
+fn resolve_partuuid(want: &str) -> Option<String> {
+    let entries = fs::read_dir("/sys/class/block").ok()?;
+    for entry in entries.flatten() {
+        let Ok(text) = fs::read_to_string(entry.path().join("uevent")) else {
+            continue;
+        };
+        let mut devname = None;
+        let mut partuuid = None;
+        for line in text.lines() {
+            if let Some(v) = line.strip_prefix("DEVNAME=") {
+                devname = Some(v.trim());
+            } else if let Some(v) = line.strip_prefix("PARTUUID=") {
+                partuuid = Some(v.trim());
+            }
+        }
+        if partuuid.is_some_and(|p| p.eq_ignore_ascii_case(want)) {
+            if let Some(dev) = devname {
+                return Some(format!("/dev/{dev}"));
+            }
+        }
+    }
+    None
+}
+
+fn is_mounted(target: &str) -> bool {
+    let Ok(text) = fs::read_to_string("/proc/mounts") else {
+        return false;
+    };
+    text.lines().any(|line| {
+        let mut fields = line.split_whitespace();
+        let _source = fields.next();
+        fields.next() == Some(target)
+    })
+}
+
+fn mount_fstab() {
+    let Ok(text) = fs::read_to_string("/etc/fstab") else {
+        return;
+    };
+    for entry in parse_fstab(&text) {
+        if entry.target == "/" || entry.fstype == "swap" {
+            continue;
+        }
+        if entry.options.split(',').any(|o| o.trim() == "noauto") {
+            continue;
+        }
+        if is_mounted(&entry.target) {
+            continue;
+        }
+        let source = if let Some(uuid) = entry.source.strip_prefix("PARTUUID=") {
+            match resolve_partuuid(uuid) {
+                Some(dev) => dev,
+                None => {
+                    eprintln!(
+                        "peregrine-init: cannot resolve {} for {}",
+                        entry.source, entry.target
+                    );
+                    continue;
+                }
+            }
+        } else {
+            entry.source.clone()
+        };
+        let (flags, data) = parse_mount_options(&entry.options);
+        if mount_fs(&source, &entry.target, &entry.fstype, flags, &data) {
+            eprintln!(
+                "peregrine-init: mounted {} on {} ({})",
+                entry.source, entry.target, entry.fstype
+            );
+        }
+    }
+}
+
 /// Run the one-shot boot script, if present.
 fn run_rc() {
     if !Path::new(RC_PATH).exists() {
@@ -414,6 +546,7 @@ fn main() {
     mount_pseudo_filesystems();
     let console = open_console();
     set_hostname();
+    mount_fstab();
     run_rc();
 
     let services = match fs::read_to_string(SERVICES_PATH) {
@@ -535,5 +668,28 @@ exec = ["/bin/sh"]
         assert!(svc.wants_spawn());
         svc.started_once = true;
         assert!(svc.wants_spawn(), "respawn = true may start again");
+    }
+
+    #[test]
+    fn parses_fstab_entries_and_options() {
+        let entries = parse_fstab(
+            "# comment\n\
+             PARTUUID=11111111-2222-3333-4444-555555555555 / ext2 rw,relatime 0 1\n\
+             PARTUUID=aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee /boot vfat rw,relatime,fmask=0022,dmask=0022 0 2\n",
+        );
+        assert_eq!(entries.len(), 2);
+        assert_eq!(entries[1].target, "/boot");
+        assert_eq!(entries[1].fstype, "vfat");
+
+        let (flags, data) = parse_mount_options("rw,relatime,fmask=0022,dmask=0022");
+        assert_eq!(flags & libc::MS_RDONLY, 0);
+        assert_ne!(flags & libc::MS_RELATIME, 0);
+        assert_eq!(data, "fmask=0022,dmask=0022");
+        let (ro_flags, no_data) = parse_mount_options("ro,nodev,nosuid,noexec");
+        assert_ne!(ro_flags & libc::MS_RDONLY, 0);
+        assert_ne!(ro_flags & libc::MS_NODEV, 0);
+        assert_ne!(ro_flags & libc::MS_NOSUID, 0);
+        assert_ne!(ro_flags & libc::MS_NOEXEC, 0);
+        assert!(no_data.is_empty());
     }
 }
