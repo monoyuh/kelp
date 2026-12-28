@@ -127,6 +127,9 @@ jobs:
           name: packages
           path: build
 
+      - name: Restore executable bits on tools
+        run: chmod +x build/bin/dive build/bin/peregrine-init
+
       - name: Install ISO and VM tools
         run: |
           sudo apt-get update -qq
