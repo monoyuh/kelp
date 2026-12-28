@@ -123,7 +123,13 @@ kernel onto a target disk. USB HID/xHCI/EHCI, PS/2 keyboard, AHCI, NVMe and
 common wired NIC drivers are built into the kernel (not modules) because
 there is no udev/modprobe in the live initramfs; `services.toml` starts the
 serial getty only when `/dev/ttyS0` exists so machines without a serial port
-do not respawn a failing getty.
+do not respawn a failing getty. The same `services.toml` starts
+`/etc/peregrine/net.sh`, which watches `/sys/class/net` for physical wired
+NICs and keeps a foreground `udhcpc` running per interface (the stock
+`/usr/share/udhcpc/default.script` configures the address/route and writes
+`/etc/resolv.conf`). Before services start, the one-shot `/etc/peregrine/rc`
+brings up loopback and enables zram swap (zstd, sized as a percentage of
+`MemTotal` with a cap via `/etc/peregrine/zram.conf`).
 
 ## Disk installer
 
@@ -145,9 +151,20 @@ mounts the entries in `/etc/fstab` (resolving `PARTUUID=` through
 `/sys/class/block/*/uevent`, with no udev needed), so the ESP is available at
 `/boot`. Because `/boot` is the ESP and `/boot/vmlinuz-linux` is
 present in the live initramfs, the installer can copy the kernel from the
-running live system. There is no user account or root password setup yet;
-the default console remains the same passwordless `getty -n -l /bin/sh`
-shell as the live ISO.
+running live system.
+
+Account setup is optional and explicit: the base image ships `/etc/shadow`
+with a locked root entry, `/etc/securetty` and `/etc/skel`. With
+`--root-password` (or `root_password=` in `--config`), the installer hashes
+the password with BusyBox `cryptpw -m sha512` (sent on stdin, never argv),
+updates `/etc/shadow` (mode 0600), and replaces the installed
+`services.toml` with getty entries that invoke `/bin/login` instead of the
+live `getty -n -l /bin/sh` shell. `--user NAME --user-password PW` also adds
+UID/GID 1000 in `/etc/passwd`/`/etc/group`/`/etc/shadow`, creates a mode-0700
+home directory owned by that user and copies `/etc/skel`. `--config FILE`
+accepts scripted `key=value` settings and CLI flags override them. Without
+`--root-password`, the installed console stays passwordless like the live
+ISO.
 
 ## Testing
 
@@ -156,15 +173,24 @@ shell as the live ISO.
   ordering, versioned dependency constraints, cycle/missing-dep errors,
   checksum mismatch aborting before any write, shared-file preservation on
   removal, reverse-dependency refusal, upgrade order, repos.conf,
-  search/info/sync/clean/history/verify), 4 tests for `peregrine-init`'s
-  TOML parser, and 9 tests for `peregrine-install` (GPT encoding/CRCs,
-  partition naming, hostname validation, fstab/Limine config).
+  search/info/sync/clean/history/verify), 6 tests for `peregrine-init`'s
+  TOML parser and fstab/options handling, and 13 tests for
+  `peregrine-install` (GPT encoding/CRCs, partition naming, hostname/user
+  validation, config parsing, fstab/Limine config, shadow updates and login
+  service config).
   Version handling lives in `dive/src/version.rs` (dpkg-style comparison with
   epochs and `~` pre-releases) and `resolve.rs` (`Dep` specs `<`, `<=`, `=`,
   `>=`, `>`).
 - Shell/Python syntax checks for every script.
-- QEMU smoke test boots the ISO with 512 MB RAM, waits for
-  `peregrine-init: boot complete`, runs commands in the serial shell
+- QEMU smoke test boots the ISO with 512 MB RAM on both BIOS and UEFI, waits
+  for `peregrine-init: boot complete`, runs commands in the serial shell
   (`cat /etc/os-release`, `uname -r`, `dive --version`, `dive list`,
-  `free -m`) between `__SMOKE_BEGIN__`/`__SMOKE_DONE__` markers, checks the
-  installed package set and powers off with `poweroff -f`.
+  `/proc/swaps`, `ip -4 addr show dev eth0`, `/etc/resolv.conf`, `free -m`)
+  between `__SMOKE_BEGIN__`/`__SMOKE_DONE__` markers, checks the installed
+  package set, active zram swap and DHCP lease on an emulated e1000 NIC, and
+  powers off with `poweroff -f`.
+- `scripts/install-test.py` boots the live ISO, installs to a 4 GiB sparse
+  disk with a root password and a normal user, reboots the installed system,
+  logs in as root over the serial getty, and asserts fstab PARTUUIDs,
+  `root=PARTUUID=` cmdline, `/etc/shadow` hashes and permissions, the user
+  account and home, zram, `/boot` ESP contents (`limine.conf`), and `dive`.

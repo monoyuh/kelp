@@ -15,3 +15,9 @@ exec = ["/sbin/getty", "-n", "-l", "/bin/sh", "38400", "tty1", "linux"]
 name = "ttyS0"
 exec = ["/bin/sh", "-c", "[ -c /dev/ttyS0 ] && exec /sbin/getty -n -l /bin/sh 115200 ttyS0 vt100"]
 respawn = false
+
+# Automatic DHCP on wired Ethernet interfaces. When no wired NIC is present
+# the script simply sleeps, so live/offline boots stay quiet.
+[[service]]
+name = "network"
+exec = ["/bin/sh", "/etc/peregrine/net.sh"]

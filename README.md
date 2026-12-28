@@ -43,13 +43,15 @@ Linux binaries and games that expect glibc just work.
 
 ## Try the live image
 
-The latest `Build` workflow run publishes `peregrine-0.3.0-x86_64.iso` as the
+Release `v0.3.0` publishes `peregrine-0.3.0-x86_64.iso` on the
+[GitHub releases page](https://github.com/monoyuh/peregrine/releases/tag/v0.3.0),
+and every `Build` workflow run uploads the current ISO as the
 `peregrine-live-iso` artifact. Boot it in QEMU:
 
 ```sh
 qemu-system-x86_64 -m 512M -smp 2 -cpu max \
     -cdrom peregrine-0.3.0-x86_64.iso \
-    -display none -serial stdio -no-reboot -nic none
+    -display none -serial stdio -no-reboot -nic user,model=e1000
 ```
 
 Or on real hardware (BIOS or UEFI) by writing the ISO to a USB stick
@@ -60,15 +62,21 @@ serial port, supervised by `peregrine-init`. You can browse the system with
 BusyBox, inspect the package database with `dive list`, and power off with
 `poweroff -f`. The live initramfs includes `/boot/vmlinuz-linux` so the
 installer can put the kernel on the target disk. Common wired NIC drivers
-(e1000/e1000e/igb/igc/r8169/virtio-net and USB Ethernet) are built in; bring
-up a link with `udhcpc -i eth0` (or `enp…`). Wireless needs firmware and a
-supplicant, which are not in the base image yet.
+(e1000/e1000e/igb/igc/r8169/virtio-net and USB Ethernet) are built in; the
+`network` service runs `udhcpc` automatically on wired Ethernet interfaces and
+writes `/etc/resolv.conf` from the lease. You can still configure an interface
+manually with `udhcpc -i eth0` (or `enp…`). Wireless needs firmware and a
+supplicant, which are not in the base image yet. At boot `/etc/peregrine/rc`
+also enables zram swap (zstd, 50% of RAM capped at 4 GiB; tune or disable it
+in `/etc/peregrine/zram.conf`).
 
 To install Peregrine onto a disk from the live system (wipes the whole disk):
 
 ```sh
 peregrine-install /dev/sdX          # asks you to type 'yes'
-peregrine-install --yes /dev/nvme0n1 --hostname peregrine
+peregrine-install --yes /dev/nvme0n1 --hostname peregrine \
+    --root-password 'secret' --user alice --user-password 'secret'
+peregrine-install --config install.conf /dev/sda
 ```
 
 It creates a GPT with an EFI System Partition (`/boot`, FAT32), a 1 MiB BIOS
@@ -77,11 +85,21 @@ boot partition and an ext2 root, copies the live root filesystem, writes
 BIOS boot. The installed kernel mounts the root partition directly by
 `PARTUUID` (no initramfs: AHCI, NVMe, USB storage and ext4 are built in).
 
+`--root-password` stores a SHA-512 crypt hash in `/etc/shadow` (mode 0600) and
+switches the installed console getty from the live passwordless shell to a
+real `/bin/login` prompt; `--user NAME` additionally creates UID/GID 1000,
+`/home/NAME`, and a copy of `/etc/skel`. Pass `-` to read a password from
+stdin instead of the argument list. `--config FILE` reads a simple `key=value`
+file (`disk`, `hostname`, `efi_size`, `root_password`, `user`, `user_password`,
+`yes`); command-line flags override it. Without `--root-password` the installed
+console remains a passwordless root shell, same as the live ISO.
+
 > **Status: v0.3.0, early.** The base system, package manager, init, kernel,
 > live ISO and binary repository work and are tested in CI. `peregrine-install`
-> is new and experimental (no user/password setup, encryption or networking
-> configuration yet), and there is no desktop environment or network manager —
-> see [ROADMAP.md](ROADMAP.md) for the plan (installer → packages → Wayland
+> is experimental (no encryption yet), and there is no desktop environment or
+> network manager — wired DHCP and zram work out of the box, while wireless
+> and the desktop (planned: X11 + **IceWM**, no KDE) are next. See
+> [ROADMAP.md](ROADMAP.md) for the plan (installer → packages → X11/IceWM
 > desktop → Wine/Steam compatibility).
 
 ## Packages and repositories
@@ -206,15 +224,19 @@ and verified against `config/sources.sha256`.
 
 1. **test** — shell/Python syntax checks and `cargo test` for `dive` (34
    unit tests + 13 end-to-end CLI tests against a synthetic repository),
-   `peregrine-init` (4 tests) and `peregrine-install` (9 tests).
+   `peregrine-init` (6 tests) and `peregrine-install` (13 tests including
+   GPT, config parsing, account shadow updates and login service config).
 2. **toolchain** — restores the cached glibc toolchain, or builds it from
    source if the cache key changed (`toolchain.yml` keeps it warm on `main`).
 3. **packages** — builds Rust binaries, the kernel and every recipe, then
    uploads `build/repo`, `dive` and the kernel image.
 4. **iso** — installs the base system from the fresh repository with `dive`,
-   builds the initramfs and Limine ISO, boots it in QEMU with 512 MB RAM,
-   types commands into the serial shell and asserts on os-release, kernel
-   release, `dive list`, `free -m`, then powers the machine off.
+   builds the initramfs and Limine ISO, boots it in QEMU with 512 MB RAM on
+   both BIOS and UEFI, checks os-release, kernel release, `dive list`, zram
+   swap and automatic DHCP on an emulated e1000 NIC, then runs
+   `scripts/install-test.py`: installs to a sparse disk, reboots the installed
+   system, logs in over serial as root, and checks fstab, `/boot` contents,
+   accounts, zram and `dive`.
 5. On pushes to `main`, the binary repository is force-synced to the
    `pkg-repo` branch.
 

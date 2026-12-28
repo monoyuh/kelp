@@ -44,20 +44,25 @@ that can replace an Alpine or Arch install for gaming and general use.
       `root=PARTUUID` boot without initramfs.
 - [x] Installed system mounts `/boot` (the ESP) from `/etc/fstab`; `peregrine-init`
       resolves `PARTUUID=` through `/sys/class/block/*/uevent` without udev.
-- [ ] Installer follow-ups: root password / admin user creation, optional
-      zram swap, `--config` scripted mode for CI, module loading (`modprobe`)
-      for NIC/GPU modules on installed boot.
-- [ ] CI install test: install to a qcow2 in QEMU from the live ISO, reboot
-      from the disk, reach a shell and run `dive`.
-- [ ] Persistent `pkg-repo` snapshots and release ISOs attached to GitHub
-      releases (tags `v*`).
+- [x] Root password and admin user creation at install (`--root-password`,
+      `--user`, `--user-password`): SHA-512 crypt in `/etc/shadow` mode 0600,
+      `/etc/securetty`, `/etc/skel`, and getty switched to `/bin/login`.
+- [x] `--config FILE` scripted installer mode (`key=value`, CLI overrides).
+- [x] zram swap at boot (zstd, 50% RAM capped at 4 GiB, `/etc/peregrine/zram.conf`).
+- [ ] Installer follow-ups: module loading (`modprobe`) checks for NIC/audio
+      modules on installed boot, disk encryption (LUKS), resize/grow root.
+- [x] CI install test (`scripts/install-test.py`): install to a sparse disk in
+      QEMU from the live ISO, reboot, log in over serial and run `dive`.
+- [x] Persistent `pkg-repo` snapshots and release ISOs attached to GitHub
+      releases (tags `v*`; v0.3.0 published).
 - [ ] Self-hosted Rust toolchain: build rustc/cargo with our toolchain so
       Rust binaries no longer depend on the runner's glibc (currently built
       with Ubuntu's rustc against glibc 2.39 and run against 2.44, which is
       forward-compatible).
-- [ ] Networking service definitions: DHCP client (`udhcpc`), `iwd`/`wpa_supplicant`
-      option, `/etc/resolv.conf` handling; keep them opt-in so the default
-      boot stays tiny.
+- [x] Wired networking: `/etc/peregrine/net.sh` service runs `udhcpc` on
+      physical Ethernet NICs, handles `/etc/resolv.conf` and retries leases.
+- [ ] Wireless networking: package `iwd`/`wpa_supplicant` and firmware, plus a
+      small configuration tool; keep it opt-in so wired/offline boot stays tiny.
 
 ## 0.5 — usable general-purpose userspace
 
@@ -72,21 +77,34 @@ that can replace an Alpine or Arch install for gaming and general use.
       cache proxy (`dive` already caches by SHA-256).
 - [ ] Documentation for packaging a new `.prg` and for mirroring `pkg-repo`.
 
-## 0.6 — graphics and audio
+## 0.6 — graphics, X11 and IceWM (no KDE)
+
+Decision: the shipped desktop is **IceWM** on X11 — lightweight, familiar
+and far below the RAM budget. No KDE/Qt desktop stack, no Wayland requirement.
 
 - [ ] Mesa + DRM drivers (i915, amdgpu, nouveau) as packages; firmware blobs
       (`linux-firmware` split by vendor, or on-demand) clearly separated from
-      the free base.
-- [ ] Wayland stack: a wlroots-based or Rust compositor (candidates: niri,
-      river, smithay-based session), `foot` or `alacritty` terminal,
-      `pipewire` + `wireplumber` for audio, `seatd`/`elogind` alternative for
-      session/seat handling, `fontconfig` + DejaVu/Iosevka fonts.
-- [ ] Display manager optional — default session starts from the tty via a
-      small Rust launcher rather than a heavy DM.
+      the free base. Re-enable the kernel GPU drivers now that X11/Mesa are
+      coming.
+- [ ] X11 stack from source: `xorgproto`, `libXau`/`libXdmcp`/`libxcb`,
+      `libX11`/`libXext`/`libXft`/`libXrender`/`libXpm`, `xkbcommon`/`xkbdata`,
+      `xkbcomp`, `xorg-server` (modesetting + evdev + kbd drivers),
+      `libinput`/`libevdev`, `fontconfig` + DejaVu/Iosevka fonts,
+      `xinit`/`startx` helper.
+- [ ] **IceWM** package as the default session (plus a small default theme,
+      menu and `~/.icewm` prefs), a terminal (`st`/`foot` X11/`xterm` or
+      `alacritty`), `xterm`-compatible clipboard tooling, and a minimal X11
+      screenshot/lock tool as needed.
+- [ ] Icon/theme basics and a menu wired to installed `.desktop` entries;
+      no display manager required — start the session from the tty with
+      `startx` via a small Rust launcher, `startx` fallback available.
+- [ ] Audio: ALSA userspace (`alsa-lib` + `alsa-utils`) first, then
+      `pipewire` + `wireplumber` optional; HDA/USB audio modules loaded via
+      modprobe on installed boot.
 - [ ] Input: libinput, xkbcommon, keyd or kmonad optional.
 - [ ] Performance pass against the RAM/storage budget: idle target around
-      200 MB with a compositor, session/daemon model documented, zram swap
-      enabled by default on low-RAM machines.
+      200 MB with IceWM, session/daemon model documented, zram swap enabled by
+      default on low-RAM machines.
 
 ## 0.7 — gaming and compatibility (why glibc)
 

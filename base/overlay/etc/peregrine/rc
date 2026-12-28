@@ -6,8 +6,47 @@ export PATH
 
 . /etc/os-release 2>/dev/null || true
 
-# Bring up the loopback interface (best effort; no network daemon is enabled
-# by default).
+# Enable compressed swap in RAM unless /etc/peregrine/zram.conf disables it.
+# Best effort: a kernel without zram or a failed mkswap never blocks boot.
+setup_zram() {
+    [ -r /etc/peregrine/zram.conf ] && . /etc/peregrine/zram.conf
+    [ "${PEREGRINE_ZRAM:-1}" = "1" ] || return 0
+    grep -q '^/dev/zram0 ' /proc/swaps 2>/dev/null && return 0
+    if [ ! -e /sys/block/zram0 ]; then
+        command -v modprobe >/dev/null 2>&1 && modprobe zram 2>/dev/null
+    fi
+    [ -e /sys/block/zram0 ] || return 0
+
+    total_kb=0
+    while read -r key value _; do
+        if [ "$key" = "MemTotal:" ]; then
+            total_kb=$value
+            break
+        fi
+    done < /proc/meminfo
+    [ "${total_kb:-0}" -gt 0 ] 2>/dev/null || return 0
+
+    percent=${PEREGRINE_ZRAM_PERCENT:-50}
+    max_mb=${PEREGRINE_ZRAM_MAX_MB:-4096}
+    size_mb=$(( total_kb * percent / 100 / 1024 ))
+    [ "$size_mb" -gt "$max_mb" ] && size_mb=$max_mb
+    [ "$size_mb" -lt 32 ] && size_mb=32
+
+    if [ -w /sys/block/zram0/comp_algorithm ]; then
+        echo zstd > /sys/block/zram0/comp_algorithm 2>/dev/null \
+            || echo lz4 > /sys/block/zram0/comp_algorithm 2>/dev/null \
+            || true
+    fi
+    if echo "${size_mb}M" > /sys/block/zram0/disksize 2>/dev/null; then
+        if mkswap /dev/zram0 >/dev/null 2>&1 && swapon -p 100 /dev/zram0 2>/dev/null; then
+            printf 'peregrine: enabled %s MiB zram swap\n' "$size_mb" > /dev/console 2>/dev/null || true
+        fi
+    fi
+}
+setup_zram
+
+# Bring up the loopback interface. Wired DHCP is handled by the supervised
+# /etc/peregrine/net.sh service.
 if command -v ip >/dev/null 2>&1; then
     ip link set lo up 2>/dev/null || true
 elif command -v ifconfig >/dev/null 2>&1; then

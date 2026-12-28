@@ -27,7 +27,7 @@ jobs:
 
       - name: Shell and Python syntax checks
         run: |
-          for f in toolchain/build.sh scripts/*.sh packages/*/build.sh config/kernel/gen-config.sh base/overlay/etc/peregrine/rc; do
+          for f in toolchain/build.sh scripts/*.sh packages/*/build.sh config/kernel/gen-config.sh base/overlay/etc/peregrine/rc base/overlay/etc/peregrine/net.sh; do
             bash -n "$f"
           done
           python3 -m py_compile scripts/*.py
@@ -145,12 +145,17 @@ jobs:
       - name: Smoke boot the ISO in QEMU, UEFI (512 MB RAM)
         run: ./scripts/smoke-test.py peregrine-*-x86_64.iso build/smoke-uefi.log --uefi
 
+      - name: Install to disk, reboot and log in (BIOS, QEMU)
+        run: ./scripts/install-test.py peregrine-*-x86_64.iso build/install-test-work bios build/install-test.log
+
       - name: Upload smoke logs
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: smoke-log
-          path: build/smoke*.log
+          path: |
+            build/smoke*.log
+            build/install-test.log
           if-no-files-found: ignore
 
       - name: Upload live ISO

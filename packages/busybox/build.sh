@@ -31,6 +31,9 @@ set_opt CONFIG_ASH y
 set_opt CONFIG_ASH_INTERNAL_GLOB y
 set_opt CONFIG_FEATURE_SH_STANDALONE n
 set_opt CONFIG_FEATURE_PREFER_APPLETS y
+set_opt CONFIG_FEATURE_EDITING_SAVE_ON_EXIT y
+# Store account passwords with SHA-512 crypt (mtree-style $6$) by default.
+set_opt CONFIG_FEATURE_DEFAULT_PASSWD_ALGO '"sha512"'
 set_opt CONFIG_TC n
 set_opt CONFIG_FEATURE_TC_INGRESS n
 yes "" | make ARCH=x86_64 CROSS_COMPILE="$TARGET-" oldconfig >/dev/null || true

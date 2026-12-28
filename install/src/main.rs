@@ -16,7 +16,7 @@ use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::{FileTypeExt, PermissionsExt};
 use std::os::unix::io::{AsRawFd, FromRawFd};
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Command, Stdio};
 use std::time::Duration;
 
 use gpt::{Layout, SECTOR};
@@ -31,14 +31,25 @@ const BLKRRPART: libc::c_ulong = 0x125f;
 const USAGE: &str = "\
 peregrine-install — install Peregrine Linux onto a disk
 
-Usage: peregrine-install [OPTIONS] <DISK>
+Usage: peregrine-install [OPTIONS] [<DISK>]
 
-  <DISK>              whole block device to erase and install to (e.g. /dev/sda)
-  -y, --yes           do not ask for confirmation
-      --efi-size MiB  size of the EFI System Partition (default: 256, 64-4096)
-      --hostname NAME hostname for the installed system (default: peregrine)
-  -h, --help          show this help
-  -V, --version       show version
+  <DISK>                    whole block device to erase and install to
+                            (e.g. /dev/sda), or set disk= in --config
+  -y, --yes                 do not ask for confirmation
+      --efi-size MiB        EFI System Partition size (default: 256, 64-4096)
+      --hostname NAME       hostname for the installed system (default: peregrine)
+      --root-password PW    set the root password (SHA-512 crypt) and require
+                            login on the console; use '-' to read one line from
+                            standard input
+      --user NAME           create a normal user (UID 1000) with home /home/NAME;
+                            requires --root-password and --user-password
+      --user-password PW    password for --user ('-' reads from stdin)
+      --config FILE         read defaults from a key=value file: disk, hostname,
+                            efi_size, root_password, user, user_password, yes
+  -h, --help                show this help
+  -V, --version             show version
+
+Command-line options override values from --config.
 
 The disk gets a GPT with three partitions:
   1. EFI System Partition (FAT32) — Limine UEFI loader, kernel and config
@@ -48,11 +59,26 @@ The disk gets a GPT with three partitions:
 ALL DATA ON THE TARGET DISK IS DESTROYED.
 ";
 
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+struct RawOptions {
+    disk: Option<PathBuf>,
+    yes: Option<bool>,
+    efi_mib: Option<u64>,
+    hostname: Option<String>,
+    root_password: Option<String>,
+    user: Option<String>,
+    user_password: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 struct Options {
     disk: PathBuf,
     yes: bool,
     efi_mib: u64,
     hostname: String,
+    root_password: Option<String>,
+    user: Option<String>,
+    user_password: Option<String>,
 }
 
 fn main() {
@@ -73,10 +99,8 @@ fn run() -> Result<(), String> {
 
 fn parse_args() -> Result<Options, String> {
     let mut args = std::env::args().skip(1);
-    let mut disk: Option<PathBuf> = None;
-    let mut yes = false;
-    let mut efi_mib: u64 = 256;
-    let mut hostname = String::from("peregrine");
+    let mut cli = RawOptions::default();
+    let mut config_path: Option<PathBuf> = None;
 
     while let Some(arg) = args.next() {
         match arg.as_str() {
@@ -88,41 +112,216 @@ fn parse_args() -> Result<Options, String> {
                 println!("peregrine-install {VERSION}");
                 std::process::exit(0);
             }
-            "-y" | "--yes" => yes = true,
+            "-y" | "--yes" => cli.yes = Some(true),
             "--efi-size" => {
                 let v = args.next().ok_or("--efi-size needs a value in MiB")?;
-                efi_mib = parse_efi_size(&v)?;
+                cli.efi_mib = Some(parse_efi_size(&v)?);
             }
             "--hostname" => {
-                let v = args.next().ok_or("--hostname needs a value")?;
-                hostname = v;
+                cli.hostname = Some(args.next().ok_or("--hostname needs a value")?);
+            }
+            "--root-password" => {
+                cli.root_password = Some(args.next().ok_or("--root-password needs a value")?);
+            }
+            "--user" => {
+                cli.user = Some(args.next().ok_or("--user needs a value")?);
+            }
+            "--user-password" => {
+                cli.user_password =
+                    Some(args.next().ok_or("--user-password needs a value")?);
+            }
+            "--config" => {
+                config_path = Some(PathBuf::from(
+                    args.next().ok_or("--config needs a file path")?,
+                ));
             }
             _ if arg.starts_with("--efi-size=") => {
-                efi_mib = parse_efi_size(&arg["--efi-size=".len()..])?;
+                cli.efi_mib = Some(parse_efi_size(&arg["--efi-size=".len()..])?);
             }
             _ if arg.starts_with("--hostname=") => {
-                hostname = arg["--hostname=".len()..].to_string();
+                cli.hostname = Some(arg["--hostname=".len()..].to_string());
+            }
+            _ if arg.starts_with("--root-password=") => {
+                cli.root_password = Some(arg["--root-password=".len()..].to_string());
+            }
+            _ if arg.starts_with("--user=") => {
+                cli.user = Some(arg["--user=".len()..].to_string());
+            }
+            _ if arg.starts_with("--user-password=") => {
+                cli.user_password = Some(arg["--user-password=".len()..].to_string());
+            }
+            _ if arg.starts_with("--config=") => {
+                config_path = Some(PathBuf::from(&arg["--config=".len()..]));
             }
             _ if arg.starts_with('-') => {
                 return Err(format!("unknown option '{arg}' (try --help)"));
             }
             _ => {
-                if disk.is_some() {
+                if cli.disk.is_some() {
                     return Err(format!("unexpected extra argument '{arg}' (try --help)"));
                 }
-                disk = Some(PathBuf::from(arg));
+                cli.disk = Some(PathBuf::from(arg));
             }
         }
     }
 
-    let disk = disk.ok_or("missing target disk (try --help)")?;
+    let file = match &config_path {
+        Some(path) => {
+            let text = fs::read_to_string(path)
+                .map_err(|e| format!("cannot read config {}: {e}", path.display()))?;
+            parse_config_text(&text)?
+        }
+        None => RawOptions::default(),
+    };
+    // Command-line flags override values from the config file.
+    let mut raw = RawOptions {
+        disk: cli.disk.or(file.disk),
+        yes: cli.yes.or(file.yes),
+        efi_mib: cli.efi_mib.or(file.efi_mib),
+        hostname: cli.hostname.or(file.hostname),
+        root_password: cli.root_password.or(file.root_password),
+        user: cli.user.or(file.user),
+        user_password: cli.user_password.or(file.user_password),
+    };
+
+    let disk = raw.disk.take().ok_or("missing target disk (try --help)")?;
+    let hostname = raw.hostname.take().unwrap_or_else(|| "peregrine".into());
     validate_hostname(&hostname)?;
+    let efi_mib = raw.efi_mib.unwrap_or(256);
+    if !(64..=4096).contains(&efi_mib) {
+        return Err("efi_size must be between 64 and 4096 MiB".into());
+    }
+
+    let mut stdin_used = false;
+    let root_password = resolve_password(
+        raw.root_password.take(),
+        "root password",
+        &mut stdin_used,
+    )?;
+    let user_password = resolve_password(
+        raw.user_password.take(),
+        "user password",
+        &mut stdin_used,
+    )?;
+    let user = raw.user.take();
+    if let Some(name) = &user {
+        validate_user(name)?;
+        if root_password.is_none() {
+            return Err("--user requires --root-password (the root account must be usable)".into());
+        }
+        if user_password.is_none() {
+            return Err("--user requires --user-password".into());
+        }
+    } else if user_password.is_some() {
+        return Err("--user-password requires --user".into());
+    }
+
     Ok(Options {
         disk,
-        yes,
+        yes: raw.yes.unwrap_or(false),
         efi_mib,
         hostname,
+        root_password,
+        user,
+        user_password,
     })
+}
+
+/// Parse a `key=value` installer config file. Lines starting with `#` and
+/// blank lines are ignored; comments must be on their own line so passwords
+/// can contain `#`.
+fn parse_config_text(text: &str) -> Result<RawOptions, String> {
+    let mut out = RawOptions::default();
+    for (idx, line) in text.lines().enumerate() {
+        let line = line.trim();
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        let (key, value) = line
+            .split_once('=')
+            .ok_or_else(|| format!("config line {}: expected key=value", idx + 1))?;
+        let key = key.trim();
+        let value = value.trim();
+        let value = if value.len() >= 2
+            && ((value.starts_with('"') && value.ends_with('"'))
+                || (value.starts_with('\'') && value.ends_with('\'')))
+        {
+            &value[1..value.len() - 1]
+        } else {
+            value
+        };
+        match key {
+            "disk" => out.disk = Some(PathBuf::from(value)),
+            "hostname" => out.hostname = Some(value.to_string()),
+            "efi_size" => out.efi_mib = Some(parse_efi_size(value)?),
+            "root_password" => out.root_password = Some(value.to_string()),
+            "user" => out.user = Some(value.to_string()),
+            "user_password" => out.user_password = Some(value.to_string()),
+            "yes" => out.yes = Some(parse_bool(value)?),
+            _ => return Err(format!("config line {}: unknown key '{key}'", idx + 1)),
+        }
+    }
+    Ok(out)
+}
+
+fn parse_bool(value: &str) -> Result<bool, String> {
+    match value.to_ascii_lowercase().as_str() {
+        "1" | "true" | "yes" | "on" => Ok(true),
+        "0" | "false" | "no" | "off" => Ok(false),
+        _ => Err(format!("invalid boolean '{value}' (use true/false)")),
+    }
+}
+
+fn resolve_password(
+    value: Option<String>,
+    label: &str,
+    stdin_used: &mut bool,
+) -> Result<Option<String>, String> {
+    let Some(mut value) = value else {
+        return Ok(None);
+    };
+    if value == "-" {
+        if *stdin_used {
+            return Err(format!("{label}: '-' can only be read once from stdin"));
+        }
+        *stdin_used = true;
+        let mut line = String::new();
+        io::stdin()
+            .read_line(&mut line)
+            .map_err(|e| format!("cannot read {label} from stdin: {e}"))?;
+        if line.ends_with('\n') {
+            line.pop();
+            if line.ends_with('\r') {
+                line.pop();
+            }
+        }
+        value = line;
+    }
+    if value.is_empty() {
+        return Err(format!("{label} must not be empty"));
+    }
+    if value.contains('\n') || value.contains('\r') || value.contains('\0') {
+        return Err(format!("{label} contains an invalid character"));
+    }
+    Ok(Some(value))
+}
+
+fn validate_user(name: &str) -> Result<(), String> {
+    if name.is_empty() || name.len() > 31 {
+        return Err("username must be 1-31 characters".into());
+    }
+    if matches!(name, "root" | "nobody" | "daemon" | "bin" | "sys") {
+        return Err(format!("username '{name}' is reserved"));
+    }
+    let mut chars = name.chars();
+    let first = chars.next().unwrap();
+    if !(first.is_ascii_lowercase() || first == '_') {
+        return Err("username must start with a lowercase letter or '_'".into());
+    }
+    if !chars.all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_' || c == '-') {
+        return Err("username may only contain lowercase letters, digits, '_' and '-'".into());
+    }
+    Ok(())
 }
 
 fn parse_efi_size(value: &str) -> Result<u64, String> {
@@ -256,6 +455,9 @@ fn install(opts: &Options) -> Result<(), String> {
 
         eprintln!("peregrine-install: copying the root filesystem");
         copy_rootfs(&mountpoint)?;
+        if opts.root_password.is_some() {
+            configure_accounts(&mountpoint, opts)?;
+        }
 
         // Boot files live on the EFI System Partition, which is mounted at
         // /boot in the installed system.
@@ -276,11 +478,16 @@ fn install(opts: &Options) -> Result<(), String> {
             &boot_mount.join("limine-bios.sys"),
         )?;
 
-        write_system_file(&boot_mount.join("limine.conf"), &limine_conf(&root_uuid))?;
-        write_system_file(&mountpoint.join("etc/fstab"), &fstab(&root_uuid, &esp_uuid))?;
+        write_system_file(&boot_mount.join("limine.conf"), &limine_conf(&root_uuid), 0o644)?;
+        write_system_file(
+            &mountpoint.join("etc/fstab"),
+            &fstab(&root_uuid, &esp_uuid),
+            0o644,
+        )?;
         write_system_file(
             &mountpoint.join("etc/hostname"),
             &format!("{}\n", opts.hostname),
+            0o644,
         )?;
         Ok(())
     })();
@@ -313,6 +520,14 @@ fn install(opts: &Options) -> Result<(), String> {
     println!("Installed Peregrine Linux to {}", disk_path.display());
     println!("  root PARTUUID: {root_uuid}");
     println!("  UEFI and legacy BIOS boot are both installed (Limine).");
+    if opts.root_password.is_some() {
+        match &opts.user {
+            Some(user) => println!("  accounts: root password set; user '{user}' created; console login enabled"),
+            None => println!("  accounts: root password set; console login enabled"),
+        }
+    } else {
+        println!("  accounts: passwordless root console (use --root-password to enable login)");
+    }
     println!("Remove the installation media and reboot.");
     Ok(())
 }
@@ -498,7 +713,7 @@ fn copy_file(src: &Path, dest: &Path) -> Result<(), String> {
     Ok(())
 }
 
-fn write_system_file(path: &Path, content: &str) -> Result<(), String> {
+fn write_system_file(path: &Path, content: &str, mode: u32) -> Result<(), String> {
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent).map_err(|e| format!("cannot create {}: {e}", parent.display()))?;
     }
@@ -508,8 +723,202 @@ fn write_system_file(path: &Path, content: &str) -> Result<(), String> {
         .map_err(|e| format!("cannot write {}: {e}", path.display()))?;
     file.sync_all()
         .map_err(|e| format!("cannot sync {}: {e}", path.display()))?;
-    fs::set_permissions(path, fs::Permissions::from_mode(0o644))
+    fs::set_permissions(path, fs::Permissions::from_mode(mode))
         .map_err(|e| format!("cannot chmod {}: {e}", path.display()))?;
+    Ok(())
+}
+
+/// Hash a password with SHA-512 crypt using BusyBox's cryptpw. The password
+/// is passed on stdin so it never appears in the process list.
+fn crypt_sha512(password: &str) -> Result<String, String> {
+    let mut child = Command::new(BUSYBOX)
+        .args(["cryptpw", "-m", "sha512"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(|e| format!("cannot run busybox cryptpw: {e}"))?;
+    {
+        let stdin = child.stdin.as_mut().ok_or("cannot open cryptpw stdin")?;
+        stdin
+            .write_all(password.as_bytes())
+            .and_then(|_| stdin.write_all(b"\n"))
+            .map_err(|e| format!("cannot send password to cryptpw: {e}"))?;
+    }
+    let out = child
+        .wait_with_output()
+        .map_err(|e| format!("waiting for cryptpw failed: {e}"))?;
+    if !out.status.success() {
+        return Err(format!(
+            "busybox cryptpw failed: {}",
+            String::from_utf8_lossy(&out.stderr).trim()
+        ));
+    }
+    let hash = String::from_utf8_lossy(&out.stdout).trim().to_string();
+    if !hash.starts_with("$6$") || hash.len() < 20 {
+        return Err(format!("cryptpw returned an unexpected hash: {hash:?}"));
+    }
+    Ok(hash)
+}
+
+fn update_shadow(existing: &str, root_hash: &str, user: Option<(&str, &str)>) -> String {
+    let root_line = format!("root:{root_hash}:20000:0:99999:7:::");
+    let mut lines = Vec::new();
+    let mut replaced_root = false;
+    for line in existing.lines() {
+        if line.starts_with("root:") {
+            if !replaced_root {
+                lines.push(root_line.clone());
+                replaced_root = true;
+            }
+            continue;
+        }
+        if let Some((name, _)) = user {
+            if line.starts_with(&format!("{name}:")) {
+                continue;
+            }
+        }
+        lines.push(line.to_string());
+    }
+    if !replaced_root {
+        lines.insert(0, root_line);
+    }
+    if let Some((name, hash)) = user {
+        lines.push(format!("{name}:{hash}:20000:0:99999:7:::"));
+    }
+    let mut out = lines.join("\n");
+    out.push('\n');
+    out
+}
+
+fn append_line_if_missing(text: &mut String, prefix: &str, line: &str) {
+    if !text.lines().any(|l| l.starts_with(prefix)) {
+        if !text.is_empty() && !text.ends_with('\n') {
+            text.push('\n');
+        }
+        text.push_str(line);
+        text.push('\n');
+    }
+}
+
+fn login_services_toml() -> String {
+    r#"# Services supervised by peregrine-init (PID 1), installed with console login.
+#
+# Each service is a program with arguments; it is respawned when it exits,
+# with backoff if it keeps crashing. getty asks for a username and password
+# via /bin/login.
+
+[[service]]
+name = "tty1"
+exec = ["/sbin/getty", "38400", "tty1", "linux"]
+
+[[service]]
+name = "ttyS0"
+exec = ["/bin/sh", "-c", "[ -c /dev/ttyS0 ] && exec /sbin/getty 115200 ttyS0 vt100"]
+respawn = false
+
+# Automatic DHCP on wired Ethernet interfaces.
+[[service]]
+name = "network"
+exec = ["/bin/sh", "/etc/peregrine/net.sh"]
+"#
+    .to_string()
+}
+
+fn chown_path(path: &Path, uid: u32, gid: u32) -> Result<(), String> {
+    let cpath =
+        CString::new(path.as_os_str().as_bytes()).map_err(|_| "invalid path for chown")?;
+    let rc = unsafe { libc::chown(cpath.as_ptr(), uid, gid) };
+    if rc != 0 {
+        return Err(format!(
+            "cannot chown {}: {}",
+            path.display(),
+            io::Error::last_os_error()
+        ));
+    }
+    Ok(())
+}
+
+const FIRST_USER_UID: u32 = 1000;
+
+fn configure_accounts(root: &Path, opts: &Options) -> Result<(), String> {
+    let root_password = opts
+        .root_password
+        .as_deref()
+        .ok_or("internal error: root password missing")?;
+    let root_hash = crypt_sha512(root_password)?;
+    let user_hash = match (&opts.user, &opts.user_password) {
+        (Some(_), Some(pw)) => Some(crypt_sha512(pw)?),
+        _ => None,
+    };
+
+    let passwd_path = root.join("etc/passwd");
+    let group_path = root.join("etc/group");
+    let shadow_path = root.join("etc/shadow");
+    let mut passwd = fs::read_to_string(&passwd_path).unwrap_or_default();
+    let mut group = fs::read_to_string(&group_path).unwrap_or_default();
+    let shadow = fs::read_to_string(&shadow_path)
+        .unwrap_or_else(|_| "root:*:20000:0:99999:7:::\n".to_string());
+
+    if let (Some(user), Some(_)) = (opts.user.as_deref(), user_hash.as_deref()) {
+        append_line_if_missing(
+            &mut passwd,
+            &format!("{user}:"),
+            &format!(
+                "{user}:x:{FIRST_USER_UID}:{FIRST_USER_UID}:Peregrine User:/home/{user}:/bin/sh"
+            ),
+        );
+        append_line_if_missing(
+            &mut group,
+            &format!("{user}:"),
+            &format!("{user}:x:{FIRST_USER_UID}:"),
+        );
+
+        let home = root.join("home").join(user);
+        fs::create_dir_all(&home)
+            .map_err(|e| format!("cannot create {}: {e}", home.display()))?;
+        let skel = root.join("etc/skel");
+        if let Ok(entries) = fs::read_dir(&skel) {
+            for entry in entries.flatten() {
+                let src = entry.path();
+                let Ok(ft) = entry.file_type() else { continue };
+                if !ft.is_file() {
+                    continue;
+                }
+                let dest = home.join(entry.file_name());
+                fs::copy(&src, &dest)
+                    .map_err(|e| format!("cannot copy {} to {}: {e}", src.display(), dest.display()))?;
+                if let Ok(meta) = fs::metadata(&src) {
+                    let mode = meta.permissions().mode() & 0o777;
+                    let _ = fs::set_permissions(&dest, fs::Permissions::from_mode(mode));
+                }
+                chown_path(&dest, FIRST_USER_UID, FIRST_USER_UID)?;
+            }
+        }
+        fs::set_permissions(&home, fs::Permissions::from_mode(0o700))
+            .map_err(|e| format!("cannot chmod {}: {e}", home.display()))?;
+        chown_path(&home, FIRST_USER_UID, FIRST_USER_UID)?;
+        let home_parent = root.join("home");
+        if let Err(e) = fs::create_dir_all(&home_parent) {
+            return Err(format!("cannot create {}: {e}", home_parent.display()));
+        }
+        fs::set_permissions(&home_parent, fs::Permissions::from_mode(0o755))
+            .map_err(|e| format!("cannot chmod {}: {e}", home_parent.display()))?;
+    }
+
+    let shadow = update_shadow(
+        &shadow,
+        &root_hash,
+        opts.user.as_deref().zip(user_hash.as_deref()),
+    );
+    write_system_file(&passwd_path, &passwd, 0o644)?;
+    write_system_file(&group_path, &group, 0o644)?;
+    write_system_file(&shadow_path, &shadow, 0o600)?;
+    write_system_file(
+        &root.join("etc/peregrine/services.toml"),
+        &login_services_toml(),
+        0o644,
+    )?;
     Ok(())
 }
 
@@ -586,5 +995,77 @@ mod tests {
         assert!(c.contains("init=/sbin/init"));
         assert!(!c.contains("module_path"));
         assert_eq!(c.matches("protocol: linux").count(), 2);
+    }
+
+    #[test]
+    fn parses_config_file_key_values() {
+        let cfg = parse_config_text(
+            "# comment\n\
+             disk=/dev/vda\n\
+             hostname=\"prg-test\"\n\
+             efi_size=512\n\
+             root_password='p#ss word'\n\
+             user=tester\n\
+             user_password=secret\n\
+             yes=true\n",
+        )
+        .unwrap();
+        assert_eq!(cfg.disk, Some(PathBuf::from("/dev/vda")));
+        assert_eq!(cfg.hostname.as_deref(), Some("prg-test"));
+        assert_eq!(cfg.efi_mib, Some(512));
+        assert_eq!(cfg.root_password.as_deref(), Some("p#ss word"));
+        assert_eq!(cfg.user.as_deref(), Some("tester"));
+        assert_eq!(cfg.user_password.as_deref(), Some("secret"));
+        assert_eq!(cfg.yes, Some(true));
+
+        assert!(parse_config_text("nonsense\n").is_err());
+        assert!(parse_config_text("unknown=1\n").unwrap_err().contains("unknown key"));
+        assert!(parse_config_text("efi_size=12\n").is_err());
+        assert!(parse_config_text("yes=maybe\n").is_err());
+    }
+
+    #[test]
+    fn validates_usernames() {
+        assert!(validate_user("alice").is_ok());
+        assert!(validate_user("_svc").is_ok());
+        assert!(validate_user("user-1").is_ok());
+        assert!(validate_user("").is_err());
+        assert!(validate_user("root").is_err());
+        assert!(validate_user("Alice").is_err());
+        assert!(validate_user("1user").is_err());
+        assert!(validate_user("bad name").is_err());
+        assert!(validate_user(&"a".repeat(32)).is_err());
+    }
+
+    #[test]
+    fn updates_shadow_without_duplicate_entries() {
+        let existing = "root:*:20000:0:99999:7:::\nother:x:1:0:99999:7:::\n";
+        let out = update_shadow(existing, "$6$rootsalt$hash", Some(("alice", "$6$usersalt$hash2")));
+        assert_eq!(
+            out,
+            "root:$6$rootsalt$hash:20000:0:99999:7:::\n\
+             other:x:1:0:99999:7:::\n\
+             alice:$6$usersalt$hash2:20000:0:99999:7:::\n"
+        );
+        // Replacing an existing user entry must not duplicate it.
+        let again = update_shadow(&out, "$6$new$root", Some(("alice", "$6$new$user")));
+        assert_eq!(again.lines().filter(|l| l.starts_with("alice:")).count(), 1);
+        assert_eq!(again.lines().filter(|l| l.starts_with("root:")).count(), 1);
+        assert!(again.contains("root:$6$new$root:"));
+        assert!(again.contains("alice:$6$new$user:"));
+        // A missing root entry is inserted.
+        let fresh = update_shadow("", "$6$root$hash", None);
+        assert_eq!(fresh, "root:$6$root$hash:20000:0:99999:7:::\n");
+    }
+
+    #[test]
+    fn login_services_replace_passwordless_shells() {
+        let cfg = login_services_toml();
+        assert!(cfg.contains("exec = [\"/sbin/getty\", \"38400\", \"tty1\", \"linux\"]"));
+        assert!(cfg.contains("exec /sbin/getty 115200 ttyS0 vt100"));
+        assert!(cfg.contains("/etc/peregrine/net.sh"));
+        assert!(!cfg.contains("-n"));
+        assert!(!cfg.contains("-l"));
+        assert_eq!(cfg.matches("[[service]]").count(), 3);
     }
 }

@@ -74,7 +74,9 @@ def main() -> int:
         "-display", "none",
         "-serial", "stdio",
         "-monitor", "none",
-        "-nic", "none",
+        # User-mode networking with an emulated e1000 NIC exercises the
+        # automatic DHCP service in the live image.
+        "-nic", "user,model=e1000",
         "-no-reboot",
     ]
     print("smoke test: " + " ".join(qemu))
@@ -120,10 +122,14 @@ def main() -> int:
         "dive --version\n"
         "peregrine-install --version\n"
         "dive list\n"
+        "cat /proc/swaps\n"
+        "i=0; while [ $i -lt 30 ] && ! ip -4 addr show dev eth0 2>/dev/null | grep -q '10\\.0\\.2\\.15'; do sleep 1; i=$((i+1)); done\n"
+        "ip -4 addr show dev eth0\n"
+        "cat /etc/resolv.conf\n"
         "free -m\n"
         "echo __SMOKE_DONE__\n"
     )
-    if not pump(b"__SMOKE_DONE__", time.time() + 30):
+    if not pump(b"__SMOKE_DONE__", time.time() + 60):
         proc.kill()
         return fail("shell checks did not finish (no __SMOKE_DONE__)", output)
 
@@ -161,6 +167,9 @@ def main() -> int:
         ("peregrine-init", "peregrine-init installed"),
         ("peregrine-base", "peregrine-base installed"),
         ("kernel", "kernel installed"),
+        ("/dev/zram0", "zram swap active"),
+        ("10.0.2.15", "DHCP lease on eth0"),
+        ("nameserver 10.0.2.3", "DHCP DNS in resolv.conf"),
     ]
     for needle, label in checks:
         haystack = text if label == "init boot complete" else session

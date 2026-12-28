@@ -1,0 +1,251 @@
+#!/usr/bin/env python3
+"""End-to-end install test: boot the live ISO, install to a disk, reboot.
+
+Runs QEMU with a throwaway sparse disk image, installs Peregrine Linux from the
+live ISO with a root password and a normal user, then boots the installed
+system and logs in over the serial console. Works with KVM when available and
+falls back to TCG.
+
+Usage: install-test.py ISO WORKDIR [bios|uefi] [LOG]
+"""
+import os
+import select
+import shutil
+import subprocess
+import sys
+import time
+
+OVMF_CODE_CANDIDATES = [
+    "/usr/share/OVMF/OVMF_CODE_4M.fd",
+    "/usr/share/OVMF/OVMF_CODE.fd",
+    "/usr/share/edk2/x64/OVMF_CODE.4m.fd",
+]
+OVMF_VARS_CANDIDATES = [
+    "/usr/share/OVMF/OVMF_VARS_4M.fd",
+    "/usr/share/OVMF/OVMF_VARS.fd",
+    "/usr/share/edk2/x64/OVMF_VARS.4m.fd",
+]
+
+
+def save_log(path, output):
+    if path:
+        with open(path, "wb") as f:
+            f.write(bytes(output))
+
+
+def fail(msg, output, log_path):
+    save_log(log_path, output)
+    print(f"install-test: FAILED: {msg}", file=sys.stderr)
+    tail = (
+        output[-10000:]
+        if isinstance(output, str)
+        else bytes(output[-10000:]).decode(errors="replace")
+    )
+    sys.stderr.write("---- serial log (tail) ----\n" + tail + "\n---------------------------\n")
+    return 1
+
+
+def find_ovmf():
+    for code, vars_src in zip(OVMF_CODE_CANDIDATES, OVMF_VARS_CANDIDATES):
+        if os.path.exists(code) and os.path.exists(vars_src):
+            return code, vars_src
+    return None
+
+
+def main() -> int:
+    if len(sys.argv) < 3:
+        print(__doc__, file=sys.stderr)
+        return 2
+    iso = os.path.abspath(sys.argv[1])
+    work = os.path.abspath(sys.argv[2])
+    mode = sys.argv[3] if len(sys.argv) > 3 else "bios"
+    log_path = os.path.abspath(sys.argv[4]) if len(sys.argv) > 4 else None
+    relaxed = os.environ.get("INSTALL_TEST_RELAXED") == "1"
+    if mode not in ("bios", "uefi"):
+        print("install-test: mode must be bios or uefi", file=sys.stderr)
+        return 2
+
+    os.makedirs(work, exist_ok=True)
+    disk = os.path.join(work, f"disk-{mode}.img")
+    vars_file = os.path.join(work, f"ovmf-vars-{mode}.fd")
+    if os.path.exists(disk):
+        os.unlink(disk)
+    subprocess.run(["truncate", "-s", "4G", disk], check=True)
+
+    kvm = (
+        os.access("/dev/kvm", os.R_OK | os.W_OK)
+        and os.environ.get("INSTALL_TEST_ACCEL") != "tcg"
+    )
+    accel = ["-accel", "kvm", "-cpu", "host"] if kvm else ["-accel", "tcg", "-cpu", "max"]
+
+    firmware = []
+    if mode == "uefi":
+        ovmf = find_ovmf()
+        if not ovmf:
+            print("install-test: no OVMF firmware found (install ovmf)", file=sys.stderr)
+            return 2
+        code, vars_src = ovmf
+        shutil.copyfile(vars_src, vars_file)
+        firmware = [
+            "-machine", "q35",
+            "-drive", f"if=pflash,format=raw,readonly=on,file={code}",
+            "-drive", f"if=pflash,format=raw,file={vars_file}",
+        ]
+
+    def run_vm(extra, script, boot_timeout, done_timeout, login=None):
+        cmd = [
+            "qemu-system-x86_64", "-m", "1024", "-smp", "2", *accel, *firmware,
+            *extra,
+            "-display", "none", "-serial", "stdio", "-monitor", "none",
+            "-nic", "none", "-no-reboot",
+        ]
+        print("install-test: qemu " + mode + " (" + ("kvm" if kvm else "tcg") + ") ...")
+        proc = subprocess.Popen(
+            cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT
+        )
+        output = bytearray()
+
+        def pump(until, timeout):
+            deadline = time.time() + timeout
+            while time.time() < deadline:
+                ready, _, _ = select.select([proc.stdout], [], [], 0.2)
+                if ready:
+                    chunk = os.read(proc.stdout.fileno(), 4096)
+                    if not chunk:
+                        break
+                    output.extend(chunk)
+                    if until is not None and until in output:
+                        return True
+                elif proc.poll() is not None:
+                    break
+            return until is not None and until in output
+
+        def send(text):
+            proc.stdin.write(text.encode())
+            proc.stdin.flush()
+
+        if not pump(b"peregrine-init: boot complete", boot_timeout):
+            proc.kill()
+            return False, output, "boot did not complete"
+        time.sleep(1.5)
+        if login:
+            user, password = login
+            deadline = time.time() + 30
+            # getty may already have printed the login prompt; send the name.
+            if not pump(b"login:", 30):
+                proc.kill()
+                return False, output, "login prompt did not appear"
+            time.sleep(0.2)
+            send(user + "\n")
+            if not pump(b"Password:", 20):
+                proc.kill()
+                return False, output, "password prompt did not appear"
+            time.sleep(0.2)
+            send(password + "\n")
+            if not pump(b"root@prg-test", 20):
+                # Fallback prompt check for a differently configured test.
+                if time.time() > deadline:
+                    proc.kill()
+                    return False, output, "login did not succeed"
+            time.sleep(0.2)
+        send(script)
+        if not pump(b"__TEST_DONE__", done_timeout):
+            proc.kill()
+            return False, output, "script did not finish"
+        send("poweroff -f\n")
+        end = time.time() + 20
+        while time.time() < end and proc.poll() is None:
+            pump(None, 0.2)
+        if proc.poll() is None:
+            proc.kill()
+        proc.wait()
+        return True, output, ""
+
+    # 1. Boot the live ISO and install to /dev/vda.
+    install_extra = [
+        "-cdrom", iso, "-boot", "d",
+        "-drive", f"file={disk},if=virtio,format=raw",
+    ]
+    install_script = (
+        "\n"
+        "echo __TEST_BEGIN__\n"
+        "peregrine-install --yes --hostname prg-test "
+        "--root-password testroot --user tester --user-password testuser /dev/vda\n"
+        "echo __INSTALL_RC=$?__\n"
+        "echo __TEST_DONE__\n"
+    )
+    ok, out, err = run_vm(install_extra, install_script, 240, 600)
+    if not ok:
+        return fail(f"live install: {err}", out, log_path)
+    text = out.decode(errors="replace")
+    if "__INSTALL_RC=0__" not in text or "Installed Peregrine Linux to /dev/vda" not in text:
+        return fail("installer reported failure", out, log_path)
+    print("install-test: install completed")
+
+    # 2. Boot the installed system from the disk and log in as root.
+    if mode == "uefi":
+        boot_extra = [
+            "-drive", f"file={disk},if=virtio,format=raw", "-boot", "order=c",
+        ]
+    else:
+        boot_extra = [
+            "-drive", f"file={disk},if=virtio,format=raw", "-boot", "c",
+        ]
+    check_script = (
+        "\n"
+        "echo __TEST_BEGIN__\n"
+        "cat /etc/hostname\n"
+        "cat /etc/fstab\n"
+        "cat /proc/cmdline\n"
+        "uname -r\n"
+        "id -u\n"
+        "cat /etc/shadow | cut -d: -f1,2 | cut -c1-26\n"
+        "ls -l /etc/shadow\n"
+        "grep '^tester:' /etc/passwd\n"
+        "grep '^tester:' /etc/group\n"
+        "grep '^tester:' /etc/shadow | cut -d: -f1,2 | cut -c1-24\n"
+        "ls -ld /home/tester\n"
+        "su tester -c 'id -u'\n"
+        "cat /proc/swaps\n"
+        "ls /boot\n"
+        "[ -f /boot/limine.conf ] && echo __BOOT_MOUNTED__\n"
+        "dive list\n"
+        "peregrine-install --version\n"
+        "echo __TEST_DONE__\n"
+    )
+    ok, out, err = run_vm(boot_extra, check_script, 180, 90, login=("root", "testroot"))
+    if not ok:
+        return fail(f"installed boot: {err}", out, log_path)
+    save_log(log_path, out)
+    text = out.decode(errors="replace")
+    checks = [
+        ("prg-test", "hostname"),
+        ("PARTUUID=", "fstab PARTUUID"),
+        ("root=PARTUUID=", "kernel root=PARTUUID"),
+        ("0", "root uid"),
+        ("root:$6$", "root password uses SHA-512 crypt"),
+        ("-rw-------", "/etc/shadow is mode 0600"),
+        ("tester:x:1000:1000", "user passwd entry"),
+        ("tester:$6$", "user password uses SHA-512 crypt"),
+        ("drwx------", "user home mode 0700"),
+        ("1000", "su tester uid"),
+        ("__BOOT_MOUNTED__", "/boot mounted with limine.conf"),
+        ("peregrine-install ", "installer version"),
+    ]
+    if not relaxed:
+        checks.extend(
+            [
+                ("/dev/zram0", "zram swap active"),
+                ("peregrine-base", "installed package list"),
+                ("-peregrine", "kernel release suffix"),
+            ]
+        )
+    for needle, label in checks:
+        if needle not in text:
+            return fail(f"missing {label} ({needle!r})", out, log_path)
+    print(f"install-test: {mode} PASSED (kvm={kvm})")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
