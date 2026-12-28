@@ -1,7 +1,7 @@
 {
   "format": 1,
   "arch": "x86_64",
-  "generated": "2026-12-28T19:16:30Z",
+  "generated": "2026-12-28T21:01:08Z",
   "packages": [
     {
       "name": "busybox",
@@ -11,23 +11,34 @@
       "depends": [
         "glibc"
       ],
-      "installed_size": 1074728,
-      "package_size": 600471,
-      "sha256": "a0395c01350602fefe7fb27a80ff2b4613c81122b3ae6f148251de7b975fe6d3",
+      "installed_size": 1426896,
+      "package_size": 754596,
+      "sha256": "b1bcdfb34c9b2020125ae4ec029757fe8828c87d28701ea0ae554ed005ec3d33",
       "path": "x86_64/busybox-1.38.0.prg"
+    },
+    {
+      "name": "ca-certificates",
+      "version": "2026-12-03",
+      "description": "Mozilla CA root certificate bundle (curl.se)",
+      "license": "MPL-2.0",
+      "depends": [],
+      "installed_size": 189475,
+      "package_size": 104020,
+      "sha256": "77100247fb0cdebf862a26c64447dadb67c4f1a33af1dd7902e292c696daef7e",
+      "path": "x86_64/ca-certificates-2026-12-03.prg"
     },
     {
       "name": "dive",
       "version": "0.3.0",
-      "description": "dive \u2014 Peregrine package manager (fast binary .prg installs)",
+      "description": "dive \u2014 Kelp package manager (fast binary .prg installs)",
       "license": "GPL-3.0-or-later",
       "depends": [
         "glibc",
         "gcc-runtime"
       ],
-      "installed_size": 2772072,
-      "package_size": 1179460,
-      "sha256": "b501f712f542b4cfc8678eb5c940f7ae8babf3221890bb979030e337939ce308",
+      "installed_size": 2804296,
+      "package_size": 1190080,
+      "sha256": "01bd02eead89f52f7ab9ac395b378a74c402845fb6bd04550bd4999773b42fe7",
       "path": "x86_64/dive-0.3.0.prg"
     },
     {
@@ -38,9 +49,9 @@
       "depends": [
         "glibc"
       ],
-      "installed_size": 27901729,
-      "package_size": 7960209,
-      "sha256": "a50428cad6b279f7acdb995b482b35df9c589b0bd6a612f0e2b28c452631f016",
+      "installed_size": 27743421,
+      "package_size": 7908959,
+      "sha256": "7c10052add4b14477af32bae01b53dafd920111d8cb3de75299cc2a9323e95c6",
       "path": "x86_64/gcc-runtime-16.2.0.prg"
     },
     {
@@ -49,10 +60,60 @@
       "description": "GNU C Library runtime and development files",
       "license": "LGPL-2.1-or-later",
       "depends": [],
-      "installed_size": 82616668,
-      "package_size": 20540575,
-      "sha256": "8aaf3e6eedfbbda5b0960931f59f30e40696694886a013e8dc39c69f4f313c83",
+      "installed_size": 36045140,
+      "package_size": 7169934,
+      "sha256": "cd3f6b42698f483d586bed93e61b2b89e235f0ae9d6d6b21ddb4ccd5ee4b65fe",
       "path": "x86_64/glibc-2.44.prg"
+    },
+    {
+      "name": "kelp-base",
+      "version": "0.3.0",
+      "description": "Kelp Linux base files: /etc, boot scripts, service definitions",
+      "license": "GPL-3.0-or-later",
+      "depends": [
+        "glibc",
+        "gcc-runtime",
+        "busybox",
+        "dive",
+        "kelp-init",
+        "kelp-install",
+        "limine",
+        "nano"
+      ],
+      "installed_size": 8253,
+      "package_size": 4252,
+      "sha256": "5126bb05063a3be74648781d7c5604e5cefcf7aff4ce0be71dd57ccbe5513d8c",
+      "path": "x86_64/kelp-base-0.3.0.prg"
+    },
+    {
+      "name": "kelp-init",
+      "version": "0.3.0",
+      "description": "kelp-init \u2014 PID 1 and service supervisor",
+      "license": "GPL-3.0-or-later",
+      "depends": [
+        "glibc",
+        "gcc-runtime"
+      ],
+      "installed_size": 620848,
+      "package_size": 273975,
+      "sha256": "420b6f042266d3e65b0a7a1b15a8c8fb9f010f4862ecd7d6a103d05aa09d7055",
+      "path": "x86_64/kelp-init-0.3.0.prg"
+    },
+    {
+      "name": "kelp-install",
+      "version": "0.3.0",
+      "description": "kelp-install \u2014 partition a disk and install Kelp Linux (UEFI + BIOS)",
+      "license": "GPL-3.0-or-later",
+      "depends": [
+        "glibc",
+        "gcc-runtime",
+        "busybox",
+        "limine"
+      ],
+      "installed_size": 467440,
+      "package_size": 208285,
+      "sha256": "925f4b139ab984057fe0e2883c512191df4e727d9bff573723699b1f46333e54",
+      "path": "x86_64/kelp-install-0.3.0.prg"
     },
     {
       "name": "kernel",
@@ -60,10 +121,23 @@
       "description": "Linux 6.18.71 kernel and modules (x86-64, PREEMPT_DYNAMIC, ntsync, zram/zstd)",
       "license": "GPL-2.0-only",
       "depends": [],
-      "installed_size": 16591913,
-      "package_size": 12264806,
-      "sha256": "65108a5a6e50e86e521feec350f0301f14866f1e72673844c54af639b0cef20f",
+      "installed_size": 15242634,
+      "package_size": 11618582,
+      "sha256": "4c530f97a1adb2480d020746c849c91b41dee64de4d232f67b41f90189f78087",
       "path": "x86_64/kernel-6.18.71.prg"
+    },
+    {
+      "name": "libnl",
+      "version": "3.12.0",
+      "description": "Netlink protocol libraries (libnl-3, libnl-genl-3, libnl-route-3 and friends)",
+      "license": "LGPL-2.1-only",
+      "depends": [
+        "glibc"
+      ],
+      "installed_size": 1369226,
+      "package_size": 373713,
+      "sha256": "1e2bf59ef6350ffb1739aad77c95121ef56b762ac855224860c7da160899acfd",
+      "path": "x86_64/libnl-3.12.0.prg"
     },
     {
       "name": "limine",
@@ -73,59 +147,65 @@
       "depends": [
         "glibc"
       ],
-      "installed_size": 4010900,
-      "package_size": 934337,
-      "sha256": "8034c7ebeaa728edf8ca0fd5d587cfbe5dc2283ca3b658e23392e361f2c82f3c",
+      "installed_size": 4007660,
+      "package_size": 933217,
+      "sha256": "b67f8632c6af61b04d62224308fec7cfbc4e0281708d6269df3c341365b0d5b8",
       "path": "x86_64/limine-12.12.0.prg"
     },
     {
-      "name": "peregrine-base",
-      "version": "0.3.0",
-      "description": "Peregrine Linux base files: /etc, boot scripts, service definitions",
+      "name": "nano",
+      "version": "9.4",
+      "description": "GNU nano text editor (default console editor; no vim)",
       "license": "GPL-3.0-or-later",
       "depends": [
         "glibc",
-        "gcc-runtime",
-        "busybox",
-        "dive",
-        "peregrine-init",
-        "peregrine-install",
-        "limine"
+        "ncurses"
       ],
-      "installed_size": 7224,
-      "package_size": 3741,
-      "sha256": "aa14035a5e5941319c8c9133b307de0ed69d3e09ae7033e457629d7eacd871ea",
-      "path": "x86_64/peregrine-base-0.3.0.prg"
+      "installed_size": 542590,
+      "package_size": 240969,
+      "sha256": "e35f7f88572f05b6d0a21df790e23a93770a6e1c8ca27e9ff62cff778cdac11b",
+      "path": "x86_64/nano-9.4.prg"
     },
     {
-      "name": "peregrine-init",
-      "version": "0.3.0",
-      "description": "peregrine-init \u2014 PID 1 and service supervisor",
-      "license": "GPL-3.0-or-later",
+      "name": "ncurses",
+      "version": "6.6",
+      "description": "ncurses wide-character terminal library and terminfo database",
+      "license": "MIT",
       "depends": [
-        "glibc",
-        "gcc-runtime"
+        "glibc"
       ],
-      "installed_size": 620960,
-      "package_size": 273930,
-      "sha256": "cdd43c6d0b25f00243c254b837feb965a5b0f0186bc8611b3d1ffd9510ac4f62",
-      "path": "x86_64/peregrine-init-0.3.0.prg"
+      "installed_size": 855059,
+      "package_size": 269928,
+      "sha256": "98eacd63a0305cff9d1dd0d4c26924d623569a8a789325c82f1ab59abfc1049a",
+      "path": "x86_64/ncurses-6.6.prg"
     },
     {
-      "name": "peregrine-install",
-      "version": "0.3.0",
-      "description": "peregrine-install \u2014 partition a disk and install Peregrine Linux (UEFI + BIOS)",
-      "license": "GPL-3.0-or-later",
+      "name": "openssl",
+      "version": "3.5.10",
+      "description": "OpenSSL toolkit and libraries (libssl, libcrypto, openssl CLI)",
+      "license": "Apache-2.0",
+      "depends": [
+        "glibc"
+      ],
+      "installed_size": 11143681,
+      "package_size": 3175292,
+      "sha256": "8f77cf5df77c2631236c3f669eafebdedce41e6aaa29952b88f850133d72faf5",
+      "path": "x86_64/openssl-3.5.10.prg"
+    },
+    {
+      "name": "wpa_supplicant",
+      "version": "2.12.2",
+      "description": "WPA/WPA2/WPA3 Wi-Fi supplicant (wpa_supplicant, wpa_cli, wpa_passphrase)",
+      "license": "BSD-3-Clause",
       "depends": [
         "glibc",
-        "gcc-runtime",
-        "busybox",
-        "limine"
+        "libnl",
+        "openssl"
       ],
-      "installed_size": 467552,
-      "package_size": 208287,
-      "sha256": "7699c32a4f16622e337b450e2ae60c7484ec3cfd22d72d2d460e0142fc27d1b5",
-      "path": "x86_64/peregrine-install-0.3.0.prg"
+      "installed_size": 1780567,
+      "package_size": 662768,
+      "sha256": "81a8206dca9f497c62c8c1a2f238e8b10a483ed4762baa71aee45e51c2a204f8",
+      "path": "x86_64/wpa_supplicant-2.12.2.prg"
     }
   ]
 }
