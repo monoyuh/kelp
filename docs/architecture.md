@@ -106,6 +106,12 @@ Extraction rules in `dive`:
   constraint and `upgrade` only moves forward (newer wins, no downgrades);
 - all archives of a transaction are fetched before the first file is
   unpacked, with no SHA-256 verification on fetch (speed over integrity);
+- `add`, `upgrade` and `del` are journaled transactions: touched files,
+  package manifests and the history offset are backed up under
+  `/var/lib/dive/txn/` before mutations begin, and the journal is published
+  atomically. A normal error rolls the transaction back immediately; after a
+  crash or power loss the next `dive` invocation restores the backups and
+  truncates the history before running any command;
 - installation state is one JSON manifest per package under
   `/var/lib/dive/installed/` with its file list (no per-file hashes).
   `dive verify` only checks that listed files still exist; removal deletes
