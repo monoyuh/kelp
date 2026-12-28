@@ -61,16 +61,22 @@ that can replace an Alpine or Arch install for gaming and general use.
       forward-compatible).
 - [x] Wired networking: `/etc/peregrine/net.sh` service runs `udhcpc` on
       physical Ethernet NICs, handles `/etc/resolv.conf` and retries leases.
-- [ ] Wireless networking: package `iwd`/`wpa_supplicant` and firmware, plus a
-      small configuration tool; keep it opt-in so wired/offline boot stays tiny.
+- [ ] Wireless networking: `wpa_supplicant` (recipe in `0.5`) plus Wi-Fi
+      firmware and a small configuration tool; keep it opt-in so wired/offline
+      boot stays tiny. We do not ship `iwd` or `dhcpcd`.
 
 ## 0.5 — usable general-purpose userspace
 
-- [ ] Package set beyond the base: `ca-certificates`, `openssh`, `git`,
-      `curl`, `nano`/`vim`, `less`, `tmux`, `python3`, `make`, `pkg-config`,
-      `pciutils`, `usbutils`, `htop`, `e2fsprogs`, `dosfstools`, `parted`,
-      `kmod`, `iproute2`, `iwd`, `dhcpcd`. Each as a recipe; prefer small
-      upstreams, build in CI matrix/jobs.
+- [ ] Essential package set only (plus the dependencies they need):
+      `ca-certificates`, `libnl`, `openssl`, `wpa_supplicant` (wireless,
+      opt-in), `ncurses`, and `nano` (default editor, pulled in by
+      `peregrine-base`), then `kmod` to load Wi-Fi/audio modules on installed
+      boot, and `curl` for HTTPS downloads with real certificate validation.
+      No `vim`, `zlib`, `e2fsprogs`, `dosfstools`, `htop`, `tmux`, `less`,
+      `python3`, `make`, `pkg-config`, `pciutils`, `usbutils`, `parted`,
+      `iproute2`, `iwd`, `dhcpcd`, `openssh` or `git` by default: BusyBox
+      already covers `vi`, `less`, `ip`, `mkfs.vfat`/`mke2fs`, `fdisk` and
+      `wget`, and anything else is optional user-installed software.
 - [ ] Multi-user bits: `shadow` (passwd/useradd/chage), PAM optional, proper
       `/etc/skel`, default user creation at install.
 - [ ] Repository tooling: `dive repo-add` helper for local builds, delta or

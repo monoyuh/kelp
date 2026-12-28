@@ -1,0 +1,20 @@
+# Example /etc/wpa_supplicant/wpa_supplicant.conf for Peregrine Linux.
+# Copy this file to /etc/wpa_supplicant/wpa_supplicant.conf (mode 0600) and
+# add your networks, for example with:
+#
+#   wpa_passphrase "My Wi-Fi" "my passphrase" >> /etc/wpa_supplicant/wpa_supplicant.conf
+#
+# Then start the supplicant on the wireless interface (for example wlan0):
+#
+#   wpa_supplicant -B -i wlan0 -c /etc/wpa_supplicant/wpa_supplicant.conf
+#   udhcpc -i wlan0
+#
+# WPA3-Personal (SAE) is supported and can be requested with key_mgmt=SAE.
+
+ctrl_interface=/run/wpa_supplicant
+update_config=1
+
+# network={
+#     ssid="My Wi-Fi"
+#     psk="my passphrase"
+# }

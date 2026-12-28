@@ -26,7 +26,7 @@ while [ "$stop" = 0 ]; do
         [ "$iface" = "lo" ] && continue
         # Only physical devices; skip bridges, veth, tun/tap, etc.
         [ -e "$path/device" ] || continue
-        # Leave wireless to iwd/wpa_supplicant once those are packaged.
+        # Leave wireless to the optional wpa_supplicant package.
         if [ -e "$path/wireless" ] || [ -e "$path/phy80211" ]; then
             continue
         fi

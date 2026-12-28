@@ -66,7 +66,9 @@ installer can put the kernel on the target disk. Common wired NIC drivers
 `network` service runs `udhcpc` automatically on wired Ethernet interfaces and
 writes `/etc/resolv.conf` from the lease. You can still configure an interface
 manually with `udhcpc -i eth0` (or `enp…`). Wireless needs firmware and a
-supplicant, which are not in the base image yet. At boot `/etc/peregrine/rc`
+supplicant: the `wpa_supplicant` package (with `libnl` and `openssl`) is in the
+package repository, but Wi-Fi firmware and automatic wireless setup are not in
+the base image yet. At boot `/etc/peregrine/rc`
 also enables zram swap (zstd, 50% of RAM capped at 4 GiB; tune or disable it
 in `/etc/peregrine/zram.conf`).
 
@@ -161,6 +163,7 @@ files later. Every install, upgrade and removal is appended to
 | `peregrine-init`| Rust PID 1 and service supervisor (`/sbin/init`)                 |
 | `kernel`        | Linux 6.18 LTS bzImage and stripped modules                      |
 | `peregrine-base`| `/etc` overlay, `os-release`, `rc`, `services.toml`, `/init`     |
+| `nano`          | GNU nano editor (default `$EDITOR`; no vim), with ncurses/terminfo  |
 
 Layout is traditional FHS, not merged-`/usr`: real `/bin`, `/sbin`, `/lib64`,
 `/usr/lib`. On x86-64 glibc puts the runtime shared objects and
