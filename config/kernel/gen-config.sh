@@ -109,6 +109,12 @@ enable CONFIG_INPUT_EVDEV
 # built yet: there is no Mesa/Wayland userspace to use them, and they dominate
 # kernel build time and initramfs size. Console output works through simpledrm
 # (UEFI) and VESA (BIOS). Add them back when the graphics stack is packaged.
+# Disable explicitly because the x86_64 defconfig enables i915 and virtio-gpu
+# built in by default.
+disable CONFIG_DRM_I915
+disable CONFIG_DRM_AMDGPU
+disable CONFIG_DRM_NOUVEAU
+disable CONFIG_DRM_VIRTIO_GPU
 module_ CONFIG_SND_HDA_INTEL
 module_ CONFIG_SND_USB_AUDIO
 # Built in, not modules: the live initramfs has no udev/modprobe, so the
