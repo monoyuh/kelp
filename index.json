@@ -1,0 +1,131 @@
+{
+  "format": 1,
+  "arch": "x86_64",
+  "generated": "2026-12-28T18:36:03Z",
+  "packages": [
+    {
+      "name": "busybox",
+      "version": "1.38.0",
+      "description": "BusyBox userland: POSIX shell, coreutils and system utilities",
+      "license": "GPL-2.0-only",
+      "depends": [
+        "glibc"
+      ],
+      "installed_size": 1074728,
+      "package_size": 600353,
+      "sha256": "c6e507f67eaae159af1010614bd35d8f941bf712d8250b48d3c3a06791faf2fd",
+      "path": "x86_64/busybox-1.38.0.prg"
+    },
+    {
+      "name": "dive",
+      "version": "0.3.0",
+      "description": "dive \u2014 Peregrine package manager (fast binary .prg installs)",
+      "license": "GPL-3.0-or-later",
+      "depends": [
+        "glibc",
+        "gcc-runtime"
+      ],
+      "installed_size": 2772072,
+      "package_size": 1179460,
+      "sha256": "b501f712f542b4cfc8678eb5c940f7ae8babf3221890bb979030e337939ce308",
+      "path": "x86_64/dive-0.3.0.prg"
+    },
+    {
+      "name": "gcc-runtime",
+      "version": "16.2.0",
+      "description": "GCC runtime libraries (libstdc++, libgcc_s)",
+      "license": "GPL-3.0-or-later WITH GCC-exception-3.1",
+      "depends": [
+        "glibc"
+      ],
+      "installed_size": 27901729,
+      "package_size": 7960209,
+      "sha256": "a50428cad6b279f7acdb995b482b35df9c589b0bd6a612f0e2b28c452631f016",
+      "path": "x86_64/gcc-runtime-16.2.0.prg"
+    },
+    {
+      "name": "glibc",
+      "version": "2.44",
+      "description": "GNU C Library runtime and development files",
+      "license": "LGPL-2.1-or-later",
+      "depends": [],
+      "installed_size": 82616668,
+      "package_size": 20540575,
+      "sha256": "8aaf3e6eedfbbda5b0960931f59f30e40696694886a013e8dc39c69f4f313c83",
+      "path": "x86_64/glibc-2.44.prg"
+    },
+    {
+      "name": "kernel",
+      "version": "6.18.71",
+      "description": "Linux 6.18.71 kernel and modules (x86-64, PREEMPT_DYNAMIC, ntsync, zram/zstd)",
+      "license": "GPL-2.0-only",
+      "depends": [],
+      "installed_size": 16591913,
+      "package_size": 12264850,
+      "sha256": "8a056158f90bdf8379e6b49fb2d7938dae67d111103ffcf981202eb39f827019",
+      "path": "x86_64/kernel-6.18.71.prg"
+    },
+    {
+      "name": "limine",
+      "version": "12.12.0",
+      "description": "Limine bootloader: host tool, BIOS/UEFI images for the live ISO and disk installs",
+      "license": "BSD-2-Clause",
+      "depends": [
+        "glibc"
+      ],
+      "installed_size": 4010900,
+      "package_size": 934337,
+      "sha256": "8034c7ebeaa728edf8ca0fd5d587cfbe5dc2283ca3b658e23392e361f2c82f3c",
+      "path": "x86_64/limine-12.12.0.prg"
+    },
+    {
+      "name": "peregrine-base",
+      "version": "0.3.0",
+      "description": "Peregrine Linux base files: /etc, boot scripts, service definitions",
+      "license": "GPL-3.0-or-later",
+      "depends": [
+        "glibc",
+        "gcc-runtime",
+        "busybox",
+        "dive",
+        "peregrine-init",
+        "peregrine-install",
+        "limine"
+      ],
+      "installed_size": 3595,
+      "package_size": 2307,
+      "sha256": "996b5e2b6f21c271ea3e6928e7184d25fc289f873ee72522b835a11a12569133",
+      "path": "x86_64/peregrine-base-0.3.0.prg"
+    },
+    {
+      "name": "peregrine-init",
+      "version": "0.3.0",
+      "description": "peregrine-init \u2014 PID 1 and service supervisor",
+      "license": "GPL-3.0-or-later",
+      "depends": [
+        "glibc",
+        "gcc-runtime"
+      ],
+      "installed_size": 620960,
+      "package_size": 273930,
+      "sha256": "cdd43c6d0b25f00243c254b837feb965a5b0f0186bc8611b3d1ffd9510ac4f62",
+      "path": "x86_64/peregrine-init-0.3.0.prg"
+    },
+    {
+      "name": "peregrine-install",
+      "version": "0.3.0",
+      "description": "peregrine-install \u2014 partition a disk and install Peregrine Linux (UEFI + BIOS)",
+      "license": "GPL-3.0-or-later",
+      "depends": [
+        "glibc",
+        "gcc-runtime",
+        "busybox",
+        "limine"
+      ],
+      "installed_size": 437696,
+      "package_size": 196822,
+      "sha256": "0b0e174d6a61fe03584c8935351269d2658bbcf0c4a18841e904e520bb951dd0",
+      "path": "x86_64/peregrine-install-0.3.0.prg"
+    }
+  ]
+}
