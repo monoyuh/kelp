@@ -1,7 +1,7 @@
 {
   "format": 1,
   "arch": "x86_64",
-  "generated": "2026-12-28T18:36:03Z",
+  "generated": "2026-12-28T19:16:30Z",
   "packages": [
     {
       "name": "busybox",
@@ -12,8 +12,8 @@
         "glibc"
       ],
       "installed_size": 1074728,
-      "package_size": 600353,
-      "sha256": "c6e507f67eaae159af1010614bd35d8f941bf712d8250b48d3c3a06791faf2fd",
+      "package_size": 600471,
+      "sha256": "a0395c01350602fefe7fb27a80ff2b4613c81122b3ae6f148251de7b975fe6d3",
       "path": "x86_64/busybox-1.38.0.prg"
     },
     {
@@ -61,8 +61,8 @@
       "license": "GPL-2.0-only",
       "depends": [],
       "installed_size": 16591913,
-      "package_size": 12264850,
-      "sha256": "8a056158f90bdf8379e6b49fb2d7938dae67d111103ffcf981202eb39f827019",
+      "package_size": 12264806,
+      "sha256": "65108a5a6e50e86e521feec350f0301f14866f1e72673844c54af639b0cef20f",
       "path": "x86_64/kernel-6.18.71.prg"
     },
     {
@@ -92,9 +92,9 @@
         "peregrine-install",
         "limine"
       ],
-      "installed_size": 3595,
-      "package_size": 2307,
-      "sha256": "996b5e2b6f21c271ea3e6928e7184d25fc289f873ee72522b835a11a12569133",
+      "installed_size": 7224,
+      "package_size": 3741,
+      "sha256": "aa14035a5e5941319c8c9133b307de0ed69d3e09ae7033e457629d7eacd871ea",
       "path": "x86_64/peregrine-base-0.3.0.prg"
     },
     {
@@ -122,9 +122,9 @@
         "busybox",
         "limine"
       ],
-      "installed_size": 437696,
-      "package_size": 196822,
-      "sha256": "0b0e174d6a61fe03584c8935351269d2658bbcf0c4a18841e904e520bb951dd0",
+      "installed_size": 467552,
+      "package_size": 208287,
+      "sha256": "7699c32a4f16622e337b450e2ae60c7484ec3cfd22d72d2d460e0142fc27d1b5",
       "path": "x86_64/peregrine-install-0.3.0.prg"
     }
   ]
