@@ -8,6 +8,10 @@ fetch_source "libXdmcp-$LIBXDMCP_VERSION.tar.xz" \
 SRC="$(extract_source "libXdmcp-$LIBXDMCP_VERSION.tar.xz" "libXdmcp-$LIBXDMCP_VERSION")"
 cd "$SRC"
 
+# libXdmcp's configure asks pkg-config for xproto and compiles against the
+# protocol headers from xorgproto.
+stage_deps_prefix "$WORK/libXdmcp-deps" xorgproto
+
 ./configure \
     --host="$TARGET" \
     --build=x86_64-pc-linux-gnu \

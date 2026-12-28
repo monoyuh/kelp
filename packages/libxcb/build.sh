@@ -10,7 +10,9 @@ fetch_source "libxcb-$LIBXCB_VERSION.tar.xz" \
 SRC="$(extract_source "libxcb-$LIBXCB_VERSION.tar.xz" "libxcb-$LIBXCB_VERSION")"
 cd "$SRC"
 
-DEPS_PKGS=(libXau libXdmcp xcb-proto)
+# xau.pc and xdmcp.pc carry `Requires: xproto`, so xorgproto must be
+# present for pkg-config to resolve them.
+DEPS_PKGS=(xorgproto libXau libXdmcp xcb-proto)
 for dep in "${DEPS_PKGS[@]}"; do
     [ -d "$WORK/stage/$dep/usr" ] \
         || die "libxcb: $WORK/stage/$dep missing (build $dep first)"

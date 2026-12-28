@@ -37,6 +37,7 @@ stage_deps_prefix "$DEPS" "${DEPS_PKGS[@]}"
     --without-jpeg \
     --without-j2k \
     --without-jxl \
+    --without-raw \
     --without-ps \
     --without-svg \
     --without-tiff \

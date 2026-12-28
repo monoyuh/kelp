@@ -8,6 +8,10 @@ fetch_source "libXau-$LIBXAU_VERSION.tar.xz" \
 SRC="$(extract_source "libXau-$LIBXAU_VERSION.tar.xz" "libXau-$LIBXAU_VERSION")"
 cd "$SRC"
 
+# libXau's configure asks pkg-config for xproto and compiles against the
+# protocol headers (Xos.h, Xthreads.h) from xorgproto.
+stage_deps_prefix "$WORK/libXau-deps" xorgproto
+
 ./configure \
     --host="$TARGET" \
     --build=x86_64-pc-linux-gnu \
