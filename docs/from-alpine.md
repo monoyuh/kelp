@@ -58,7 +58,7 @@ Alpine uses OpenRC init scripts under `/etc/init.d`. Peregrine's PID 1 reads
 ```toml
 [[service]]
 name = "ttyS0"
-exec = ["/bin/getty", "-n", "-l", "/bin/sh", "115200", "ttyS0", "vt100"]
+exec = ["/sbin/getty", "-n", "-l", "/bin/sh", "115200", "ttyS0", "vt100"]
 ```
 
 There is also a one-shot `/etc/peregrine/rc` hook that runs before services

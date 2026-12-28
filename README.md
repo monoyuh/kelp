@@ -159,7 +159,7 @@ services in `/etc/peregrine/services.toml`:
 ```toml
 [[service]]
 name = "tty1"
-exec = ["/bin/getty", "-n", "-l", "/bin/sh", "38400", "tty1", "linux"]
+exec = ["/sbin/getty", "-n", "-l", "/bin/sh", "38400", "tty1", "linux"]
 ```
 
 Services are respawned on exit with exponential backoff for crash loops.

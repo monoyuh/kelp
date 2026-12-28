@@ -288,7 +288,7 @@ fn emergency_spec() -> ServiceSpec {
     ServiceSpec {
         name: "emergency".into(),
         exec: vec![
-            "/bin/getty".into(),
+            "/sbin/getty".into(),
             "-n".into(),
             "-l".into(),
             "/bin/sh".into(),
@@ -453,7 +453,7 @@ mod tests {
         let text = r#"
 [[service]]
 name = "tty1"
-exec = ["/bin/getty", "-n", "-l", "/bin/sh", "38400", "tty1", "linux"]
+exec = ["/sbin/getty", "-n", "-l", "/bin/sh", "38400", "tty1", "linux"]
 
 [[service]]
 name = "oneshot"
