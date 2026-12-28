@@ -15,7 +15,7 @@ done
 
 export ROOT BUILD SOURCES TOOLCHAIN SYSROOT WORK REPO_OUT BIN_OUT KERNEL_OUT ARCH JOBS TARGET
 
-ALL_PACKAGES=(glibc gcc-runtime busybox dive peregrine-init kernel peregrine-base)
+ALL_PACKAGES=(glibc gcc-runtime busybox limine dive peregrine-init peregrine-install kernel peregrine-base)
 if [ "$#" -gt 0 ]; then
     packages=("$@")
 else
@@ -33,12 +33,13 @@ contains() {
 
 # ------------------------------------------------------------ Rust binaries
 mkdir -p "$BIN_OUT"
-log "Building Rust binaries (dive, peregrine-init) for $X86_64_LEVEL"
+log "Building Rust binaries (dive, peregrine-init, peregrine-install) for $X86_64_LEVEL"
 RUSTFLAGS="${RUSTFLAGS:-} -C target-cpu=$X86_64_LEVEL" \
     cargo build --release --locked --manifest-path "$ROOT/Cargo.toml" \
-    --bin dive --bin peregrine-init
+    --bin dive --bin peregrine-init --bin peregrine-install
 cp "$ROOT/target/release/dive" "$BIN_OUT/dive"
 cp "$ROOT/target/release/peregrine-init" "$BIN_OUT/peregrine-init"
+cp "$ROOT/target/release/peregrine-install" "$BIN_OUT/peregrine-install"
 
 # ------------------------------------------------------------------ kernel
 if contains kernel "${packages[@]}"; then

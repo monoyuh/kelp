@@ -16,8 +16,8 @@ that can replace an Alpine or Arch install for gaming and general use.
       services, respawn with backoff, orphan reaping, poweroff on signal.
 - [x] Linux 6.18 LTS kernel package (PREEMPT_DYNAMIC, HZ=1000, ntsync,
       zram/zstd, EFI, virtio, common drivers as modules).
-- [x] Base packages: glibc, gcc-runtime, busybox, dive, peregrine-init,
-      kernel, peregrine-base.
+- [x] Base packages: glibc, gcc-runtime, busybox, limine, dive,
+      peregrine-init, peregrine-install, kernel, peregrine-base.
 - [x] Live ISO (Limine hybrid BIOS/UEFI, zstd cpio initramfs) + QEMU smoke
       test at 512 MB RAM.
 - [x] `pkg-repo` branch published on every main build.
@@ -38,10 +38,14 @@ that can replace an Alpine or Arch install for gaming and general use.
 
 ## 0.4 — installable system
 
-- [ ] `peregrine-install` (Rust): partition an EFI + root disk, mkfs,
-      `dive --root` install, install Limine, write fstab/hostname/user, enable
-      root password or an admin user, optional zram swap. Interactive TUI or
-      plain prompts, plus a scripted `--config` mode for CI.
+- [x] `peregrine-install` (Rust, experimental): GPT (ESP + 1 MiB BIOS boot +
+      ext2 root), mkfs with BusyBox, copy the live rootfs, Limine UEFI
+      (`BOOTX64.EFI`) + BIOS (`limine bios-install`), fstab/hostname, direct
+      `root=PARTUUID` boot without initramfs.
+- [ ] Installer follow-ups: root password / admin user creation, optional
+      zram swap, `--config` scripted mode for CI, mounting the target ESP at
+      `/boot` on the installed system, module loading (`modprobe`) for NIC/GPU
+      modules on installed boot.
 - [ ] CI install test: install to a qcow2 in QEMU from the live ISO, reboot
       from the disk, reach a shell and run `dive`.
 - [ ] Persistent `pkg-repo` snapshots and release ISOs attached to GitHub

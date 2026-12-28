@@ -58,12 +58,27 @@ Or on real hardware (BIOS or UEFI) by writing the ISO to a USB stick
 The live system boots straight to a passwordless root shell on tty1 and on the
 serial port, supervised by `peregrine-init`. You can browse the system with
 BusyBox, inspect the package database with `dive list`, and power off with
-`poweroff -f`.
+`poweroff -f`. The live initramfs includes `/boot/vmlinuz-linux` so the
+installer can put the kernel on the target disk.
+
+To install Peregrine onto a disk from the live system (wipes the whole disk):
+
+```sh
+peregrine-install /dev/sdX          # asks you to type 'yes'
+peregrine-install --yes /dev/nvme0n1 --hostname peregrine
+```
+
+It creates a GPT with an EFI System Partition (`/boot`, FAT32), a 1 MiB BIOS
+boot partition and an ext2 root, copies the live root filesystem, writes
+`/etc/fstab` and `/etc/hostname`, and installs Limine for both UEFI and legacy
+BIOS boot. The installed kernel mounts the root partition directly by
+`PARTUUID` (no initramfs: AHCI, NVMe, USB storage and ext4 are built in).
 
 > **Status: v0.3.0, early.** The base system, package manager, init, kernel,
-> live ISO and binary repository all work and are tested in CI. There is no
-> disk installer, no desktop environment and no network manager yet — see
-> [ROADMAP.md](ROADMAP.md) for the plan (installer → packages → Wayland
+> live ISO and binary repository work and are tested in CI. `peregrine-install`
+> is new and experimental (no user/password setup, encryption or networking
+> configuration yet), and there is no desktop environment or network manager —
+> see [ROADMAP.md](ROADMAP.md) for the plan (installer → packages → Wayland
 > desktop → Wine/Steam compatibility).
 
 ## Packages and repositories
@@ -185,8 +200,8 @@ and verified against `config/sources.sha256`.
 ### CI pipeline (`.github/workflows/build.yml`)
 
 1. **test** — shell/Python syntax checks and `cargo test` for `dive` (34
-   unit tests + 13 end-to-end CLI tests against a synthetic repository) and
-   `peregrine-init` (4 tests).
+   unit tests + 13 end-to-end CLI tests against a synthetic repository),
+   `peregrine-init` (4 tests) and `peregrine-install` (9 tests).
 2. **toolchain** — restores the cached glibc toolchain, or builds it from
    source if the cache key changed (`toolchain.yml` keeps it warm on `main`).
 3. **packages** — builds Rust binaries, the kernel and every recipe, then

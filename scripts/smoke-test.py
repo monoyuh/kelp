@@ -85,6 +85,7 @@ def main() -> int:
         "cat /etc/os-release\n"
         "uname -r\n"
         "dive --version\n"
+        "peregrine-install --version\n"
         "dive list\n"
         "free -m\n"
         "echo __SMOKE_DONE__\n"
@@ -121,6 +122,7 @@ def main() -> int:
         ("peregrine-init: boot complete", "init boot complete"),
         ("-peregrine", "kernel release suffix"),
         ("dive ", "dive --version"),
+        ("peregrine-install ", "peregrine-install --version"),
         ("glibc", "glibc installed"),
         ("busybox", "busybox installed"),
         ("peregrine-init", "peregrine-init installed"),

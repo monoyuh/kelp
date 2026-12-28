@@ -368,6 +368,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "peregrine-install"
+version = "0.3.0"
+dependencies = [
+ "libc",
+]
+
+[[package]]
 name = "pkg-config"
 version = "0.3.34"
 source = "registry+https://github.com/rust-lang/crates.io-index"

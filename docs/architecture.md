@@ -119,6 +119,27 @@ dominated by the ramfs itself.
 Boot entries pass `rdinit=/sbin/init console=tty0 console=ttyS0,115200
 preempt=full` so serial consoles and virtual machines see the whole boot.
 
+## Disk installer
+
+`peregrine-install` (Rust, shipped in the live rootfs) writes a GPT with three
+partitions: a FAT32 EFI System Partition mounted at `/boot`, a 1 MiB BIOS boot
+partition for Limine, and an ext2 root partition occupying the rest of the
+disk. It formats them with BusyBox (`mkfs.vfat`, `mke2fs`), mounts them under
+a temporary directory, copies the live root filesystem (excluding pseudo
+filesystems), writes `/etc/fstab` and `/etc/hostname`, and places
+`EFI/BOOT/BOOTX64.EFI`, `vmlinuz-linux` and `limine.conf` on the ESP. After
+unmounting it runs `limine bios-install` to write the BIOS stage 1/2 into the
+BIOS boot partition.
+
+The installed system boots without an initramfs: the kernel command line
+passes `root=PARTUUID=... rw rootwait init=/sbin/init` and the storage
+drivers needed to find the root filesystem (AHCI, NVMe, USB storage) plus
+ext4 are built in. Because `/boot` is the ESP and `/boot/vmlinuz-linux` is
+present in the live initramfs, the installer can copy the kernel from the
+running live system. There is no user account or root password setup yet;
+the default console remains the same passwordless `getty -n -l /bin/sh`
+shell as the live ISO.
+
 ## Testing
 
 - `cargo test --workspace --locked`: 34 unit tests + 13 CLI end-to-end tests
@@ -126,8 +147,9 @@ preempt=full` so serial consoles and virtual machines see the whole boot.
   ordering, versioned dependency constraints, cycle/missing-dep errors,
   checksum mismatch aborting before any write, shared-file preservation on
   removal, reverse-dependency refusal, upgrade order, repos.conf,
-  search/info/sync/clean/history/verify) and 4 tests for `peregrine-init`'s
-  TOML parser.
+  search/info/sync/clean/history/verify), 4 tests for `peregrine-init`'s
+  TOML parser, and 9 tests for `peregrine-install` (GPT encoding/CRCs,
+  partition naming, hostname validation, fstab/Limine config).
   Version handling lives in `dive/src/version.rs` (dpkg-style comparison with
   epochs and `~` pre-releases) and `resolve.rs` (`Dep` specs `<`, `<=`, `=`,
   `>=`, `>`).

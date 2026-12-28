@@ -1,0 +1,13 @@
+[package]
+name = "peregrine-install"
+version = "0.3.0"
+edition = "2021"
+description = "Disk installer for Peregrine Linux (GPT + Limine + ext2 root)"
+license = "GPL-3.0-or-later"
+
+[[bin]]
+name = "peregrine-install"
+path = "src/main.rs"
+
+[dependencies]
+libc = "0.2"

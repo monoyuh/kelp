@@ -1,5 +1,5 @@
 [workspace]
-members = ["dive", "init"]
+members = ["dive", "init", "install"]
 resolver = "2"
 
 [profile.release]

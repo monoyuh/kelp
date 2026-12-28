@@ -27,7 +27,8 @@ mkdir -p "$ROOTFS" "$ISO_DIR/boot" "$ISO_DIR/EFI/BOOT"
 log "Installing the base system into the live root with dive"
 "$DIVE" --root "$ROOTFS" --repo "$REPO_OUT" --quiet add peregrine-base kernel
 
-for path in bin/busybox bin/sh sbin/init init usr/bin/dive etc/os-release \
+for path in bin/busybox bin/sh sbin/init init usr/bin/dive \
+            usr/bin/peregrine-install usr/bin/limine usr/share/limine/BOOTX64.EFI \
             lib64/ld-linux-x86-64.so.2 etc/peregrine/services.toml \
             etc/peregrine/rc boot/vmlinuz-linux; do
     [ -e "$ROOTFS/$path" ] || [ -L "$ROOTFS/$path" ] || die "rootfs is missing /$path"
@@ -37,9 +38,11 @@ done
 "$DIVE" --root "$ROOTFS" list
 
 log "Building the initramfs (zstd cpio of the root filesystem)"
+# /boot is included so the live system carries /boot/vmlinuz-linux, which
+# peregrine-install copies to the installed system's EFI partition.
 (
     cd "$ROOTFS"
-    find . -path ./boot -prune -o -print0 | LC_ALL=C sort -z \
+    find . -print0 | LC_ALL=C sort -z \
         | cpio --null -o --format=newc --owner=0:0 --reproducible 2>/dev/null
 ) | zstd -T0 -19 -q -f -o "$ISO_DIR/boot/initramfs-linux.img"
 
