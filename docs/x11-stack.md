@@ -1,0 +1,97 @@
+# 0.6 X11 desktop stack plan
+
+The 0.6 target is a small X11 desktop: **IceWM**, **underterm** as the
+default terminal, no display manager, no KDE/Qt, no Wayland requirement.
+This note records the build order and package names so the recipes can be
+added without guessing dependencies. Everything here is build-time planning;
+none of these packages are in `ALL_PACKAGES` yet.
+
+## Build-time helpers (CI only, not shipped)
+
+Besides the existing cross toolchain, CI needs `pkg-config` and (for meson
+projects) `meson` + `ninja-build` with host `python3`. These run on the
+runner only; they are never installed in the Kelp root filesystem.
+
+## Layer 1 — headers, protocol and base libraries
+
+Add recipes and entries in this order (dependency order matters because
+later recipes link against earlier `$WORK/stage/<pkg>` trees):
+
+| Package | Upstream role | Build system | Notes |
+| --- | --- | --- | --- |
+| `xorgproto` | X11 protocol headers | autotools/meson | headers only, installs into `/usr/include/X11` |
+| `xtrans` | X transport headers | autotools | header/script package needed by Xlib/xcb |
+| `libXau` | X authorization | autotools | needed by libxcb/libX11 |
+| `libXdmcp` | display manager control protocol | autotools | needed by libxcb/libX11 |
+| `xcbproto` | XML protocol descriptions | autotools/meson | installs `/usr/share/xcb`; libxcb build uses it |
+| `libxcb` | X protocol C binding | autotools | needs Python during build for protocol codegen; build `libxcb-shm`, `libxcb-xkb` etc. |
+| `libX11` | Xlib + `libX11-xcb` | autotools | core client library; produces `libX11-xcb.so` too |
+| `libXext` | X11 extensions | autotools | XShm/XShape etc. |
+| `libXrender` | Xrender | autotools | needs `libX11` |
+| `libXfixes`, `libXdamage`, `libXcomposite`, `libXrandr`, `libXinerama`, `libXcursor`, `libXRes`, `libXi`, `libICE`, `libSM` | small X11 client libraries | autotools | split recipes; add as needed by Xorg/IceWM; `libXcursor`/`libXrandr` need `libXrender`/`libXfixes` |
+| `libXpm` | XPM images | autotools | needs Xlib/Xext; useful for IceWM icons/theme |
+| `libfontenc`, `libXfont2`, `libxkbfile` | Xorg font/keymap support | autotools | needed by xorg-server |
+
+## Layer 2 — graphics/font foundations
+
+| Package | Build system | Notes |
+| --- | --- | --- |
+| `zlib` | autotools/configure | common compression dependency; already needed by future IMG/browser stack |
+| `libpng` | autotools/CMake | zlib |
+| `expat` | autotools/CMake | fontconfig XML parser |
+| `freetype` | autotools/meson | zlib + libpng; disable optional brotli/bzip2 unless needed |
+| `libXft` | autotools | needs `libX11`, `libXrender`, `freetype`, `fontconfig` |
+| `fontconfig` | autotools/meson | needs `freetype`, `expat`; installs config to `/etc/fonts` |
+| `harfbuzz` | meson | needs `freetype`; disable optional GLib/ICU/graphite unless used |
+| `pixman` | meson | CPU rasterizer; needed by Xorg/Cairo |
+| `imlib2` | autotools | needs `freetype`, `fontconfig`, `libpng`, zlib; disable optional JPEG/GIF/TIFF if not needed |
+
+Fonts: package a small default family (DejaVu Sans Mono + DejaVu Sans,
+plus Iosevka or Liberation Mono if size allows) and a `fontconfig` cache
+generation hook/startup step. `underterm` uses fontconfig names such as
+`DejaVu Sans Mono:pixelsize=14`.
+
+## Layer 3 — input, keyboard and the X server
+
+| Package | Build system | Notes |
+| --- | --- | --- |
+| `xkeyboard-config` | autotools/meson | runtime XKB data under `/usr/share/X11/xkb` |
+| `libxkbcommon` | meson | needs `xkeyboard-config` at runtime; optional X11 support needs `libX11`/`libxcb` |
+| `libevdev` | meson | input event library |
+| `libinput` | meson | needs `libevdev`; if no udev in Kelp, build without libudev and use evdev driver directly for Xorg |
+| `xkbcomp` | autotools | compiles keymaps; `libxkbfile` + `libX11` |
+| `libdrm` | meson | needed by modesetting driver; also future Mesa |
+| `xorg-server` | autotools/meson | build only modesetting + evdev + kbd drivers, no GLX/glamor/DRI/udev initially; installs `/usr/bin/Xorg`; symlink/launcher provides `X` |
+| `xinit`/`startx` | autotools | `startx` helper or tiny Rust launcher in Kelp 0.6 |
+
+Xorg needs `/var/lib/xkb` or `/tmp` writable for compiled keymaps; test
+under QEMU with `-vga std`/virtio-gpu? (kernel currently has no DRM drivers,
+so for first smoke test use VESA/framebuffer or add `CONFIG_DRM_VIRTIO_GPU`
+when Mesa/DRM begins).
+
+## Layer 4 — terminal, window manager, utilities
+
+| Package | Depends | Notes |
+| --- | --- | --- |
+| `underterm` | `libX11 libXext libXft libXrender libxcb imlib2 zlib fontconfig freetype harfbuzz` | Recipe already staged at `packages/underterm/` (pinned v1.8.0, X11-only). Builds `underterm-x11`, installs `underterm` symlink, terminfo (`underterm`, `underterm-256color`), desktop entry and config. Do not add to `ALL_PACKAGES` until every dependency stage above exists and the recipe builds cleanly. |
+| `icewm` | X11 client libs + `libXft`/`fontconfig`/`freetype` | C++ build; needs `gcc-runtime` (`libstdc++`). Ship a small default theme, menu and `/etc/skel/.icewm` prefs. |
+| `xterm` | X11 + Xft/fontconfig | Optional fallback terminal; no need to ship by default if underterm works. |
+| clipboard/screenshot tools | X11 | Add small `xclip`/`xsel` and `scrot`/`maim` equivalents only when needed |
+
+`icewm` and `underterm` can be tested without Mesa once Xorg modesetting
+works on QEMU/framebuffer; hardware GPU drivers (`i915`, `amdgpu`,
+`nouveau`) and Mesa become mandatory for real desktops/gaming in 0.6/0.7.
+When enabling GPU drivers, re-enable the kernel options explicitly disabled
+in `config/kernel/gen-config.sh` and split firmware into vendor packages.
+
+## Suggested first CI milestone
+
+1. Build and package `xorgproto` through `libxcb`/`libX11` and a minimal
+   `freetype`/`fontconfig`/`libXft` chain.
+2. Build `xorg-server` with modesetting + evdev/kbd and a QEMU smoke boot.
+3. Enable `underterm` and `icewm`, test `startx` from the tty in QEMU, then
+   add the 0.6 session launcher and default `~/.icewm` configuration.
+
+Keep every new package optional in `ALL_PACKAGES` until its dependency
+chain is in place; the base wired/offline shell and ISO should stay small
+until the desktop meta-package is added.
