@@ -123,6 +123,9 @@ stage_deps_prefix() {
     for dep in "$@"; do
         cp -a "$WORK/stage/$dep/." "$out/"
     done
+    # libtool archives embed the dependency's install libdir (/usr/lib) and
+    # break cross-staged links; pkg-config supplies the correct flags instead.
+    find "$out" -name '*.la' -delete
     export PKG_CONFIG_LIBDIR="$out/usr/lib/pkgconfig:$out/usr/share/pkgconfig"
     export PKG_CONFIG_PATH=""
     export PKG_CONFIG_SYSROOT_DIR="$out"

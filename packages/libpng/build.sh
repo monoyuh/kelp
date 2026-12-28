@@ -36,6 +36,7 @@ make -j"$JOBS"
 make DESTDIR="$STAGE" install
 
 rm -rf "$STAGE/usr/share/man" "$STAGE/usr/share/doc"
+rm -f "$STAGE"/usr/lib/*.la
 find "$STAGE/usr/lib" -maxdepth 1 -type f -name 'libpng*.so.*' \
     -exec "$TOOLCHAIN/bin/$TARGET-strip" --strip-unneeded {} +
 for f in usr/lib/libpng16.so.16 usr/include/png.h usr/lib/pkgconfig/libpng16.pc; do

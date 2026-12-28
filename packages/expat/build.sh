@@ -23,6 +23,7 @@ make -j"$JOBS"
 make DESTDIR="$STAGE" install
 
 rm -rf "$STAGE/usr/share/doc" "$STAGE/usr/share/man"
+rm -f "$STAGE"/usr/lib/*.la
 find "$STAGE/usr/lib" -maxdepth 1 -type f -name 'libexpat.so.*' \
     -exec "$TOOLCHAIN/bin/$TARGET-strip" --strip-unneeded {} +
 for f in usr/lib/libexpat.so.1 usr/include/expat.h usr/lib/pkgconfig/expat.pc; do

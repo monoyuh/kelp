@@ -41,6 +41,7 @@ make -j"$JOBS"
 make DESTDIR="$STAGE" install
 
 rm -rf "$STAGE/usr/share/doc" "$STAGE/usr/share/man"
+rm -f "$STAGE"/usr/lib/*.la
 find "$STAGE/usr/lib" -maxdepth 1 -type f -name 'libfreetype.so.*' \
     -exec "$TOOLCHAIN/bin/$TARGET-strip" --strip-unneeded {} +
 for f in usr/lib/libfreetype.so.6 usr/include/freetype2/ft2build.h usr/lib/pkgconfig/freetype2.pc; do
