@@ -27,16 +27,17 @@ if [ "${REBUILD_KERNEL:-0}" = "1" ] || [ ! -f "$KERNEL_OUT/vmlinuz-linux" ]; the
         printf '%s\n' "$config_hash" > "$stamp"
     fi
 
-    # GCC 16 defaults to C23. The 16-bit realmode code and the compressed/EFI
-    # stubs are built without an explicit -std, so pin them to gnu11.
-    if ! grep -q '^REALMODE_CFLAGS += -std=gnu11' "$SRC/arch/x86/Makefile"; then
-        sed -i '/^REALMODE_CFLAGS += -Wno-address-of-packed-member/a REALMODE_CFLAGS += -std=gnu11' \
-            "$SRC/arch/x86/Makefile"
-    fi
+    # The compressed boot stub and the EFI stub rebuild KBUILD_CFLAGS from
+    # scratch, so they would inherit our compiler's x86-64-v3 default. Boot
+    # code runs before the kernel knows about AVX; pin those stubs to plain
+    # x86-64 and GCC 16's C23 default back to gnu11. (The main kernel gets
+    # -march=x86-64 from arch/x86/Makefile already.)
     for makefile in drivers/firmware/efi/libstub/Makefile \
                     arch/x86/boot/compressed/Makefile; do
-        if ! grep -q '^KBUILD_CFLAGS += -std=gnu11' "$SRC/$makefile"; then
-            printf '\nKBUILD_CFLAGS += -std=gnu11\n' >> "$SRC/$makefile"
+        marker='# peregrine: generic x86-64 boot code'
+        if ! grep -q "$marker" "$SRC/$makefile"; then
+            printf '\n%s\nKBUILD_CFLAGS += -march=x86-64 -mtune=generic -mno-avx -mno-avx2 -std=gnu11\n' \
+                "$marker" >> "$SRC/$makefile"
         fi
     done
     # Some OpenSSL 3 builds ship no ENGINE symbols; we never use PKCS#11 keys.
@@ -56,7 +57,7 @@ if [ "${REBUILD_KERNEL:-0}" = "1" ] || [ ! -f "$KERNEL_OUT/vmlinuz-linux" ]; the
         STRIP="$TOOLCHAIN/bin/$TARGET-strip" \
         HOSTCC=gcc HOSTLD=ld HOSTAR=ar \
         HOSTCFLAGS="-std=gnu11 -O2" \
-        KCFLAGS="-march=x86-64 -mtune=generic -std=gnu11 -Wno-error" \
+        KCFLAGS="-std=gnu11 -Wno-error" \
         KCPPFLAGS="" \
         bzImage modules
 
