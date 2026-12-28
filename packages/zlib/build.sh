@@ -6,7 +6,7 @@ set -euo pipefail
 source "$ROOT/scripts/lib.sh"
 
 fetch_source "zlib-$ZLIB_VERSION.tar.xz" \
-    "https://zlib.net/zlib-$ZLIB_VERSION.tar.xz"
+    "https://github.com/madler/zlib/releases/download/v$ZLIB_VERSION/zlib-$ZLIB_VERSION.tar.xz"
 SRC="$(extract_source "zlib-$ZLIB_VERSION.tar.xz" "zlib-$ZLIB_VERSION")"
 cd "$SRC"
 

@@ -58,25 +58,41 @@ die() { printf '\033[1;31merror:\033[0m %s\n' "$*" >&2; exit 1; }
 # Fetch a pinned source tarball into $SOURCES and verify its SHA-256 against
 # config/sources.sha256.
 fetch_source() {
-    local file="$1" url="$2"
+    local file="$1" url="$2" expected got
     mkdir -p "$SOURCES"
-    if [ ! -s "$SOURCES/$file" ]; then
-        log "Fetching $file"
-        curl -fL --retry 3 --retry-delay 2 --connect-timeout 20 \
-            --speed-limit 1024 --speed-time 60 --max-time 600 \
-            -o "$SOURCES/$file.part" "$url"
-        mv "$SOURCES/$file.part" "$SOURCES/$file"
+    expected=$(pinned_sha256 "$file")
+    if [ -s "$SOURCES/$file" ] \
+        && [ "$(sha256sum "$SOURCES/$file" | awk '{print $1}')" = "$expected" ]; then
+        return 0
     fi
-    verify_source "$file"
+    # A cached file that fails verification is stale or truncated; drop it
+    # and fetch again instead of failing every later run on the bad copy.
+    rm -f "$SOURCES/$file" "$SOURCES/$file.part"
+    log "Fetching $file"
+    curl -fL --retry 3 --retry-delay 2 --connect-timeout 20 \
+        --speed-limit 1024 --speed-time 60 --max-time 600 \
+        -o "$SOURCES/$file.part" "$url"
+    got=$(sha256sum "$SOURCES/$file.part" | awk '{print $1}')
+    if [ "$got" != "$expected" ]; then
+        rm -f "$SOURCES/$file.part"
+        die "checksum mismatch for $file"
+    fi
+    mv "$SOURCES/$file.part" "$SOURCES/$file"
+}
+
+pinned_sha256() {
+    local file="$1" line
+    line=$(grep -F "  $file" "$ROOT/config/sources.sha256" || true)
+    [ -n "$line" ] || die "no checksum pinned for $file in config/sources.sha256"
+    printf '%s\n' "${line%% *}"
 }
 
 verify_source() {
     local file="$1"
-    local line
-    line=$(grep -F "  $file" "$ROOT/config/sources.sha256" || true)
-    [ -n "$line" ] || die "no checksum pinned for $file in config/sources.sha256"
-    echo "$line" | (cd "$SOURCES" && sha256sum -c --status -) \
-        || die "checksum mismatch for $file"
+    local expected got
+    expected=$(pinned_sha256 "$file")
+    got=$(sha256sum "$SOURCES/$file" 2>/dev/null | awk '{print $1}')
+    [ "$got" = "$expected" ] || die "checksum mismatch for $file"
 }
 
 # Extract $SOURCES/<archive> once into $WORK/src/<dirname>.
