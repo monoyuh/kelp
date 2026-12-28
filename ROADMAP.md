@@ -8,21 +8,25 @@ that can replace an Alpine or Arch install for gaming and general use.
 ## 0.3.x — solid base (current)
 
 - [x] glibc toolchain built from source in CI and cached (binutils 2.47, GCC
-      16.2, glibc 2.44) with x86-64-v3 defaults, PIE and SSP.
+      16.2, glibc 2.44) with x86-64-v3 defaults, no PIE/SSP, `-O3` userland.
 - [x] `dive`: add/del/upgrade/search/info/list/files/sync/clean, local +
-      HTTP repositories, dependency resolution, SHA-256 verification before
-      unpacking, manifest-based removal, `--root`/`--repo`/`--force`.
+      HTTP repositories, dependency resolution, no-hash installs for speed,
+      manifest-based removal, `--root`/`--repo`/`--force`.
 - [x] `kelp-init`: pseudo-fs mounts, hostname, one-shot rc, TOML
       services, respawn with backoff, orphan reaping, poweroff on signal.
 - [x] Linux 6.18 LTS kernel package (PREEMPT_DYNAMIC, HZ=1000, ntsync,
-      zram/zstd, EFI, virtio, common drivers as modules).
+      zram/zstd, EFI, virtio, common drivers as modules, `-O3`, mitigations
+      and KASLR disabled).
 - [x] Base packages: glibc, gcc-runtime, busybox, limine, dive,
       kelp-init, kelp-install, kernel, kelp-base.
 - [x] Live ISO (Limine hybrid BIOS/UEFI, zstd cpio initramfs) + QEMU smoke
       test at 512 MB RAM.
 - [x] `pkg-repo` branch published on every main build.
-- [ ] Signed repository metadata (Ed25519: index signed with a project key,
-      `dive` verifies; SHA-256 stays as the content check).
+- [x] Speed-first defaults: `-O3` kernel and userland, CPU mitigations,
+      KASLR, stack protector, audit/LSM and hardening checks disabled, boot
+      entries pass `mitigations=off nokaslr nowatchdog`; `dive` skips
+      download and per-file SHA-256 verification. Signed indexes and
+      hardening layers are intentionally not planned.
 - [ ] Transaction journal so an interrupted `dive add`/`del` can be completed
       or rolled back.
 - [x] Package file-conflict detection: `dive add` refuses to overwrite a path
@@ -31,8 +35,9 @@ that can replace an Alpine or Arch install for gaming and general use.
 - [x] Real version comparison (`1.2.3` vs `1.10`, `~rc1 < release`, epochs)
       and version constraints in dependencies (`>=`, `<=`, `=`, `>`, `<`);
       `upgrade` never downgrades an installed package.
-- [x] `dive verify`: installed files checked against SHA-256 recorded in
-      manifests at install time (reports missing/modified files, non-zero exit).
+- [x] `dive verify`: checks that installed files listed in manifests still
+      exist (fast existence check only; content hashing is deliberately
+      skipped).
 - [x] `dive history`: transaction log of installs/upgrades/removals
       (`/var/lib/dive/history.jsonl`).
 
@@ -50,7 +55,8 @@ that can replace an Alpine or Arch install for gaming and general use.
 - [x] `--config FILE` scripted installer mode (`key=value`, CLI overrides).
 - [x] zram swap at boot (zstd, 50% RAM capped at 4 GiB, `/etc/kelp/zram.conf`).
 - [ ] Installer follow-ups: module loading (`modprobe`) checks for NIC/audio
-      modules on installed boot, disk encryption (LUKS), resize/grow root.
+      modules on installed boot, resize/grow root. Disk encryption is not
+      planned: Kelp trades security for speed.
 - [x] CI install test (`scripts/install-test.py`): install to a sparse disk in
       QEMU from the live ISO, reboot, log in over serial and run `dive`.
 - [x] Persistent `pkg-repo` snapshots and release ISOs attached to GitHub
@@ -80,7 +86,7 @@ that can replace an Alpine or Arch install for gaming and general use.
 - [ ] Multi-user bits: `shadow` (passwd/useradd/chage), PAM optional, proper
       `/etc/skel`, default user creation at install.
 - [ ] Repository tooling: `dive repo-add` helper for local builds, delta or
-      cache proxy (`dive` already caches by SHA-256).
+      cache proxy (`dive` already caches archives by index key).
 - [ ] Documentation for packaging a new `.prg` and for mirroring `pkg-repo`.
 
 ## 0.6 — graphics, X11 and IceWM (no KDE)
@@ -100,7 +106,7 @@ and far below the RAM budget. No KDE/Qt desktop stack, no Wayland requirement.
 - [ ] **IceWM** package as the default session (plus a small default theme,
       menu and `~/.icewm` prefs), a terminal (`st`/`foot` X11/`xterm` or
       `alacritty`), `xterm`-compatible clipboard tooling, and a minimal X11
-      screenshot/lock tool as needed.
+      screenshot tool as needed.
 - [ ] Icon/theme basics and a menu wired to installed `.desktop` entries;
       no display manager required — start the session from the tty with
       `startx` via a small Rust launcher, `startx` fallback available.
@@ -131,10 +137,12 @@ and far below the RAM budget. No KDE/Qt desktop stack, no Wayland requirement.
 
 ## 1.0 — daily driver
 
-- [ ] Full installer with encryption (LUKS) and rollback-friendly packaging.
+- [ ] Full installer with rollback-friendly packaging and performance-focused
+      defaults.
 - [ ] Automated hardware test matrix (QEMU + at least one Haswell-era and one
       modern physical machine) with every release.
 - [ ] Stable repository contract: `index.json` format 1 frozen, package ABI
-      policy documented, security update process with signed indexes.
+      policy documented, fast unsigned update process (security hardening is
+      explicitly traded for speed).
 - [ ] Docs for switching from Alpine/Arch: command mapping, philosophy,
       differences (glibc, non-merged `/usr`, `dive`, `kelp-init`).

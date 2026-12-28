@@ -942,12 +942,12 @@ fn limine_conf(root_uuid: &str) -> String {
          /Kelp Linux\n\
          \x20   protocol: linux\n\
          \x20   kernel_path: boot():/vmlinuz-linux\n\
-         \x20   cmdline: root=PARTUUID={root_uuid} rw rootwait init=/sbin/init console=tty0 console=ttyS0,115200 preempt=full loglevel=4\n\
+         \x20   cmdline: root=PARTUUID={root_uuid} rw rootwait init=/sbin/init console=tty0 console=ttyS0,115200 preempt=full mitigations=off nokaslr nowatchdog loglevel=4\n\
          \n\
          /Kelp Linux (verbose)\n\
          \x20   protocol: linux\n\
          \x20   kernel_path: boot():/vmlinuz-linux\n\
-         \x20   cmdline: root=PARTUUID={root_uuid} rw rootwait init=/sbin/init console=tty0 console=ttyS0,115200 preempt=full loglevel=7\n"
+         \x20   cmdline: root=PARTUUID={root_uuid} rw rootwait init=/sbin/init console=tty0 console=ttyS0,115200 preempt=full mitigations=off nokaslr nowatchdog loglevel=7\n"
     )
 }
 

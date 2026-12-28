@@ -6,7 +6,7 @@
 #[cfg(test)]
 use std::collections::BTreeMap;
 use std::fs;
-use std::io::{Read, Write};
+use std::io::{self, Read};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -144,19 +144,19 @@ impl Repo {
         Ok(index)
     }
 
-    /// Download (or copy) a package archive into the content-addressed cache
-    /// and verify its SHA-256 before returning the cached path.
+    /// Download (or copy) a package archive into the cache and return its
+    /// path. Kelp skips SHA-256 verification on fetch: install speed beats
+    /// integrity checks, and the index hash is only used as a cache key.
     pub fn fetch_package(&self, pkg: &Package, root: &Path) -> Result<PathBuf, String> {
         let cache_dir = root.join("var/cache/dive/pkgs");
         fs::create_dir_all(&cache_dir)
             .map_err(|e| format!("cannot create {}: {e}", cache_dir.display()))?;
         let dest = cache_dir.join(format!("{}.prg", pkg.sha256));
-        if dest.is_file() && file_sha256(&dest)? == pkg.sha256 {
+        if dest.is_file() {
             return Ok(dest);
         }
 
         let tmp = dest.with_extension("prg.part");
-        let mut hasher = Sha256::new();
         {
             let mut out = fs::File::create(&tmp)
                 .map_err(|e| format!("cannot create {}: {e}", tmp.display()))?;
@@ -165,7 +165,7 @@ impl Repo {
                     let src = dir.join(&pkg.path);
                     let mut input = fs::File::open(&src)
                         .map_err(|e| format!("cannot open {}: {e}", src.display()))?;
-                    copy_hashed(&mut input, &mut out, &mut hasher)?;
+                    io::copy(&mut input, &mut out).map_err(|e| e.to_string())?;
                 }
                 None => {
                     let url = format!("{}/{}", self.base, pkg.path.trim_start_matches('/'));
@@ -174,20 +174,9 @@ impl Repo {
                         .call()
                         .map_err(|e| format!("failed to fetch {url}: {e}"))?;
                     let mut input = response.into_reader();
-                    copy_hashed(&mut input, &mut out, &mut hasher)?;
+                    io::copy(&mut input, &mut out).map_err(|e| e.to_string())?;
                 }
             }
-            out.flush().map_err(|e| e.to_string())?;
-        }
-        let got = hex::encode(hasher.finalize());
-        if !got.eq_ignore_ascii_case(&pkg.sha256) {
-            let _ = fs::remove_file(&tmp);
-            return Err(format!(
-                "checksum mismatch for {}: expected {}, got {}",
-                pkg.label(),
-                pkg.sha256,
-                got
-            ));
         }
         fs::rename(&tmp, &dest).map_err(|e| format!("cannot store {}: {e}", dest.display()))?;
         Ok(dest)
@@ -213,35 +202,6 @@ fn read_index(path: &Path) -> Result<Index, String> {
         ));
     }
     Ok(index)
-}
-
-fn copy_hashed(input: &mut dyn Read, out: &mut fs::File, hasher: &mut Sha256) -> Result<u64, String> {
-    let mut buf = [0u8; 128 * 1024];
-    let mut total = 0u64;
-    loop {
-        let n = input.read(&mut buf).map_err(|e| e.to_string())?;
-        if n == 0 {
-            break;
-        }
-        hasher.update(&buf[..n]);
-        out.write_all(&buf[..n]).map_err(|e| e.to_string())?;
-        total += n as u64;
-    }
-    Ok(total)
-}
-
-fn file_sha256(path: &Path) -> Result<String, String> {
-    let mut f = fs::File::open(path).map_err(|e| e.to_string())?;
-    let mut hasher = Sha256::new();
-    let mut buf = [0u8; 128 * 1024];
-    loop {
-        let n = f.read(&mut buf).map_err(|e| e.to_string())?;
-        if n == 0 {
-            break;
-        }
-        hasher.update(&buf[..n]);
-    }
-    Ok(hex::encode(hasher.finalize()))
 }
 
 fn write_atomic(path: &Path, data: &[u8]) -> Result<(), String> {

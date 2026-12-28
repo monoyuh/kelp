@@ -38,6 +38,43 @@ disable CONFIG_HZ_100
 disable CONFIG_NO_HZ_FULL
 enable CONFIG_NO_HZ_IDLE
 
+# --------------------------------------------------- speed over security
+# Performance is Kelp's first priority. Build the kernel at -O3 and strip
+# exploit mitigations, stack protector, KASLR, hardened allocator/copy checks,
+# audit and LSM layers. Boot entries also pass "mitigations=off nokaslr".
+disable CONFIG_CC_OPTIMIZE_FOR_PERFORMANCE
+disable CONFIG_CC_OPTIMIZE_FOR_SIZE
+enable CONFIG_CC_OPTIMIZE_FOR_PERFORMANCE_O3
+disable CONFIG_CPU_MITIGATIONS
+disable CONFIG_PAGE_TABLE_ISOLATION
+disable CONFIG_RETPOLINE
+disable CONFIG_MITIGATION_RETPOLINE
+disable CONFIG_RANDOMIZE_BASE
+disable CONFIG_RANDOMIZE_MEMORY
+disable CONFIG_STACKPROTECTOR
+disable CONFIG_STACKPROTECTOR_REGULAR
+disable CONFIG_STACKPROTECTOR_STRONG
+disable CONFIG_VMAP_STACK
+disable CONFIG_HARDENED_USERCOPY
+disable CONFIG_FORTIFY_SOURCE
+disable CONFIG_INIT_ON_ALLOC_DEFAULT_ON
+disable CONFIG_INIT_ON_FREE_DEFAULT_ON
+disable CONFIG_INIT_STACK_ALL_ZERO
+enable CONFIG_INIT_STACK_NONE
+disable CONFIG_ZERO_CALL_USED_REGS
+disable CONFIG_SLAB_FREELIST_HARDENED
+disable CONFIG_SLAB_FREELIST_RANDOM
+disable CONFIG_SHUFFLE_PAGE_ALLOCATOR
+disable CONFIG_RANDOM_KMALLOC_CACHES
+disable CONFIG_BUG_ON_DATA_CORRUPTION
+disable CONFIG_DEBUG_LIST
+disable CONFIG_LIST_HARDENED
+disable CONFIG_SCHED_STACK_END_CHECK
+disable CONFIG_AUDIT
+disable CONFIG_AUDITSYSCALL
+disable CONFIG_SECURITY
+disable CONFIG_SECURITYFS
+
 # Wine/Proton: NT synchronization primitives (ntsync) avoid spin-waiting.
 enable CONFIG_NTSYNC
 

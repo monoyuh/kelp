@@ -35,14 +35,15 @@ Kelp is a from-scratch rebuild — not Arch, not Alpine and not a respin of anyt
 | | |
 |---|---|
 | **glibc, never musl** | Alpine is tiny and fast, but musl breaks a class of software people actually run — notably Wine/Proton games (osu!stable, Steam titles). Kelp keeps the small footprint without the second-libc workaround: ordinary glibc binaries run directly on the host. |
-| **Binary packages built in CI** | `dive` installs zstd `.prg` archives from a static repository, verifies SHA-256 before touching the root, resolves dependencies, and unpacks in-process — no `tar`/`gzip` subprocesses, no daemon, no lock files. Users never compile. |
+| **Binary packages built in CI** | `dive` installs zstd `.prg` archives from a static repository, resolves dependencies, and unpacks in-process — no `tar`/`gzip` subprocesses, no daemon, no lock files, and no checksum hashing on install. Users never compile. |
 | **Rust systems layer** | `dive` (package manager), `kelp-init` (PID 1 / service supervisor) and `kelp-install` (disk installer) are memory-safe Rust. The rest of the base userland is BusyBox. |
 | **Tiny by default** | glibc, a GCC runtime, BusyBox, the kernel, config glue, `nano` + `ncurses`, and nothing extra. The live image boots to a shell in 512 MB of RAM with room to spare. |
 | **Haswell floor, built in** | GCC is configured with `--with-arch=x86-64-v3` and Rust with `-C target-cpu=x86-64-v3`, so AVX2/FMA/BMI2 are available throughout without per-package flags. |
+| **Speed over hardening** | Performance is the first priority: PIE and stack protector are off by default for C/C++/glibc builds, userland is built at `-O3`, the kernel is built at `-O3` with CPU mitigations, KASLR, audit and hardening checks disabled, and `dive` skips archive/file SHA-256 verification. `mitigations=off nokaslr nowatchdog` are on every boot entry. |
 | **Your own boot chain** | Our own glibc cross-toolchain, Linux 6.18 LTS kernel, hybrid BIOS/UEFI Limine ISO, direct `root=PARTUUID` boot without an initramfs on installed systems. |
 
 > [!NOTE]
-> **Status: v0.3.0, early.** The base system, package manager, init, kernel, live ISO and binary repository work and are tested in CI. `kelp-install` is experimental (no disk encryption yet). There is no desktop environment or network manager yet — wired DHCP, zram swap, `nano`, and the optional `wpa_supplicant` package work, while the X11 + **IceWM** desktop (no KDE, no Wayland requirement) is next. See [ROADMAP.md](ROADMAP.md).
+> **Status: v0.3.0, early.** The base system, package manager, init, kernel, live ISO and binary repository work and are tested in CI. `kelp-install` is experimental (no disk encryption — intentionally traded for speed). There is no desktop environment or network manager yet — wired DHCP, zram swap, `nano`, and the optional `wpa_supplicant` package work, while the X11 + **IceWM** desktop (no KDE, no Wayland requirement) is next. See [ROADMAP.md](ROADMAP.md). Kelp is deliberately **speed-first**: build-time hardening, exploit mitigations and install-time hash checks are traded away for speed and minimal overhead.
 
 <div align="center">
   <img src="docs/assets/kelp-terminal.svg" alt="Kelp Linux serial console" width="88%">
@@ -130,14 +131,14 @@ dive upgrade                    # upgrade everything installed (never downgrades
 dive del hello                  # remove (refuses to break dependencies)
 dive list                       # installed packages
 dive files nano                 # files owned by a package
-dive verify                     # check installed files against recorded SHA-256
+dive verify                     # check installed files still exist (no hashing)
 dive history                    # transaction log of installs, upgrades, removals
 dive --root /mnt add kelp-base kernel   # install into another root
 ```
 
 Dependencies in package metadata may carry version constraints (`libfoo>=2.0`, `bar=1.2-1`, `baz<3`). Versions use a dpkg-style comparison (`1.10 > 1.9`, `1.0~rc1 < 1.0`, optional `epoch:`), so `dive upgrade` and versioned dependencies always pick the newer release. `dive add` upgrades an already-installed dependency if needed.
 
-`dive` verifies every archive against the SHA-256 in the index, fetches all archives of a transaction before unpacking any, and scans archive file lists first so it can refuse to overwrite a path owned by another package (`--force` overrides). Each installed package has a JSON manifest in `/var/lib/dive/installed/` with SHA-256 hashes of every file; each transaction is appended to `/var/lib/dive/history.jsonl`.
+`dive` fetches all archives of a transaction before unpacking any, skips checksum hashing on downloads and installs (the index SHA-256 is only a cache filename), and scans archive file lists first so it can refuse to overwrite a path owned by another package (`--force` overrides). `dive verify` only checks that files listed in the manifest still exist. Each installed package has a JSON manifest in `/var/lib/dive/installed/`; each transaction is appended to `/var/lib/dive/history.jsonl`.
 
 ## Under the hood
 
@@ -147,7 +148,7 @@ flowchart LR
     A["Pinned upstream sources<br/>config/sources.sha256"] --> B["Cross-toolchain<br/>binutils · GCC 16 · glibc 2.44"]
     B --> C["GitHub Actions CI"]
     C --> D["Binary .prg repository<br/>pkg-repo branch"]
-    D --> E["dive<br/>resolve · verify · install"]
+    D --> E["dive<br/>resolve · fetch · install"]
     E --> F["Live ISO<br/>Limine BIOS + UEFI"]
     E --> G["Installed disk<br/>GPT · Limine · ext2"]
 ```
@@ -166,7 +167,7 @@ Services are respawned on exit with exponential backoff for crash loops. `SIGTER
 
 ### Kernel
 
-Linux 6.18 LTS, generated by `config/kernel/gen-config.sh` from the upstream x86-64 defconfig: `PREEMPT_DYNAMIC` (live ISO boots with `preempt=full`), `HZ=1000`, `CONFIG_NTSYNC` (NT synchronization primitives for Wine/Proton), zram with zstd, overlayfs, cgroup v2, namespaces, seccomp, EFI/VESA framing and DRM fbdev console, virtio, and common network/audio drivers as modules; no debug info, tracing or module signature payload. Hardware GPU drivers (i915/amdgpu/nouveau/virtio-gpu) are left out until a Mesa/Wayland userspace is packaged. USB HID, xHCI/EHCI, PS/2 keyboard, AHCI and NVMe are built in because the live initramfs has no udev or module loader. Userspace targets x86-64-v3; the kernel itself is generic x86-64 so early boot and EFI stubs never see AVX.
+Linux 6.18 LTS, generated by `config/kernel/gen-config.sh` from the upstream x86-64 defconfig: built for speed with `CONFIG_CC_OPTIMIZE_FOR_PERFORMANCE_O3` and no stack protector, KASLR, CPU mitigations, audit or security/LSM stack (boot entries pass `mitigations=off nokaslr nowatchdog`); `PREEMPT_DYNAMIC` (live ISO boots with `preempt=full`), `HZ=1000`, `CONFIG_NTSYNC` (NT synchronization primitives for Wine/Proton), zram with zstd, overlayfs, cgroup v2, namespaces, seccomp, EFI/VESA framing and DRM fbdev console, virtio, and common network/audio drivers as modules; no debug info, tracing or module signature payload. Hardware GPU drivers (i915/amdgpu/nouveau/virtio-gpu) are left out until a Mesa/Wayland userspace is packaged. USB HID, xHCI/EHCI, PS/2 keyboard, AHCI and NVMe are built in because the live initramfs has no udev or module loader. Userspace targets x86-64-v3; the kernel itself is generic x86-64 so early boot and EFI stubs never see AVX.
 
 ### Layout
 

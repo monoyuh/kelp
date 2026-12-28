@@ -7,11 +7,9 @@
 
 use std::collections::BTreeMap;
 use std::fs;
-use std::io::Read;
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
-use sha2::{Digest, Sha256};
 
 use crate::repo::Package;
 
@@ -35,10 +33,6 @@ pub struct Installed {
     /// Paths relative to the installation root, as written by the archive.
     #[serde(default)]
     pub files: Vec<String>,
-    /// SHA-256 of each regular file at installation time, keyed by relative
-    /// path. Absent in manifests written before `dive verify` existed.
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    pub file_hashes: BTreeMap<String, String>,
     /// Unix timestamp (seconds) of installation.
     pub installed_at: u64,
 }
@@ -56,44 +50,9 @@ impl Installed {
             sha256: pkg.sha256.clone(),
             path: pkg.path.clone(),
             files,
-            file_hashes: BTreeMap::new(),
             installed_at,
         }
     }
-}
-
-/// SHA-256 of a single file on disk, as lowercase hex.
-pub fn hash_file(path: &Path) -> Result<String, String> {
-    let mut file = fs::File::open(path).map_err(|e| format!("cannot read {}: {e}", path.display()))?;
-    let mut hasher = Sha256::new();
-    let mut buf = [0u8; 64 * 1024];
-    loop {
-        let n = file
-            .read(&mut buf)
-            .map_err(|e| format!("cannot read {}: {e}", path.display()))?;
-        if n == 0 {
-            break;
-        }
-        hasher.update(&buf[..n]);
-    }
-    Ok(hex::encode(hasher.finalize()))
-}
-
-/// Record SHA-256 hashes for the regular files of a freshly installed package.
-pub fn hash_installed_files(root: &Path, files: &[String]) -> BTreeMap<String, String> {
-    let mut out = BTreeMap::new();
-    for rel in files {
-        let path = root.join(rel);
-        match fs::symlink_metadata(&path) {
-            Ok(meta) if meta.file_type().is_file() => {
-                if let Ok(hash) = hash_file(&path) {
-                    out.insert(rel.clone(), hash);
-                }
-            }
-            _ => {}
-        }
-    }
-    out
 }
 
 /// One recorded package transaction (`var/lib/dive/history.jsonl`).

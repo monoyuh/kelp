@@ -35,8 +35,8 @@ scripts/smoke-test.py (QEMU, 512 MB)  ──►  build/smoke.log
 2. Linux 6.18.71 headers installed into the sysroot
 3. GCC 16.2.0 stage 1: C only, `--without-headers --with-newlib`,
    `all-gcc` + `all-target-libgcc`
-4. glibc 2.44: `--prefix=/usr --libdir=/usr/lib --enable-kernel=5.10
-   --disable-nscd`, installed with `DESTDIR=$SYSROOT`.
+4. glibc 2.44: `CFLAGS=-O3 -pipe`, `--prefix=/usr --libdir=/usr/lib
+   --enable-kernel=5.10 --disable-nscd`, installed with `DESTDIR=$SYSROOT`.
    The stage-1 toolchain has no C++ frontend, so glibc is configured with
    `CXX=false`; otherwise autoconf picks up the host `g++` for its test
    support programs. On x86-64 glibc's own target fragment sets
@@ -44,9 +44,11 @@ scripts/smoke-test.py (QEMU, 512 MB)  ──►  build/smoke.log
    `ld-linux-x86-64.so.2` land in `/lib64` while development files land in
    `/usr/lib`. (If a build ever installs the loader in `/usr/lib`, the script
    adds a relative `/lib64` symlink.)
-5. GCC 16.2.0 stage 2: C and C++ (`libstdc++`), `--enable-default-pie
-   --enable-default-ssp --with-arch=x86-64-v3 --with-tune=generic
-   --disable-multilib --disable-libsanitizer`. Because the sysroot sits
+5. GCC 16.2.0 stage 2: C and C++ (`libstdc++`), `--with-arch=x86-64-v3
+   --with-tune=generic --disable-multilib --disable-libsanitizer`. The
+   compiler is built without PIE or stack-protector defaults: Kelp chooses
+   speed over hardening. Package recipes source `scripts/lib.sh`, which
+   exports `-O3 -pipe` and `-Wl,-O1,--as-needed` for userland builds. Because the sysroot sits
    inside `--prefix`, configure defines `TARGET_SYSTEM_ROOT_RELOCATABLE`;
    the build strips that define from the generated `gcc/Makefile` so the
    compiler in the build tree uses the absolute sysroot instead of
@@ -69,8 +71,9 @@ Ubuntu 24.04) is older than the distribution's (2.44), so the binaries run
 unchanged. Rust's `std` needs `libgcc_s.so.1`, which `gcc-runtime` provides.
 
 - `dive` has no async runtime: plain blocking `ureq` + rustls for HTTP(S),
-  `tar` + `zstd` for extraction, `sha2` for hashing, `serde_json` for
-  indexes/manifests.
+  `tar` + `zstd` for extraction, `serde_json` for indexes/manifests.
+  `sha2` only derives the short index-cache key; downloads and installed
+  files are not hashed (speed over integrity).
 - `kelp-init` has three dependencies: `libc`, `serde`, `toml`. The main
   loop is a 100 ms poll over direct children plus a `waitpid(-1, WNOHANG)`
   orphan reaper; statuses collected by the reaper are handed back to the
@@ -94,13 +97,13 @@ Extraction rules in `dive`:
 - dependency entries may carry version constraints (`foo>=1.2`, `foo=1.0`,
   `foo<2`); resolution refuses a repository version that does not satisfy a
   constraint and `upgrade` only moves forward (newer wins, no downgrades);
-- all archives of a transaction are fetched and SHA-256 verified before the
-  first file is unpacked;
+- all archives of a transaction are fetched before the first file is
+  unpacked, with no SHA-256 verification on fetch (speed over integrity);
 - installation state is one JSON manifest per package under
-  `/var/lib/dive/installed/`, including the SHA-256 of every regular file as
-  installed; `dive verify` recomputes them to detect missing or modified
-  files; removal deletes only files not owned by another installed package
-  and prunes empty parent directories.
+  `/var/lib/dive/installed/` with its file list (no per-file hashes).
+  `dive verify` only checks that listed files still exist; removal deletes
+  only files not owned by another installed package and prunes empty parent
+  directories.
 
 ## Root filesystem and boot
 
@@ -117,7 +120,9 @@ dominated by the ramfs itself.
 `limine.conf` on top, adds Limine's El Torito/EFI boot images through
 `xorriso -as mkisofs`, and runs `limine bios-install` for the hybrid MBR.
 Boot entries pass `rdinit=/sbin/init console=tty0 console=ttyS0,115200
-preempt=full` so serial consoles and virtual machines see the whole boot.
+preempt=full mitigations=off nokaslr nowatchdog` so serial consoles and
+virtual machines see the whole boot and the kernel runs without exploit
+mitigations, KASLR or watchdog overhead.
 The cpio includes `/boot/vmlinuz-linux` so the live system can install its
 kernel onto a target disk. USB HID/xHCI/EHCI, PS/2 keyboard, AHCI, NVMe and
 common wired NIC drivers are built into the kernel (not modules) because
@@ -144,7 +149,8 @@ on the ESP. After unmounting it runs `limine bios-install` to write the BIOS
 stage 1/2 into the BIOS boot partition.
 
 The installed system boots without an initramfs: the kernel command line
-passes `root=PARTUUID=... rw rootwait init=/sbin/init` and the storage
+passes `root=PARTUUID=... rw rootwait init=/sbin/init ... mitigations=off
+nokaslr nowatchdog` and the storage
 drivers needed to find the root filesystem (AHCI, NVMe, USB storage) plus
 ext4 are built in. `kelp-init` mounts the pseudo-filesystems and then
 mounts the entries in `/etc/fstab` (resolving `PARTUUID=` through
@@ -171,9 +177,9 @@ ISO.
 - `cargo test --workspace --locked`: 34 unit tests + 13 CLI end-to-end tests
   for `dive` (real `.prg` archives in a temporary repository; dependency
   ordering, versioned dependency constraints, cycle/missing-dep errors,
-  checksum mismatch aborting before any write, shared-file preservation on
+  corrupt-archive failure before any write, shared-file preservation on
   removal, reverse-dependency refusal, upgrade order, repos.conf,
-  search/info/sync/clean/history/verify), 6 tests for `kelp-init`'s
+  search/info/sync/clean/history/existence-only verify), 6 tests for `kelp-init`'s
   TOML parser and fstab/options handling, and 13 tests for
   `kelp-install` (GPT encoding/CRCs, partition naming, hostname/user
   validation, config parsing, fstab/Limine config, shadow updates and login

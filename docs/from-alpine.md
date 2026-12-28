@@ -47,8 +47,9 @@ running by default.
 
 `dive` has no transaction database server and no lock files: installed state
 is one JSON manifest per package in `/var/lib/dive/installed/`, written
-atomically (`.part` + rename). A transaction downloads and SHA-256-verifies
-every archive before unpacking any file.
+atomically (`.part` + rename). A transaction downloads every archive before
+unpacking any file, but skips checksum hashing: Kelp trades security checks
+for install speed.
 
 ## Services
 

@@ -4,8 +4,10 @@
 # Builds a self-contained cross toolchain with glibc (no musl anywhere):
 #   binutils -> Linux headers -> gcc (stage 1) -> glibc -> gcc (stage 2)
 #
-# The compiler defaults to the Haswell-level baseline (x86-64-v3) with PIE and
-# stack protector on, so every later package gets those defaults for free.
+# The compiler defaults to the Haswell-level baseline (x86-64-v3) and is
+# deliberately built without PIE or stack-protector defaults: Kelp chooses
+# speed over hardening, so every later package gets the fast defaults.
+# Userland is compiled at -O3 wherever a recipe honours CFLAGS.
 #
 # Usage: ./toolchain/build.sh
 # Env:   JOBS, BUILD_DIR (default ./build), SOURCES_DIR, CACHE_DIR, TOOLCHAIN_DIR
@@ -145,7 +147,7 @@ if ! step_done glibc; then
     # libstdc++), so glibc must not pick up the *host* g++ for its test
     # helpers. configure detects the unusable C++ compiler and builds its
     # support helpers in C instead.
-    CC="$TARGET-gcc" CXX=false AR="$TARGET-ar" RANLIB="$TARGET-ranlib" \
+    CFLAGS="-O3 -pipe" CC="$TARGET-gcc" CXX=false AR="$TARGET-ar" RANLIB="$TARGET-ranlib" \
     "$WORK/src/glibc-$GLIBC_VERSION/configure" \
         --prefix=/usr \
         --host="$TARGET" \
@@ -188,8 +190,6 @@ if ! step_done gcc-pass2; then
         --enable-languages=c,c++ \
         --enable-shared \
         --enable-threads=posix \
-        --enable-default-pie \
-        --enable-default-ssp \
         --with-arch="$X86_64_LEVEL" \
         --with-tune=generic \
         --with-pkgversion="Kelp Linux $KELP_VERSION" \

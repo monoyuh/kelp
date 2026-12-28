@@ -70,8 +70,9 @@ make INSTALL_ROOT="$STAGE" install
 
 Notes:
 
-- `$TARGET-gcc` already defaults to x86-64-v3, PIE and stack protector; do not
-  add `-march=native`.
+- `$TARGET-gcc` already defaults to x86-64-v3 with PIE and stack protector
+  off, and `scripts/lib.sh` exports `CFLAGS=-O3 -pipe`; do not add
+  `-march=native`. Kelp deliberately trades hardening for speed.
 - Install into traditional FHS paths (`/bin`, `/sbin`, `/usr/bin`, `/usr/lib`,
   `/usr/share`). Runtime shared libraries belong in `/usr/lib`; `/lib64` is
   reserved for glibc's loader and libc. `/lib64/ld-linux-x86-64.so.2` is the
@@ -109,8 +110,9 @@ rejects absolute paths, `..` and `PaxHeader` entries.
 ```
 
 Use `dive clean` to clear the download cache, `dive --refresh` to re-read
-remote indexes, `dive verify` to confirm the installed files still match
-the hashes recorded when they were installed.
+remote indexes, `dive verify` to confirm installed files still exist. Kelp
+does not hash package downloads or installed files; `verify` is a fast
+existence check.
 
 ## Local repositories and mirrors
 

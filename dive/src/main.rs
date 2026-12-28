@@ -1,8 +1,8 @@
 //! dive — the Kelp Linux package manager.
 //!
 //! Fast, dependency-resolving binary package installs from `.prg` archives:
-//! zstd-compressed tarballs fetched from local or HTTP repositories, verified
-//! against SHA-256 from the repository index, and unpacked in-process.
+//! zstd-compressed tarballs fetched from local or HTTP repositories and
+//! unpacked in-process. Kelp skips integrity hashing on install for speed.
 
 mod archive;
 mod repo;
@@ -36,7 +36,7 @@ COMMANDS:
     info <PKG>              Show details about a package
     list, ls                List installed packages
     files <PKG>             List files owned by an installed package
-    verify                  Check installed files against manifest hashes
+    verify                  Check installed files still exist (no hashing)
     history [N]             Show the last N package transactions (default: all)
     sync, update            Refresh repository indexes
     clean                   Empty the download cache
@@ -440,18 +440,8 @@ fn cmd_verify(opts: &Options, root: &std::path::Path) -> Result<(), String> {
         for rel in &pkg.files {
             checked += 1;
             let path = root.join(rel);
-            match fs::symlink_metadata(&path) {
-                Err(_) => pkg_problems.push(format!("missing: {rel}")),
-                Ok(meta) if meta.file_type().is_file() => {
-                    if let Some(want) = pkg.file_hashes.get(rel) {
-                        match state::hash_file(&path) {
-                            Ok(got) if &got == want => {}
-                            Ok(_) => pkg_problems.push(format!("modified: {rel}")),
-                            Err(e) => pkg_problems.push(format!("unreadable: {rel} ({e})")),
-                        }
-                    }
-                }
-                Ok(_) => {}
+            if fs::symlink_metadata(&path).is_err() {
+                pkg_problems.push(format!("missing: {rel}"));
             }
         }
         if pkg_problems.is_empty() {
@@ -583,8 +573,8 @@ fn cmd_install(
         return Ok(());
     }
 
-    // Fetch and verify every archive before touching the root, so a network
-    // or checksum failure leaves the system untouched.
+    // Fetch every archive before touching the root so a download failure
+    // leaves the system untouched. No checksum verification is done.
     let mut fetched: Vec<(PathBuf, &Package, &Repo)> = Vec::with_capacity(to_install.len());
     for (pkg, repo) in &to_install {
         if !opts.quiet {
@@ -670,8 +660,7 @@ fn cmd_install(
                 archive::remove_files(root, &stale, &keep);
             }
         }
-        let mut manifest = state::Installed::from_package(pkg, files, now);
-        manifest.file_hashes = state::hash_installed_files(root, &manifest.files);
+        let manifest = state::Installed::from_package(pkg, files, now);
         state::save(root, &manifest)?;
         state::append_history(
             root,

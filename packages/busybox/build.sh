@@ -38,7 +38,7 @@ set_opt CONFIG_TC n
 set_opt CONFIG_FEATURE_TC_INGRESS n
 yes "" | make ARCH=x86_64 CROSS_COMPILE="$TARGET-" oldconfig >/dev/null || true
 
-make -j"$JOBS" ARCH=x86_64 CROSS_COMPILE="$TARGET-" HOSTCC=gcc
+make -j"$JOBS" ARCH=x86_64 CROSS_COMPILE="$TARGET-" HOSTCC=gcc EXTRA_CFLAGS="$CFLAGS"
 make ARCH=x86_64 CROSS_COMPILE="$TARGET-" CONFIG_PREFIX="$STAGE" install >/dev/null
 
 # /sbin/init belongs to kelp-init (the Rust PID 1), not to busybox's

@@ -13,7 +13,7 @@ fetch_source "limine-binary.tar.gz" \
 SRC="$(extract_source "limine-binary.tar.gz" "limine-binary")"
 cd "$SRC"
 
-make CC="$TARGET-gcc" CFLAGS="-O2 -pipe" limine
+make CC="$TARGET-gcc" CFLAGS="-O3 -pipe" limine
 install -D -m 0755 limine "$STAGE/usr/bin/limine"
 mkdir -p "$STAGE/usr/share/limine"
 for f in BOOTX64.EFI limine-bios.sys limine-bios-cd.bin limine-uefi-cd.bin; do

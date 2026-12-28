@@ -18,6 +18,12 @@ KERNEL_OUT="$BUILD/kernel"
 ARCH="x86_64"
 JOBS="${JOBS:-$(nproc)}"
 
+# Speed-first package builds: no hardening flags are added anywhere, and
+# every autoconf/make recipe inherits -O3 plus cheap, aggressive linking.
+export CFLAGS="${CFLAGS:--O3 -pipe}"
+export CXXFLAGS="${CXXFLAGS:--O3 -pipe}"
+export LDFLAGS="${LDFLAGS:--Wl,-O1,--as-needed}"
+
 # The cross toolchain's binutils and gcc are on PATH for every build step.
 case ":$PATH:" in
     *":$TOOLCHAIN/bin:"*) ;;

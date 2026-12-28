@@ -78,13 +78,13 @@ serial_baudrate: 115200
     protocol: linux
     kernel_path: fslabel(KELP):/boot/vmlinuz-linux
     module_path: fslabel(KELP):/boot/initramfs-linux.img
-    cmdline: rdinit=/sbin/init console=tty0 console=ttyS0,115200 preempt=full loglevel=4
+    cmdline: rdinit=/sbin/init console=tty0 console=ttyS0,115200 preempt=full mitigations=off nokaslr nowatchdog loglevel=4
 
 /Kelp Linux (verbose)
     protocol: linux
     kernel_path: fslabel(KELP):/boot/vmlinuz-linux
     module_path: fslabel(KELP):/boot/initramfs-linux.img
-    cmdline: rdinit=/sbin/init console=tty0 console=ttyS0,115200 preempt=full loglevel=7
+    cmdline: rdinit=/sbin/init console=tty0 console=ttyS0,115200 preempt=full mitigations=off nokaslr nowatchdog loglevel=7
 EOF
 
 log "Building the hybrid ISO with xorriso"

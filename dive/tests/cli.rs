@@ -203,18 +203,19 @@ fn force_overrides_dependency_check() {
 }
 
 #[test]
-fn checksum_mismatch_aborts_before_installing_anything() {
+fn corrupt_archive_fails_before_installing_anything() {
     let tmp = tempfile::tempdir().unwrap();
     let repo = tmp.path().join("repo");
     let root = tmp.path().join("root");
     demo_repo(&repo);
-    // Corrupt the hello archive without touching the index.
+    // Corrupt the hello archive without touching the index. Kelp does not
+    // checksum downloads, so this is caught only when the archive is opened.
     fs::write(repo.join("x86_64/hello-1.0-1.prg"), b"not a real archive").unwrap();
 
     let out = dive(&root, &repo, &["add", "hello"]);
     assert!(!out.status.success());
     let err = stderr(&out);
-    assert!(err.contains("checksum mismatch for hello-1.0-1"), "{err}");
+    assert!(!err.contains("checksum mismatch"), "{err}");
     // base-files was fetched first but must not be installed either.
     assert!(!root.join("etc/motd").exists());
     assert!(!root.join("var/lib/dive/installed/base-files.json").exists());
@@ -395,7 +396,7 @@ fn versioned_dependency_upgrades_installed_package() {
 }
 
 #[test]
-fn verify_checks_installed_files_against_recorded_hashes() {
+fn verify_reports_missing_files_without_hashing() {
     let tmp = tempfile::tempdir().unwrap();
     let repo = tmp.path().join("repo");
     let root = tmp.path().join("root");
@@ -403,7 +404,7 @@ fn verify_checks_installed_files_against_recorded_hashes() {
     assert!(dive(&root, &repo, &["add", "hello"]).status.success());
 
     let manifest = fs::read_to_string(root.join("var/lib/dive/installed/hello.json")).unwrap();
-    assert!(manifest.contains("file_hashes"), "{manifest}");
+    assert!(!manifest.contains("file_hashes"), "{manifest}");
     assert!(manifest.contains("usr/bin/hello"), "{manifest}");
 
     let out = dive(&root, &repo, &["verify"]);
@@ -412,15 +413,19 @@ fn verify_checks_installed_files_against_recorded_hashes() {
     assert!(text.contains("ok   hello 1.0-1"), "{text}");
     assert!(text.contains("verified 4 files in 2 packages"), "{text}");
 
-    // Tamper with one file and delete another.
+    // Contents are not hashed: changing a file is invisible to verify.
     fs::write(root.join("usr/bin/hello"), b"tampered\n").unwrap();
+    let out = dive(&root, &repo, &["verify"]);
+    assert!(out.status.success(), "{}", stderr(&out));
+
+    // Missing files are still reported.
     fs::remove_file(root.join("etc/motd")).unwrap();
     let out = dive(&root, &repo, &["verify"]);
     assert!(!out.status.success());
     let err = stderr(&out);
-    assert!(err.contains("modified: usr/bin/hello"), "{err}");
     assert!(err.contains("missing: etc/motd"), "{err}");
-    assert!(err.contains("2 problem(s)"), "{err}");
+    assert!(!err.contains("modified:"), "{err}");
+    assert!(err.contains("1 problem(s)"), "{err}");
 }
 
 #[test]
