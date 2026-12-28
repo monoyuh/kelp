@@ -120,3 +120,66 @@ A repository is just a directory or static HTTP server with `index.json` and
 the `.prg` files. Point `dive` at it with `--repo DIR_OR_URL`, the `DIVE_REPO`
 environment variable, or a line in `<root>/etc/dive/repos.conf`. The built-in
 default is the `pkg-repo` branch published by CI on every push to `main`.
+
+Repository layout:
+
+```
+repo/
+  index.json                  # format 1: arch, generated timestamp, packages[]
+  x86_64/<name>-<version>.prg # zstd-compressed tar archives
+```
+
+`.entries/` is only used while building `index.json`; it is not needed by
+clients and CI removes it before publishing the `pkg-repo` branch. For a
+single package, build it and copy `build/repo/index.json` and its `.prg`
+file to the server. When serving several locally built packages, keep all
+entries under `build/repo/.entries/` and run
+`python3 scripts/make-index.py build/repo` once more after building them.
+
+### Pointing `dive` at a mirror
+
+`dive` reads repositories in this order (first is used first; duplicate
+package names are resolved in favor of earlier entries):
+
+1. every `--repo DIR_OR_URL` option, if given (replaces the config);
+2. `$DIVE_REPO` (space-separated list), if set;
+3. lines in `<root>/etc/dive/repos.conf` (`#` starts a comment);
+4. the built-in default `https://raw.githubusercontent.com/monoyuh/kelp/pkg-repo`.
+
+Example `/etc/dive/repos.conf` for a LAN mirror with the upstream as
+fallback:
+
+```sh
+https://mirror.lan/kelp
+https://raw.githubusercontent.com/monoyuh/kelp/pkg-repo
+```
+
+`--root /mnt ...` uses `/mnt/etc/dive/repos.conf` when present. A remote
+index is cached under `<root>/var/cache/dive/`; run `dive sync` (or pass
+`--refresh`) to fetch it again after the mirror changes. Downloaded archives
+are cached under `/var/cache/dive/pkgs/` keyed by the index's `sha256` field;
+`dive clean` empties the cache. The index hash is only a cache key: `dive`
+does not verify package hashes or signatures on install (speed over
+integrity), so a mirror is trusted exactly as much as the transport/operator
+serving it.
+
+### Mirroring the official `pkg-repo`
+
+The `pkg-repo` branch is replaced on every successful `main` build with the
+current `index.json` plus `x86_64/*.prg`. To run a read-only mirror, check
+out that branch periodically and serve the directory with any static file
+server:
+
+```sh
+git clone --depth 1 --branch pkg-repo https://github.com/monoyuh/kelp.git kelp-mirror
+# refresh later:
+git -C kelp-mirror fetch --depth 1 origin pkg-repo && \
+    git -C kelp-mirror reset --hard FETCH_HEAD
+# serve kelp-mirror/ with nginx, Caddy, lighttpd, or python3 -m http.server
+```
+
+For an internal APT-style cache or snapshot, copy `index.json` and the
+`.prg` files from a checkout (or from the CI `packages` artifact's
+`build/repo/`) to your server and point clients at its base URL. Keep
+`x86_64/` intact when replacing `index.json` so clients do not fetch a
+package that the new index references before the archive is in place.

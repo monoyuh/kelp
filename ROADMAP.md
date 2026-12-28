@@ -90,7 +90,8 @@ that can replace an Alpine or Arch install for gaming and general use.
       `/etc/skel`, default user creation at install.
 - [ ] Repository tooling: `dive repo-add` helper for local builds, delta or
       cache proxy (`dive` already caches archives by index key).
-- [ ] Documentation for packaging a new `.prg` and for mirroring `pkg-repo`.
+- [x] Documentation for packaging a new `.prg` and for mirroring `pkg-repo`
+      (`docs/packaging.md`).
 
 ## 0.6 — graphics, X11 and IceWM (no KDE)
 
