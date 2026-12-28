@@ -114,7 +114,10 @@ and far below the RAM budget. No KDE/Qt desktop stack, no Wayland requirement.
       scrollback — packaged with the X11 stack once `pixman`, `freetype`,
       `harfbuzz`, `imlib2`, `libpng` and `libxkbcommon` are in the repo;
       `st`/`xterm` only as a fallback. Plus `xterm`-compatible clipboard
-      tooling and a minimal X11 screenshot tool as needed.
+      tooling and a minimal X11 screenshot tool as needed. Recipe is staged
+      in `packages/underterm/` (pinned v1.8.0, X11 build, `underterm`
+      symlink and terminfo) and stays out of `ALL_PACKAGES` until the X11
+      dependency recipes exist.
 - [ ] Icon/theme basics and a menu wired to installed `.desktop` entries;
       no display manager required — start the session from the tty with
       `startx` via a small Rust launcher, `startx` fallback available.
