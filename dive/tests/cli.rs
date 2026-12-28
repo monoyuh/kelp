@@ -509,3 +509,80 @@ fn history_records_install_upgrade_and_remove() {
     assert!(!out.status.success());
     assert!(stderr(&out).contains("expects a count"), "{}", stderr(&out));
 }
+
+#[test]
+fn file_conflicts_between_packages_are_refused_unless_forced() {
+    let tmp = tempfile::tempdir().unwrap();
+    let repo = tmp.path().join("repo");
+    let root = tmp.path().join("root");
+    write_repo(
+        &repo,
+        &[PkgDef {
+            name: "a",
+            version: "1.0-1",
+            description: "A",
+            depends: &[],
+            files: &[("usr/share/common.txt", b"from a\n")],
+        }],
+    );
+    assert!(dive(&root, &repo, &["add", "a"]).status.success());
+
+    write_repo(
+        &repo,
+        &[
+            PkgDef {
+                name: "a",
+                version: "1.0-1",
+                description: "A",
+                depends: &[],
+                files: &[("usr/share/common.txt", b"from a\n")],
+            },
+            PkgDef {
+                name: "b",
+                version: "1.0-1",
+                description: "B",
+                depends: &[],
+                files: &[("usr/share/common.txt", b"from b\n")],
+            },
+            PkgDef {
+                name: "c",
+                version: "1.0-1",
+                description: "C",
+                depends: &[],
+                files: &[("usr/share/other.txt", b"c\n")],
+            },
+            PkgDef {
+                name: "d",
+                version: "1.0-1",
+                description: "D",
+                depends: &[],
+                files: &[("usr/share/other.txt", b"d\n")],
+            },
+        ],
+    );
+
+    let out = dive(&root, &repo, &["add", "b"]);
+    assert!(!out.status.success());
+    let err = stderr(&out);
+    assert!(err.contains("owned by a, also shipped by b"), "{err}");
+    assert!(err.contains("--force"), "{err}");
+    assert_eq!(
+        fs::read(root.join("usr/share/common.txt")).unwrap(),
+        b"from a\n"
+    );
+    assert!(!root.join("var/lib/dive/installed/b.json").exists());
+
+    // Collisions inside a single transaction are caught too.
+    let out = dive(&root, &repo, &["add", "c", "d"]);
+    assert!(!out.status.success());
+    let err = stderr(&out);
+    assert!(err.contains("usr/share/other.txt"), "{err}");
+    assert!(!root.join("var/lib/dive/installed/c.json").exists());
+
+    let out = dive(&root, &repo, &["add", "--force", "b"]);
+    assert!(out.status.success(), "{}", stderr(&out));
+    assert_eq!(
+        fs::read(root.join("usr/share/common.txt")).unwrap(),
+        b"from b\n"
+    );
+}

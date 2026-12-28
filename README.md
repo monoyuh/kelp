@@ -106,7 +106,9 @@ version than the one on disk.
 
 `dive` verifies every archive against the SHA-256 in the index and fetches
 all archives of a transaction before unpacking any, so a bad download or
-corrupted mirror cannot leave a half-installed system. Each installed package
+corrupted mirror cannot leave a half-installed system. It also scans the
+archive file lists first and refuses a transaction that would overwrite a
+path owned by another package (`--force` overrides). Each installed package
 has a JSON manifest in `/var/lib/dive/installed/` listing its files and the
 SHA-256 of each regular file, so `dive verify` can detect missing or modified
 files later. Every install, upgrade and removal is appended to
@@ -183,7 +185,7 @@ and verified against `config/sources.sha256`.
 ### CI pipeline (`.github/workflows/build.yml`)
 
 1. **test** — shell/Python syntax checks and `cargo test` for `dive` (34
-   unit tests + 12 end-to-end CLI tests against a synthetic repository) and
+   unit tests + 13 end-to-end CLI tests against a synthetic repository) and
    `peregrine-init` (4 tests).
 2. **toolchain** — restores the cached glibc toolchain, or builds it from
    source if the cache key changed (`toolchain.yml` keeps it warm on `main`).

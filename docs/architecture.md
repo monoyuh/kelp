@@ -121,7 +121,7 @@ preempt=full` so serial consoles and virtual machines see the whole boot.
 
 ## Testing
 
-- `cargo test --workspace --locked`: 34 unit tests + 12 CLI end-to-end tests
+- `cargo test --workspace --locked`: 34 unit tests + 13 CLI end-to-end tests
   for `dive` (real `.prg` archives in a temporary repository; dependency
   ordering, versioned dependency constraints, cycle/missing-dep errors,
   checksum mismatch aborting before any write, shared-file preservation on

@@ -112,6 +112,38 @@ pub fn extract(archive: &Path, root: &Path) -> Result<Vec<String>, String> {
     Ok(files)
 }
 
+/// List the file paths (regular files, symlinks and hardlinks) an archive
+/// would install, without writing anything. Used for conflict detection
+/// before a transaction touches the root.
+pub fn list_files(archive: &Path) -> Result<Vec<String>, String> {
+    let file = File::open(archive).map_err(|e| format!("cannot open {}: {e}", archive.display()))?;
+    let decoder = zstd::stream::read::Decoder::new(BufReader::new(file))
+        .map_err(|e| format!("invalid zstd stream in {}: {e}", archive.display()))?;
+    let mut tar = tar::Archive::new(decoder);
+    let entries = tar
+        .entries()
+        .map_err(|e| format!("invalid tar stream in {}: {e}", archive.display()))?;
+    let mut files = Vec::new();
+    for entry in entries {
+        let entry = entry.map_err(|e| format!("bad archive entry: {e}"))?;
+        let path = entry.path().map_err(|e| format!("bad entry path: {e}"))?;
+        let rel = match sanitize(&path)? {
+            Some(rel) => rel,
+            None => continue,
+        };
+        match entry.header().entry_type() {
+            EntryType::Regular
+            | EntryType::Continuous
+            | EntryType::Symlink
+            | EntryType::Link => files.push(rel_string(&rel)),
+            _ => {}
+        }
+    }
+    files.sort();
+    files.dedup();
+    Ok(files)
+}
+
 /// Remove the files of a package from `root`, skipping anything owned by a
 /// still-installed package (`keep`). Empty parent directories are pruned.
 /// Returns the number of files actually removed.

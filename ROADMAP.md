@@ -24,8 +24,10 @@ that can replace an Alpine or Arch install for gaming and general use.
 - [ ] Signed repository metadata (Ed25519: index signed with a project key,
       `dive` verifies; SHA-256 stays as the content check).
 - [ ] Transaction journal so an interrupted `dive add`/`del` can be completed
-      or rolled back; package conflict detection (two packages owning the same
-      path unless identical or explicitly allowed).
+      or rolled back.
+- [x] Package file-conflict detection: `dive add` refuses to overwrite a path
+      owned by another installed package (or another package in the same
+      transaction) before touching the root; `--force` overrides.
 - [x] Real version comparison (`1.2.3` vs `1.10`, `~rc1 < release`, epochs)
       and version constraints in dependencies (`>=`, `<=`, `=`, `>`, `<`);
       `upgrade` never downgrades an installed package.

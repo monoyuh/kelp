@@ -599,6 +599,49 @@ fn cmd_install(
         fetched.push((path, pkg, repo));
     }
 
+    // Reject path collisions before touching the root: a package must not
+    // silently overwrite a file owned by another installed package (or by
+    // another package in the same transaction).
+    let installing: BTreeSet<&str> = to_install.iter().map(|(p, _)| p.name.as_str()).collect();
+    let mut owners: BTreeMap<String, String> = BTreeMap::new();
+    for (name, pkg) in &installed {
+        if installing.contains(name.as_str()) {
+            continue;
+        }
+        for file in &pkg.files {
+            owners.insert(file.clone(), name.clone());
+        }
+    }
+    let mut conflicts: Vec<(String, String, String)> = Vec::new();
+    for (archive_path, pkg, _repo) in &fetched {
+        for file in archive::list_files(archive_path)? {
+            if let Some(owner) = owners.get(&file) {
+                conflicts.push((file, owner.clone(), pkg.name.clone()));
+            } else {
+                owners.insert(file, pkg.name.clone());
+            }
+        }
+    }
+    if !conflicts.is_empty() && !opts.force {
+        let mut msg = String::from("refusing to overwrite files owned by other packages:");
+        for (file, owner, new_pkg) in conflicts.iter().take(20) {
+            msg.push_str(&format!(
+                "\n  {file} is owned by {owner}, also shipped by {new_pkg}"
+            ));
+        }
+        if conflicts.len() > 20 {
+            msg.push_str(&format!("\n  ... and {} more", conflicts.len() - 20));
+        }
+        msg.push_str("\npass --force to install anyway");
+        return Err(msg);
+    }
+    if !conflicts.is_empty() && !opts.quiet {
+        eprintln!(
+            "dive: warning: overwriting {} conflicting file(s) due to --force",
+            conflicts.len()
+        );
+    }
+
     let mut installed_count = 0usize;
     let mut bytes = 0u64;
     let now = unix_now();
