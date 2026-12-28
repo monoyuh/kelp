@@ -49,7 +49,9 @@ running by default.
 is one JSON manifest per package in `/var/lib/dive/installed/`, written
 atomically (`.part` + rename). A transaction downloads every archive before
 unpacking any file, but skips checksum hashing: Kelp trades security checks
-for install speed.
+for install speed. `add`/`upgrade`/`del` journal touched files and manifests
+under `/var/lib/dive/txn/` so an error rolls back immediately and a crash or
+power loss is rolled back by the next `dive` command.
 
 ## Services
 
@@ -71,10 +73,11 @@ exit with backoff; `respawn = false` makes a service one-shot. `SIGTERM`,
 
 Kelp 0.3.0 is a live base system: serial/console shell, `dive`, kernel,
 live ISO, binary repository and an experimental `kelp-install` disk
-installer. There is no network daemon or user/password setup yet, no package
-set beyond the base, and no desktop stack or Wine. See
-[../ROADMAP.md](../ROADMAP.md); packages are added as recipes and built in CI
-like the base ones.
+installer with root/user password setup. Wired DHCP, zram swap, `nano`, and
+optional `wpa_supplicant`/`openssl`/`libnl`/`ca-certificates` packages are
+included, but there is no desktop stack, Wi-Fi firmware/network manager,
+audio, or Wine yet. See [../ROADMAP.md](../ROADMAP.md); packages are added as
+recipes and built in CI like the base ones.
 
 ## Differences in filesystem layout
 
