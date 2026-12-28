@@ -112,8 +112,10 @@ else
     echo "kelp-startx: $CONFDIR is not writable; starting X without regenerating input config" >&2
 fi
 
-# startx [client] [options] -- [server options]
-set -- "$@" -- /usr/bin/X -nolisten tcp
+# startx [client] [options] -- [server options]. Leave the server program
+# implicit so startx's Linux VT detection adds "vtN -keeptty" for the tty we
+# were started from (passing /usr/bin/X explicitly skips that logic).
+set -- "$@" -- -nolisten tcp
 if [ ! -e /dev/dri/card0 ]; then
     set -- "$@" -config /usr/share/kelp/xorg-fbdev.conf
 fi
