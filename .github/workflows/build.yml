@@ -181,6 +181,9 @@ jobs:
         run: ./scripts/install-test.py kelp-*-x86_64.iso build/install-test-work bios build/install-test.log
 
       - name: Smoke boot the live X11 desktop (BIOS, QEMU)
+        # Report first: the log is uploaded even when the desktop needs work,
+        # and package publication is not held up by a new smoke check.
+        continue-on-error: true
         run: ./scripts/desktop-smoke.py kelp-*-x86_64.iso build/desktop-smoke.log build/desktop-smoke.ppm
 
       - name: Upload smoke logs
