@@ -10,7 +10,7 @@ SRC="$(extract_source "libXtst-$LIBXTST_VERSION.tar.xz" "libXtst-$LIBXTST_VERSIO
 cd "$SRC"
 
 DEPS="$WORK/libXtst-deps"
-stage_deps_prefix "$DEPS" xorgproto xtrans libXau libXdmcp libxcb libX11 libXext libXi
+stage_deps_prefix "$DEPS" xorgproto xtrans libXau libXdmcp libxcb libX11 libXext libXfixes libXi
 
 ./configure \
     --host="$TARGET" \
