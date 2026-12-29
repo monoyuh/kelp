@@ -1,0 +1,119 @@
+#!/usr/bin/env bash
+# firefox — Mozilla Firefox ESR, built from the pinned source tarball.
+# X11-only GTK3 browser with ALSA audio, system NSPR/NSS, system libpng,
+# pixman and libffi; bundled ICU/media codecs, no PulseAudio, PipeWire,
+# Wayland, D-Bus session requirement, updater, crash reporter or WebRTC in
+# this first cut. Staged for the 0.6 desktop, not yet in ALL_PACKAGES.
+set -euo pipefail
+source "$ROOT/scripts/lib.sh"
+
+fetch_source "firefox-$FIREFOX_VERSION.source.tar.xz" \
+    "https://archive.mozilla.org/pub/firefox/releases/$FIREFOX_VERSION/source/firefox-$FIREFOX_VERSION.source.tar.xz"
+SRC="$(extract_source "firefox-$FIREFOX_VERSION.source.tar.xz" "firefox-${FIREFOX_VERSION%esr}")"
+
+for tool in python3 clang cbindgen node cargo rustc; do
+    command -v "$tool" >/dev/null 2>&1 || die "firefox: missing build tool $tool"
+done
+command -v gyp >/dev/null 2>&1 || die "firefox: missing build tool gyp (staged NSS needs it)"
+
+DEPS="$WORK/firefox-deps"
+stage_deps_prefix "$DEPS" zlib libpng pcre2 libffi sqlite expat freetype \
+    fontconfig harfbuzz pixman xorgproto xtrans libXau libXdmcp xcb-proto \
+    libxcb libX11 libXext libXrender libXfixes libXcursor libXrandr \
+    libXinerama libXcomposite libXdamage libXi libICE libSM libXt libXtst \
+    alsa-lib dbus libxml2 glib gdk-pixbuf cairo fribidi pango at-spi2-core \
+    libepoxy gtk3 nspr nss
+
+# Mozilla's build picks target compilers by toolchain prefix when --target
+# differs from the build host. Both machines are x86_64, so make the split
+# explicit: target binaries use Kelp's glibc toolchain and staged libraries,
+# while host tools (nsinstall, bindgen helpers, build scripts) must use the
+# CI host compiler so they can run on the runner.
+export CC="$TOOLCHAIN/bin/$TARGET-gcc"
+export CXX="$TOOLCHAIN/bin/$TARGET-g++"
+export AR="$TOOLCHAIN/bin/$TARGET-ar"
+export RANLIB="$TOOLCHAIN/bin/$TARGET-ranlib"
+export STRIP="$TOOLCHAIN/bin/$TARGET-strip"
+export HOST_CC=gcc
+export HOST_CXX=g++
+export HOST_CFLAGS="${HOST_CFLAGS:--O2 -pipe}"
+export HOST_CXXFLAGS="${HOST_CXXFLAGS:--O2 -pipe}"
+export HOST_LDFLAGS="${HOST_LDFLAGS:--Wl,-O1,--as-needed}"
+
+OBJ="$SRC/obj-kelp"
+rm -rf "$OBJ"
+MOZCONFIG="$WORK/firefox-mozconfig"
+cat > "$MOZCONFIG" <<EOF_MOZCONFIG
+# Target is Kelp's glibc cross toolchain; host tools stay on the runner gcc.
+ac_add_options --target=$TARGET
+ac_add_options --prefix=/usr
+
+ac_add_options --enable-application=browser
+ac_add_options --enable-release
+ac_add_options --enable-optimize=-O3
+ac_add_options --disable-debug
+ac_add_options --disable-debug-symbols
+ac_add_options --disable-tests
+ac_add_options --disable-rust-tests
+ac_add_options --disable-crashreporter
+ac_add_options --disable-updater
+ac_add_options --disable-webrtc
+
+# X11 GTK3 desktop, ALSA-only audio, no session daemon required.
+ac_add_options --enable-default-toolkit=cairo-gtk3-x11-only
+ac_add_options --enable-alsa
+ac_add_options --disable-pulseaudio
+ac_add_options --disable-synth-speechd
+ac_add_options --disable-dbus
+ac_add_options --disable-necko-wifi
+
+# Kelp-owned libraries where the version/ABI is stable. ICU, media codecs,
+# xcb/X11 helpers and the remaining bundled bits come from the Firefox tree.
+ac_add_options --with-system-nspr
+ac_add_options --with-system-nss
+ac_add_options --with-system-pixman
+ac_add_options --with-system-png
+ac_add_options --with-system-ffi
+
+mk_add_options MOZ_OBJDIR=$OBJ
+mk_add_options MOZ_MAKE_FLAGS="-j$JOBS"
+EOF_MOZCONFIG
+
+export MOZCONFIG
+export MOZ_OBJDIR="$OBJ"
+export MOZ_MAKE_FLAGS="-j$JOBS"
+# Do not let mach bootstrap try to download another compiler/sysroot.
+export MOZ_AUTOMATION=
+export MOZBUILD_STATE_PATH="$WORK/firefox-mozbuild-state"
+mkdir -p "$MOZBUILD_STATE_PATH"
+
+cd "$SRC"
+./mach build
+DESTDIR="$STAGE" ./mach install
+
+rm -rf "$STAGE/usr/lib/firefox/README.txt"
+[ -x "$STAGE/usr/lib/firefox/firefox" ] \
+    || die "firefox: missing /usr/lib/firefox/firefox after install"
+[ -e "$STAGE/usr/bin/firefox" ] || [ -L "$STAGE/usr/bin/firefox" ] \
+    || die "firefox: missing /usr/bin/firefox symlink after install"
+
+# Desktop launcher and icon for IceWM/XDG menus. Unofficial branding is used;
+# no mozilla.org trademark artifacts are redistributed.
+install -d "$STAGE/usr/share/applications" \
+    "$STAGE/usr/share/icons/hicolor/128x128/apps"
+cat > "$STAGE/usr/share/applications/firefox.desktop" <<'EOF_DESKTOP'
+[Desktop Entry]
+Name=Firefox
+GenericName=Web Browser
+Comment=Browse the World Wide Web
+Exec=/usr/bin/firefox %u
+Icon=firefox
+Terminal=false
+Type=Application
+Categories=Network;WebBrowser;
+MimeType=text/html;text/xml;application/xhtml+xml;x-scheme-handler/http;x-scheme-handler/https;
+StartupNotify=true
+EOF_DESKTOP
+install -m 0644 "$SRC/browser/branding/unofficial/default128.png" \
+    "$STAGE/usr/share/icons/hicolor/128x128/apps/firefox.png"
+echo "firefox: staged $FIREFOX_VERSION"
