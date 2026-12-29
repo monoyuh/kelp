@@ -61,7 +61,7 @@ jobs:
             bc flex bison libelf-dev libssl-dev cpio zstd kmod file \
             curl ca-certificates xz-utils bzip2 gcc g++ make ccache \
             pkg-config meson ninja-build perl python3 python3-venv \
-            python3-pip clang libclang-dev nasm nodejs zstd tar
+            python3-pip clang libclang-dev nasm nodejs tar
 
       - name: Install pinned host tools (Rust >= 1.90, cbindgen 0.29.4)
         run: |
