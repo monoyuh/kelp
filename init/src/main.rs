@@ -109,9 +109,12 @@ fn mount_pseudo_filesystems() {
     mount_fs("devpts", "/dev/pts", "devpts", 0, "gid=5,mode=0620");
     mount_fs("proc", "/proc", "proc", 0, "");
     mount_fs("sysfs", "/sys", "sysfs", 0, "");
-    mount_fs("tmpfs", "/run", "tmpfs", 0, "mode=0755");
-    mount_fs("tmpfs", "/tmp", "tmpfs", 0, "mode=1777");
-    mount_fs("tmpfs", "/dev/shm", "tmpfs", 0, "mode=1777");
+    // Bound the RAM-backed filesystems so a runaway build, log or shared
+    // memory segment cannot silently consume all of RAM. These are ceilings,
+    // not reservations: an idle system still uses only what it stores.
+    mount_fs("tmpfs", "/run", "tmpfs", 0, "mode=0755,size=64M");
+    mount_fs("tmpfs", "/tmp", "tmpfs", 0, "mode=1777,size=1G");
+    mount_fs("tmpfs", "/dev/shm", "tmpfs", 0, "mode=1777,size=50%");
     mount_fs("cgroup2", "/sys/fs/cgroup", "cgroup2", 0, "");
 }
 
