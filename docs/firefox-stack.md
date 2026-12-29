@@ -41,11 +41,9 @@ not link GLib; only the companion `libharfbuzz-gobject.so` does.
 Next to stage after those build: `icu`, then Firefox itself (with NSPR/NSS now
 staged). Full at-spi2-core adds `dbus`, `libxml2` and `libXtst` to the Firefox
 dependency set only; the default IceWM/underterm desktop still does not link
-or start D-Bus. Full at-spi2-core adds `dbus`, `libxml2` and `libXtst` to the Firefox
-dependency set only; the default IceWM/underterm desktop still does not link
-or start D-Bus. ICU cross-compiles only after a host ICU
-build, so either add a two-stage host/target recipe or use Firefox's bundled
-ICU first and add system ICU later.
+or start D-Bus. ICU cross-compiles only after a host ICU build, so either add
+a two-stage host/target recipe or use Firefox's bundled ICU first and add
+system ICU later.
 The GLib recipe intentionally disables xattr and libelf support; if a later
 GTK/Firefox configure check requires either, add the small dependency/flag
 rather than enabling a daemon stack.
@@ -66,7 +64,7 @@ The X11 stack also ships `dejavu-fonts` for default UI text rendering.
 
 | Package | Upstream role | Notes |
 | --- | --- | --- |
-| `pcre2` | regex engine required by GLib | install 8/16/32-bit shared libs; GLib needs `libpcre2-8` |
+| `pcre2` | regex engine required by GLib | 8-bit shared library only (`libpcre2-8`), JIT enabled |
 | `libffi` | FFI closures used by GObject | needed even with introspection disabled |
 | `sqlite` | storage engine used by Firefox | use the upstream autoconf tarball; threadsafe, no Tcl shell |
 | `icu` | Unicode/Intl data | build shared `libicuuc`/`libicui18n`/`libicudata`; samples/tests off |
@@ -80,9 +78,9 @@ The X11 stack also ships `dejavu-fonts` for default UI text rendering.
 | `glib` | `pcre2 libffi zlib` | disable introspection, NLS, libmount, SELinux, xattr and tests for the first cut |
 | `dbus` | `expat` | libdbus-1 + dbus-daemon; no bus started by default; revisit session bus integration when Firefox needs it |
 | `gdk-pixbuf` | `glib libpng` | PNG loader only; disable GIF/JPEG/TIFF and optional loaders until separate packages exist |
-| `cairo` | `pixman freetype fontconfig libpng libX11 libxcb glib` | Xlib/XCB backends; disable GL/EGL, script, tools and tests |
+| `cairo` | `pixman freetype fontconfig libpng libX11 libXrender glib` | Xlib/Xrender + PNG + cairo-gobject; xcb, GL/EGL, script, tools and tests off |
 | `pango` | `glib freetype fontconfig harfbuzz fribidi cairo` | needs `harfbuzz-gobject`; disable introspection, docs, libthai and tests |
-| `at-spi2-core` (ATK) | `glib dbus` (optional) | accessibility headers for GTK3; if it becomes too heavy, evaluate GTK3's accessibility-off build first |
+| `at-spi2-core` | `glib dbus libxml2 libX11 libXext libXi libXtst` | ATK + atspi + atk-bridge (GTK3 X11 requires atk-bridge-2.0); systemd/SELinux off, no bus started by default |
 
 ## Layer 3 — GTK3 and TLS/runtime
 
@@ -90,7 +88,7 @@ The X11 stack also ships `dejavu-fonts` for default UI text rendering.
 | --- | --- | --- |
 | `gtk3` | `glib cairo pango gdk-pixbuf atk` + X11 libs | X11 backend only (`wayland_backend=false`); disable CUPS, colord, cloudproviders, tracker, introspection, demos/tests; GTK3 is the toolkit Firefox uses, not a full GNOME stack |
 | `nspr` | glibc | NSPR platform layer |
-| `nss` | `nspr sqlite zlib` | NSS/NSS tools; cross-build is the main risk — pin a release that builds with the in-repo GCC/ninja and no gyp downloads |
+| `nss` | `nspr sqlite zlib` | NSS/NSS tools via gyp+ninja (`--with-system-nspr --system-sqlite`); host `gyp` is only a CI build tool, not a target package |
 | `libxkbcommon` | `xkeyboard-config` | optional X11 keymap helper; add if Firefox/GTK configure asks for it |
 
 ## Layer 4 — Firefox
