@@ -21,6 +21,21 @@ stage_deps_prefix "$DEPS" zlib libpng pcre2 libffi glib expat pixman \
     libICE libSM freetype fontconfig harfbuzz fribidi cairo gdk-pixbuf \
     libxml2 dbus libXtst at-spi2-core libepoxy pango
 
+# The build host may not ship gdk-pixbuf-pixdata, and the host tool cannot run
+# the freshly cross-built Kelp binary. Embed the theme PNGs as plain PNG
+# resources; GTK3 loads them through gdk-pixbuf's builtin PNG loader at
+# runtime.
+python3 - "$SRC/gtk/gen-gtk-gresources-xml.py" <<'PY_PATCH'
+import sys
+
+path = sys.argv[1]
+text = open(path).read()
+needle = " preprocess=\\'to-pixdata\\'"
+count = text.count(needle)
+assert count == 2, f'gtk3: expected 2 to-pixdata attributes, found {count}'
+open(path, 'w').write(text.replace(needle, ''))
+PY_PATCH
+
 CROSS="$WORK/gtk3-cross.ini"
 cat > "$CROSS" <<EOF_INI
 [binaries]

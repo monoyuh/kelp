@@ -53,6 +53,7 @@ meson setup "$BUILDDIR" "$SRC" \
     -Dothers=disabled \
     -Dglycin=disabled \
     -Dandroid=disabled \
+    -Dgio_sniffing=false \
     -Dbuiltin_loaders=png \
     -Dintrospection=disabled \
     -Ddocumentation=false \

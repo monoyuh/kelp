@@ -65,7 +65,7 @@ for tool in xmllint xmlcatalog; do
         "$TOOLCHAIN/bin/$TARGET-strip" "$STAGE/usr/bin/$tool"
     fi
 done
-for f in usr/lib/libxml2.so.2 usr/include/libxml2/libxml/parser.h \
+for f in usr/lib/libxml2.so.16 usr/include/libxml2/libxml/parser.h \
          usr/lib/pkgconfig/libxml-2.0.pc; do
     [ -e "$STAGE/$f" ] || [ -L "$STAGE/$f" ] \
         || { echo "libxml2: missing $f" >&2; exit 1; }
