@@ -36,7 +36,7 @@ for lib in nspr4 plc4 plds4; do
     fi
     rm -f "$STAGE/usr/lib/lib$lib.a"
 done
-for f in usr/lib/libnspr4.so usr/include/nspr/pr.h \
+for f in usr/lib/libnspr4.so usr/include/nspr/nspr.h \
          usr/lib/pkgconfig/nspr.pc usr/bin/nspr-config; do
     [ -e "$STAGE/$f" ] || [ -L "$STAGE/$f" ] \
         || { echo "nspr: missing $f" >&2; exit 1; }

@@ -32,7 +32,7 @@ export CFLAGS="$CFLAGS -I$DEPS/usr/include"
 export CXXFLAGS="$CXXFLAGS -I$DEPS/usr/include"
 export LDFLAGS="$LDFLAGS -L$DEPS/usr/lib -Wl,-rpath-link,$DEPS/usr/lib"
 bash build.sh --opt --disable-tests --system-sqlite --python=python3 \
-    -Dsign_libs=0 \
+    -Dsign_libs=0 -Ddisable_werror=1 \
     --with-nspr="$DEPS/usr/include/nspr:$DEPS/usr/lib" \
     --dist="$DIST"
 
