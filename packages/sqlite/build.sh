@@ -6,9 +6,14 @@
 set -euo pipefail
 source "$ROOT/scripts/lib.sh"
 
-SQLITE_ARCHIVE="sqlite-autoconf-${SQLITE_VERSION//./}.tar.gz"
+# SQLite's source archive uses MNNPP00 from the x.y.z version (for example
+# 3.55.0 -> 3550000), which is not the same as stripping the dots.
+IFS=. read -r sqlite_major sqlite_minor sqlite_patch <<<"$SQLITE_VERSION"
+sqlite_num="$(printf '%d%02d%02d00' \
+    "$((10#$sqlite_major))" "$((10#$sqlite_minor))" "$((10#$sqlite_patch))")"
+SQLITE_ARCHIVE="sqlite-autoconf-${sqlite_num}.tar.gz"
 fetch_source "$SQLITE_ARCHIVE" "https://www.sqlite.org/2026/$SQLITE_ARCHIVE"
-SQLITE_DIR="sqlite-autoconf-${SQLITE_VERSION//./}"
+SQLITE_DIR="sqlite-autoconf-${sqlite_num}"
 SRC="$(extract_source "$SQLITE_ARCHIVE" "$SQLITE_DIR")"
 cd "$SRC"
 
