@@ -24,6 +24,9 @@ has built in CI:
 | `cairo` | 1.18.6 | meson; PNG/zlib/FreeType/Fontconfig/Xlib-Xrender + cairo-gobject; xcb, tee, spectre, symbol lookup, tests and docs off |
 | `fribidi` | 1.0.18 | meson; libfribidi.so.0 only, docs/tests/CLI off; hard Pango dependency |
 | `pango` | 1.90.0 | meson; Pango/PangoCairo/PangoFT2 with GLib, Cairo, FreeType, Fontconfig, HarfBuzz and FriBidi; introspection/docs/libthai/sysprof off |
+| `libxml2` | 2.15.4 | meson; libxml2.so.2 + tools; docs/Python/ICU/readline/debug shell off; needed by at-spi2-core |
+| `libXtst` | 1.2.6 | autotools; XTEST/RECORD client library; specs/docs off; needed by at-spi2-core X11 bridge |
+| `at-spi2-core` | 2.62.2 | meson; full ATK + atspi + atk-bridge (GTK3 X11 hard-requires atk-bridge-2.0); systemd/SELinux/introspection/docs/gtk2 module off; dbus-daemon path `/usr/bin/dbus-daemon` |
 
 Before adding `pango`, rebuild `harfbuzz` with `-Dgobject=enabled` and add
 `glib` to its dependency list: Pango 1.90 requires `harfbuzz-gobject`
@@ -31,8 +34,11 @@ unconditionally. Move `glib` (and its `pcre2`/`libffi` deps) ahead of
 `harfbuzz` in `ALL_PACKAGES` at that point. `libharfbuzz.so` itself still does
 not link GLib; only the companion `libharfbuzz-gobject.so` does.
 
-Next to stage after those build: `icu`, `at-spi2-core`/ATK, `gtk3` (X11 only),
-`nspr`, `nss`, then Firefox itself. ICU cross-compiles only after a host ICU
+Next to stage after those build: `libepoxy` (for GTK3, built with GLX/EGL
+off until Mesa exists), `gtk3` (X11 only), `icu`, `nspr`, `nss`, then Firefox
+itself. Full at-spi2-core adds `dbus`, `libxml2` and `libXtst` to the Firefox
+dependency set only; the default IceWM/underterm desktop still does not link
+or start D-Bus. ICU cross-compiles only after a host ICU
 build, so either add a two-stage host/target recipe or use Firefox's bundled
 ICU first and add system ICU later.
 The GLib recipe intentionally disables xattr and libelf support; if a later
