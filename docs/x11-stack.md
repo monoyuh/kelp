@@ -76,13 +76,18 @@ Staged with pinned checksums under `packages/` and enabled in
   and the live ISO): `/usr/bin/kelp-startx` generates evdev input sections
   from sysfs (Xorg is built without udev, so the first pointer/keyboard are
   marked `CorePointer`/`CoreKeyboard` and all evdev sections get
-  `AutoServerLayout`), falls back to the fbdev config
-  when `/dev/dri/card0` is absent, exports the underterm config when the
-  user has none, and runs `/usr/bin/startx`; `/etc/X11/xinit/xinitrc` starts
+  `AutoServerLayout`), selects `/usr/share/kelp/xorg-modesetting.conf`
+  (explicit `Driver "modesetting"` + `kmsdev /dev/dri/card0`) when
+  `/dev/dri/card0` exists and the fbdev config otherwise (override with
+  `KELP_XORG_CONFIG`), exports the underterm config when the user has none,
+  and runs `/usr/bin/startx`; `/etc/X11/xinit/xinitrc` starts
   `icewm-session`, and IceWM's `startup` hook opens underterm running
   `fastfetch` then leaves an interactive shell in that window. IceWM
   prefs/menu and a DejaVu Mono underterm config are installed for
-  `/etc/skel` and `/root`.
+  `/etc/skel` and `/root`; the taskbar CPU/memory/network/mailbox monitors
+  are off by default so the idle desktop does not poll `/proc` on a timer.
+  Naming the DRM node explicitly matters because this Xorg has neither udev
+  nor PCI access to auto-discover a GPU.
 
 Each recipe merges its dependencies' staged trees into a private prefix with
 `stage_deps_prefix` and points pkg-config at that prefix through

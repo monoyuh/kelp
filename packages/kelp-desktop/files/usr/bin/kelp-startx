@@ -1,10 +1,12 @@
 #!/bin/sh
 # Kelp X11 session launcher.
 #
-# Xorg is built without udev, so input devices are described explicitly.
-# This wrapper regenerates /etc/X11/xorg.conf.d/10-kelp-input.conf from
-# sysfs before starting the server and falls back to the fbdev driver when
-# no DRM card exists (the current kernel has no GPU drivers yet).
+# Xorg is built without udev and without PCI access, so input devices and the
+# video device are described explicitly. This wrapper regenerates
+# /etc/X11/xorg.conf.d/10-kelp-input.conf from sysfs before starting the
+# server, uses the modesetting driver with /dev/dri/card0 when a DRM card
+# exists (simpledrm or the built-in QEMU DRM drivers), and falls back to the
+# fbdev driver otherwise. KELP_XORG_CONFIG overrides the chosen config file.
 set -eu
 
 # underterm defaults for users without ~/.config/underterm/config (root in
@@ -133,7 +135,12 @@ fi
 # implicit so startx's Linux VT detection adds "vtN -keeptty" for the tty we
 # were started from (passing /usr/bin/X explicitly skips that logic).
 set -- "$@" -- -nolisten tcp
-if [ ! -e /dev/dri/card0 ]; then
-    set -- "$@" -config /usr/share/kelp/xorg-fbdev.conf
+if [ -n "${KELP_XORG_CONFIG:-}" ]; then
+    xorg_config="$KELP_XORG_CONFIG"
+elif [ -e /dev/dri/card0 ]; then
+    xorg_config=/usr/share/kelp/xorg-modesetting.conf
+else
+    xorg_config=/usr/share/kelp/xorg-fbdev.conf
 fi
+set -- "$@" -config "$xorg_config"
 exec /usr/bin/startx "$@"

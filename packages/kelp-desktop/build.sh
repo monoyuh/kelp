@@ -11,6 +11,7 @@ cp -a "$FILES/." "$STAGE/"
 chmod 0755 "$STAGE/usr/bin/kelp-startx" "$STAGE/etc/X11/xinit/xinitrc" \
     "$STAGE/etc/skel/.icewm/startup" "$STAGE/usr/share/icewm/startup"
 chmod 0644 "$STAGE/usr/share/kelp/xorg-fbdev.conf" \
+    "$STAGE/usr/share/kelp/xorg-modesetting.conf" \
     "$STAGE/usr/share/kelp/underterm-config"
 
 # The new-user skeleton is the canonical home config; root in the live image
@@ -26,7 +27,8 @@ chmod 0644 "$STAGE/etc/skel/.config/underterm/config" \
 chmod 0755 "$STAGE/root/.icewm/startup"
 
 for f in usr/bin/kelp-startx etc/X11/xinit/xinitrc \
-         usr/share/kelp/xorg-fbdev.conf usr/share/kelp/underterm-config \
+         usr/share/kelp/xorg-fbdev.conf usr/share/kelp/xorg-modesetting.conf \
+         usr/share/kelp/underterm-config \
          etc/skel/.config/underterm/config etc/skel/.icewm/preferences \
          etc/skel/.icewm/menu etc/skel/.icewm/startup \
          root/.icewm/startup usr/share/icewm/startup; do
