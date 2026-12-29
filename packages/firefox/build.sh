@@ -55,6 +55,44 @@ export HOST_CXX=g++
 # open .deps/force-cargo-library-build.pp inside Cargo's build directory.
 # Firefox supplies its own default host optimization (-O2) when these are unset.
 
+# This is a same-arch cross build: configure host/target differ, but rustc's
+# host triple (x86_64-unknown-linux-gnu) equals the target triple. Cargo then
+# uses the target linker wrapper for host build scripts and proc macros too,
+# linking them against Kelp's newer glibc (2.44) so they cannot execute on the
+# CI host's older glibc. Rust target artifacts here are staticlibs (no linker
+# invocation); only host build-script/proc-macro binaries are linked by cargo.
+# Make cargo-linker use the CI host compiler for those binaries. The patch is
+# idempotent because extracted source trees may be reused.
+python3 - "$SRC/build/cargo-linker" <<'PY_PATCH_CARGO_LINKER'
+import pathlib, sys
+
+path = pathlib.Path(sys.argv[1])
+text = path.read_text()
+if "KELP_CARGO_HOST_LD" not in text:
+    replacements = [
+        (
+            'wrap_ld = os.environ["MOZ_CARGO_WRAP_LD"]',
+            'wrap_ld = os.environ.get("KELP_CARGO_HOST_LD", os.environ["MOZ_CARGO_WRAP_LD"])',
+        ),
+        (
+            '        wrap_ld = os.environ["MOZ_CARGO_WRAP_LD_CXX"]',
+            '        wrap_ld = os.environ.get("KELP_CARGO_HOST_LD_CXX", os.environ["MOZ_CARGO_WRAP_LD_CXX"])',
+        ),
+        (
+            'args.extend(split(os.environ["MOZ_CARGO_WRAP_LDFLAGS"]))',
+            'args.extend(split(os.environ.get("KELP_CARGO_HOST_LDFLAGS", os.environ["MOZ_CARGO_WRAP_LDFLAGS"])))',
+        ),
+    ]
+    for old, new in replacements:
+        if old not in text:
+            sys.exit(f"cargo-linker patch: pattern not found: {old}")
+        text = text.replace(old, new, 1)
+    path.write_text(text)
+PY_PATCH_CARGO_LINKER
+export KELP_CARGO_HOST_LD=gcc
+export KELP_CARGO_HOST_LD_CXX=g++
+export KELP_CARGO_HOST_LDFLAGS=
+
 OBJ="$SRC/obj-kelp"
 rm -rf "$OBJ"
 MOZCONFIG="$WORK/firefox-mozconfig"
