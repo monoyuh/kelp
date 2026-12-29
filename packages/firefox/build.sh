@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # firefox — Mozilla Firefox ESR, built from the pinned source tarball.
-# X11-only GTK3 browser with ALSA audio, system NSPR/NSS, system libpng,
-# pixman and libffi; bundled ICU/media codecs, no PulseAudio, PipeWire,
+# X11-only GTK3 browser with ALSA audio, system NSPR/NSS, pixman and libffi;
+# bundled ICU/media codecs and bundled APNG-patched libpng, no PulseAudio, PipeWire,
 # Wayland, D-Bus session requirement, updater, crash reporter or WebRTC in
 # this first cut. Heavyweight: built by the separate Firefox CI workflow,
 # not inside the base ALL_PACKAGES run.
@@ -36,8 +36,13 @@ stage_deps_prefix "$DEPS" "${DEPS_PKGS[@]}"
 # while host tools (nsinstall, bindgen helpers, build scripts) must use the
 # CI host compiler so they can run on the runner.
 # Unqualified target tool names resolve through lib.sh's ccache shims first.
-export CC="$TARGET-gcc"
-export CXX="$TARGET-g++"
+# Firefox's configure link tests do not inherit LDFLAGS, so pass the staged
+# library path and rpath-link through the compiler command itself; otherwise
+# transitive dependencies of staged shared libraries (e.g. libz behind
+# libpng/gdk-pixbuf) cannot be resolved by the linker during checks.
+TARGET_LINK_FLAGS="-L$DEPS/usr/lib -Wl,-rpath-link,$DEPS/usr/lib"
+export CC="$TARGET-gcc $TARGET_LINK_FLAGS"
+export CXX="$TARGET-g++ $TARGET_LINK_FLAGS"
 export AR="$TARGET-ar"
 export RANLIB="$TARGET-ranlib"
 export STRIP="$TARGET-strip"
@@ -88,8 +93,9 @@ ac_add_options --without-wasm-sandboxed-libraries
 ac_add_options --with-system-nspr
 ac_add_options --with-system-nss
 ac_add_options --with-system-pixman
-ac_add_options --with-system-png
 ac_add_options --with-system-ffi
+# Kelp's system libpng has no APNG symbols (png_get_acTL); use Firefox's
+# bundled APNG-patched libpng instead of --with-system-png.
 
 mk_add_options MOZ_OBJDIR=$OBJ
 mk_add_options MOZ_MAKE_FLAGS="-j$JOBS"
