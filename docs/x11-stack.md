@@ -71,7 +71,9 @@ Staged with pinned checksums under `packages/` and enabled in
   `/usr/lib/xorg/modules/input/evdev_drv.so`).
 - **X server and video**: `xorg-server` (26.1.0, meson-only, Xorg with
   modesetting + fbdevhw + libpciaccess probing, no GLX/glamor/DRI1-3/
-  udev/systemd/legacy VGA/int10, Xvfb/Xnest/Xephyr disabled; installs `/usr/bin/Xorg`,
+  udev/systemd/legacy VGA/int10, Xvfb/Xnest/Xephyr disabled; DGA and Xv
+  remain enabled because `xf86-video-fbdev` includes `dgaproc.h`/`xf86xv.h`
+  and calls the server DGA helpers; installs `/usr/bin/Xorg`,
   the `/usr/bin/X` symlink, `/usr/lib/xorg/modules/drivers/modesetting_drv.so`
   and `/var/lib/xkb`) and `xf86-video-fbdev` (0.5.1, `/dev/fb0` fallback).
 - **session defaults**: `kelp-desktop` (file-only overlay, in `ALL_PACKAGES`

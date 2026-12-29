@@ -2,7 +2,9 @@
 # xorg-server — X.Org 26.1 Xorg server. Built without GLX/glamor/DRI/udev/
 # systemd/legacy VGA BIOS code; keeps the modesetting driver (libdrm),
 # fbdevhw, libpciaccess probing and the Xorg core. Xvfb/Xnest/Xephyr are
-# disabled. Enabled in ALL_PACKAGES for the 0.6 X11 stack.
+# disabled. DGA and Xv stay on because xf86-video-fbdev includes dgaproc.h and
+# xf86xv.h and uses the server DGA helpers. Enabled in ALL_PACKAGES for the 0.6
+# X11 stack.
 set -euo pipefail
 source "$ROOT/scripts/lib.sh"
 
@@ -80,9 +82,9 @@ meson setup "$BUILDDIR" "$SRC" \
     -Dint10=false \
     -Dvgahw=false \
     -Dxf86-input-inputtest=false \
-    -Dxv=false \
+    -Dxv=true \
     -Dxvmc=false \
-    -Ddga=false \
+    -Ddga=true \
     -Dagp=false \
     -Dlinux_apm=false \
     -Dlinux_acpi=false \
