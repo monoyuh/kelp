@@ -23,6 +23,12 @@ make DESTDIR="$STAGE" install
 
 rm -f "$STAGE"/usr/lib/*.la
 rm -rf "$STAGE/usr/share/doc" "$STAGE/usr/share/man"
+# xorgproto (a runtime dependency through libxcb) owns the XKB protocol
+# headers under X11/extensions; libX11's source tree bundles a stale copy of
+# XKBgeom.h. Drop it so the two packages do not claim the same file.
+rm -f "$STAGE/usr/include/X11/extensions/XKBgeom.h"
+[ ! -e "$STAGE/usr/include/X11/extensions/XKBgeom.h" ] \
+    || { echo "libX11: duplicate XKBgeom.h not removed" >&2; exit 1; }
 find "$STAGE/usr/lib" -maxdepth 1 -type f \( -name '*.so' -o -name '*.so.*' \) \
     -exec "$TOOLCHAIN/bin/$TARGET-strip" --strip-unneeded {} +
 for f in usr/lib/libX11.so.6 usr/lib/libX11-xcb.so.1 usr/include/X11/Xlib.h usr/lib/pkgconfig/x11.pc usr/lib/pkgconfig/x11-xcb.pc; do
