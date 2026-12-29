@@ -1,8 +1,41 @@
 {
   "format": 1,
   "arch": "x86_64",
-  "generated": "2026-12-28T21:27:38Z",
+  "generated": "2026-12-29T19:20:23Z",
   "packages": [
+    {
+      "name": "alsa-lib",
+      "version": "1.2.16.1",
+      "description": "ALSA userspace sound library (libasound2, PCM/control/seq plugins)",
+      "license": "LGPL-2.1-or-later",
+      "depends": [
+        "glibc"
+      ],
+      "installed_size": 2131665,
+      "package_size": 616220,
+      "sha256": "10ca7752b1706abba4355b88598ae143bd7a51347d07d9ee34cdf9a46a58d238",
+      "path": "x86_64/alsa-lib-1.2.16.1.prg"
+    },
+    {
+      "name": "at-spi2-core",
+      "version": "2.62.2",
+      "description": "AT-SPI accessibility stack (ATK, atspi, atk-bridge and bus launcher; no systemd/SELinux)",
+      "license": "LGPL-2.1-or-later",
+      "depends": [
+        "glibc",
+        "glib",
+        "dbus",
+        "libxml2",
+        "libX11",
+        "libXext",
+        "libXi",
+        "libXtst"
+      ],
+      "installed_size": 2428416,
+      "package_size": 487568,
+      "sha256": "681a1982624a969bb756c10d2e51b0cb5a1a582a22bef961fd14a4f83e17374a",
+      "path": "x86_64/at-spi2-core-2.62.2.prg"
+    },
     {
       "name": "busybox",
       "version": "1.38.0",
@@ -12,8 +45,8 @@
         "glibc"
       ],
       "installed_size": 1426896,
-      "package_size": 754592,
-      "sha256": "dc9ad35bbb64e80540dafc28be62bc7d2348688ace751b4431a8bed62e7f053c",
+      "package_size": 754593,
+      "sha256": "c51792bb096cb53bdbff0989b8f41f769b8ea51724b2b75ef6a1b1570b168fa7",
       "path": "x86_64/busybox-1.38.0.prg"
     },
     {
@@ -26,6 +59,55 @@
       "package_size": 104020,
       "sha256": "77100247fb0cdebf862a26c64447dadb67c4f1a33af1dd7902e292c696daef7e",
       "path": "x86_64/ca-certificates-2026-12-03.prg"
+    },
+    {
+      "name": "cairo",
+      "version": "1.18.6",
+      "description": "2D graphics library (PNG, FreeType, Fontconfig, Xlib and GObject backends)",
+      "license": "LGPL-2.1-only OR MPL-1.1",
+      "depends": [
+        "glibc",
+        "zlib",
+        "libpng",
+        "freetype",
+        "fontconfig",
+        "pixman",
+        "libX11",
+        "libXext",
+        "libXrender",
+        "glib"
+      ],
+      "installed_size": 2155720,
+      "package_size": 811685,
+      "sha256": "e4b12dd1f132089fff00302f79a5f31e015ae9de7bd9bcf15334a21f68f01720",
+      "path": "x86_64/cairo-1.18.6.prg"
+    },
+    {
+      "name": "dbus",
+      "version": "1.16.6",
+      "description": "D-Bus message bus library and daemon (systemd, SELinux, AppArmor and audit disabled)",
+      "license": "AFL-2.1 OR GPL-2.0-or-later",
+      "depends": [
+        "glibc",
+        "expat"
+      ],
+      "installed_size": 862281,
+      "package_size": 283087,
+      "sha256": "8bf329136bcec180d1a7f1b86d074c2356e35f3d4c8465bdd58a10ac61ba6d38",
+      "path": "x86_64/dbus-1.16.6.prg"
+    },
+    {
+      "name": "dejavu-fonts",
+      "version": "2.37",
+      "description": "DejaVu TrueType fonts (Sans, Serif, Sans Mono) for fontconfig/X11",
+      "license": "Bitstream-Vera",
+      "depends": [
+        "fontconfig"
+      ],
+      "installed_size": 10217424,
+      "package_size": 2716335,
+      "sha256": "61b95bb589e20aa442990af9b063a80b960d3446c80e370117032e4ec42b0edb",
+      "path": "x86_64/dejavu-fonts-2.37.prg"
     },
     {
       "name": "dive",
@@ -42,6 +124,99 @@
       "path": "x86_64/dive-0.3.0.prg"
     },
     {
+      "name": "doomgeneric",
+      "version": "e257a095",
+      "description": "Doom engine (doomgeneric, Linux VT/framebuffer backend); install freedoom for WAD data",
+      "license": "GPL-2.0",
+      "depends": [
+        "glibc"
+      ],
+      "installed_size": 549709,
+      "package_size": 222856,
+      "sha256": "c21c56fa0c5396078090f8f1cb171773aa52a160a8db3113b18cb57b5ab534f4",
+      "path": "x86_64/doomgeneric-e257a095.prg"
+    },
+    {
+      "name": "expat",
+      "version": "2.11.0",
+      "description": "Expat XML parser library (libexpat, headers and pkg-config)",
+      "license": "MIT",
+      "depends": [
+        "glibc"
+      ],
+      "installed_size": 322810,
+      "package_size": 108465,
+      "sha256": "19c901e7bf4059c48dc848e37b2ff1fa4cf2062fc28042ad65aa46bb2d3fb333",
+      "path": "x86_64/expat-2.11.0.prg"
+    },
+    {
+      "name": "fastfetch",
+      "version": "2.73.1",
+      "description": "Fast system information tool (minimal build, Kelp logo config)",
+      "license": "MIT",
+      "depends": [
+        "glibc"
+      ],
+      "installed_size": 2281899,
+      "package_size": 725478,
+      "sha256": "5f3955ccd1ed03d7cbb23a8231f5cdd79f31e6e1fc3dffc729aa582bbc9f1957",
+      "path": "x86_64/fastfetch-2.73.1.prg"
+    },
+    {
+      "name": "fontconfig",
+      "version": "2.16.0",
+      "description": "Fontconfig font discovery/configuration library and fc-* tools",
+      "license": "MIT",
+      "depends": [
+        "glibc",
+        "expat",
+        "freetype"
+      ],
+      "installed_size": 692188,
+      "package_size": 197973,
+      "sha256": "1f6cf8bf32ee4ec2d3432062eb140712ad55e59a54609fe22d3c0e2ea48a1590",
+      "path": "x86_64/fontconfig-2.16.0.prg"
+    },
+    {
+      "name": "freedoom",
+      "version": "0.13.0",
+      "description": "Freedoom Phase 1 and Phase 2 free Doom-compatible WAD data (for doomgeneric)",
+      "license": "BSD-3-Clause",
+      "depends": [],
+      "installed_size": 57609728,
+      "package_size": 17173552,
+      "sha256": "a8008265e06c065beb8dc8b04f5669c1109aee938d3ca0c4dc3fa4f94a3c3728",
+      "path": "x86_64/freedoom-0.13.0.prg"
+    },
+    {
+      "name": "freetype",
+      "version": "2.15.0",
+      "description": "FreeType font rasterizer (libfreetype, headers and pkg-config)",
+      "license": "FTL OR GPL-2.0-or-later",
+      "depends": [
+        "glibc",
+        "zlib",
+        "libpng"
+      ],
+      "installed_size": 1918120,
+      "package_size": 622832,
+      "sha256": "9acec8a68c4b8799dfff1590c85dd8bf9fcc00229ed3bfab13534e26ba5eb240",
+      "path": "x86_64/freetype-2.15.0.prg"
+    },
+    {
+      "name": "fribidi",
+      "version": "1.0.18",
+      "description": "Unicode bidirectional algorithm library (required by Pango)",
+      "license": "LGPL-2.1-or-later",
+      "depends": [
+        "glibc"
+      ],
+      "installed_size": 217635,
+      "package_size": 42136,
+      "sha256": "84318654041e804ecd768a818bce236cc80b68a1deb3a2899360ae05fee41f6f",
+      "path": "x86_64/fribidi-1.0.18.prg"
+    },
+    {
       "name": "gcc-runtime",
       "version": "16.2.0",
       "description": "GCC runtime libraries (libstdc++, libgcc_s)",
@@ -55,6 +230,38 @@
       "path": "x86_64/gcc-runtime-16.2.0.prg"
     },
     {
+      "name": "gdk-pixbuf",
+      "version": "2.44.8",
+      "description": "GdkPixbuf image loading library (PNG loader only, built on GLib)",
+      "license": "LGPL-2.1-or-later",
+      "depends": [
+        "glibc",
+        "glib",
+        "libpng",
+        "zlib"
+      ],
+      "installed_size": 2791725,
+      "package_size": 471357,
+      "sha256": "dca7e594fc2b2f0ee4346f711576689f5952c3593072c02d8cbae151883e3232",
+      "path": "x86_64/gdk-pixbuf-2.44.8.prg"
+    },
+    {
+      "name": "glib",
+      "version": "2.90.3",
+      "description": "GLib/GObject/GIO base library (introspection, NLS, mount and tests disabled)",
+      "license": "LGPL-2.1-or-later",
+      "depends": [
+        "glibc",
+        "pcre2",
+        "libffi",
+        "zlib"
+      ],
+      "installed_size": 8694455,
+      "package_size": 2106526,
+      "sha256": "62d70080ef1725bf8aaea28a85cfcf3bc119112e7bf38ae9d700af2257288c76",
+      "path": "x86_64/glib-2.90.3.prg"
+    },
+    {
       "name": "glibc",
       "version": "2.44",
       "description": "GNU C Library runtime and development files",
@@ -64,6 +271,103 @@
       "package_size": 7169934,
       "sha256": "cd3f6b42698f483d586bed93e61b2b89e235f0ae9d6d6b21ddb4ccd5ee4b65fe",
       "path": "x86_64/glibc-2.44.prg"
+    },
+    {
+      "name": "gtk3",
+      "version": "3.24.43",
+      "description": "GTK+ 3 toolkit (X11 backend only, no Wayland/CUPS/colord/tracker/introspection)",
+      "license": "LGPL-2.1-or-later",
+      "depends": [
+        "glibc",
+        "glib",
+        "gdk-pixbuf",
+        "pango",
+        "cairo",
+        "at-spi2-core",
+        "libepoxy",
+        "libX11",
+        "libXext",
+        "libXrender",
+        "libXfixes",
+        "libXcursor",
+        "libXrandr",
+        "libXinerama",
+        "libXcomposite",
+        "libXdamage",
+        "libXi",
+        "libICE",
+        "libSM",
+        "fontconfig",
+        "freetype"
+      ],
+      "installed_size": 41881661,
+      "package_size": 8230475,
+      "sha256": "222eb4e232393e0de80f7fa44dc42d96ed5221e1e6105642c49752047fc85a9d",
+      "path": "x86_64/gtk3-3.24.43.prg"
+    },
+    {
+      "name": "harfbuzz",
+      "version": "15.2.0",
+      "description": "HarfBuzz text shaping library (FreeType and GObject integration)",
+      "license": "MIT",
+      "depends": [
+        "glibc",
+        "freetype",
+        "glib"
+      ],
+      "installed_size": 3478567,
+      "package_size": 1156757,
+      "sha256": "df2aa83a0f04a7ff04420fd5e4443f40b34a51ca9c116fe6f0493715041c94d9",
+      "path": "x86_64/harfbuzz-15.2.0.prg"
+    },
+    {
+      "name": "icewm",
+      "version": "4.2.0",
+      "description": "IceWM X11 window manager (underterm default terminal, XFT/glibc C++)",
+      "license": "LGPL-2.1-or-later",
+      "depends": [
+        "glibc",
+        "gcc-runtime",
+        "libX11",
+        "libXext",
+        "libXrender",
+        "libXft",
+        "libXfixes",
+        "libXcursor",
+        "libXcomposite",
+        "libXdamage",
+        "libXrandr",
+        "libXinerama",
+        "libXpm",
+        "imlib2",
+        "fontconfig",
+        "freetype",
+        "zlib",
+        "libpng"
+      ],
+      "installed_size": 4553582,
+      "package_size": 1586458,
+      "sha256": "e990e88e15e69057f1febfe8d9eb5574d4f2d92dedcc0aa9015b71d15fe4ab60",
+      "path": "x86_64/icewm-4.2.0.prg"
+    },
+    {
+      "name": "imlib2",
+      "version": "1.13.0",
+      "description": "Imlib2 image loading and rendering library (X11, PNG/FreeType)",
+      "license": "MIT",
+      "depends": [
+        "glibc",
+        "zlib",
+        "libpng",
+        "freetype",
+        "fontconfig",
+        "libX11",
+        "libXext"
+      ],
+      "installed_size": 1437704,
+      "package_size": 625957,
+      "sha256": "eaf8c15147aaf01e2b69fd920b44b9e3dbe7f66b62b0c500cee267994786fdf2",
+      "path": "x86_64/imlib2-1.13.0.prg"
     },
     {
       "name": "kelp-base",
@@ -80,10 +384,33 @@
         "limine",
         "nano"
       ],
-      "installed_size": 8253,
-      "package_size": 4252,
-      "sha256": "5126bb05063a3be74648781d7c5604e5cefcf7aff4ce0be71dd57ccbe5513d8c",
+      "installed_size": 10059,
+      "package_size": 4958,
+      "sha256": "e6fd547a195fdb22417f4f3831066972941fd615b21046c01f6acc31d255f68c",
       "path": "x86_64/kelp-base-0.3.0.prg"
+    },
+    {
+      "name": "kelp-desktop",
+      "version": "0.3.0",
+      "description": "Kelp 0.6 X11 session defaults: startx launcher, Xorg input/fbdev config, IceWM and underterm defaults",
+      "license": "MIT",
+      "depends": [
+        "glibc",
+        "busybox",
+        "fastfetch",
+        "xorg-server",
+        "xf86-input-evdev",
+        "xf86-video-fbdev",
+        "xinit",
+        "icewm",
+        "underterm",
+        "dejavu-fonts",
+        "xkeyboard-config"
+      ],
+      "installed_size": 11179,
+      "package_size": 3397,
+      "sha256": "e4570cb85a02e69ad2836c82e407677520cdf2b55ade490b90312ec20e8b3de9",
+      "path": "x86_64/kelp-desktop-0.3.0.prg"
     },
     {
       "name": "kelp-init",
@@ -94,9 +421,9 @@
         "glibc",
         "gcc-runtime"
       ],
-      "installed_size": 620848,
-      "package_size": 273975,
-      "sha256": "420b6f042266d3e65b0a7a1b15a8c8fb9f010f4862ecd7d6a103d05aa09d7055",
+      "installed_size": 620896,
+      "package_size": 273925,
+      "sha256": "ffbdaff72abc436010f41c60da70401aeb4ad913c043e267fb5ee716620df225",
       "path": "x86_64/kelp-init-0.3.0.prg"
     },
     {
@@ -111,8 +438,8 @@
         "limine"
       ],
       "installed_size": 467440,
-      "package_size": 208285,
-      "sha256": "925f4b139ab984057fe0e2883c512191df4e727d9bff573723699b1f46333e54",
+      "package_size": 208289,
+      "sha256": "87922b90866f266bb5f8acc7a7412418043012caade93a9c8fafeefa0949d27d",
       "path": "x86_64/kelp-install-0.3.0.prg"
     },
     {
@@ -121,10 +448,380 @@
       "description": "Linux 6.18.71 kernel and modules (x86-64, PREEMPT_DYNAMIC, ntsync, zram/zstd)",
       "license": "GPL-2.0-only",
       "depends": [],
-      "installed_size": 15242634,
-      "package_size": 11617728,
-      "sha256": "a46a2b6301b8992674dead4288ed05f4f29abddd3e631776188882fa9497d9be",
+      "installed_size": 15289844,
+      "package_size": 11662405,
+      "sha256": "ee5abd5a140fbd1e18e86129bb9ed6870b0fb31276a9f3aee9d6cd5fc2fb1240",
       "path": "x86_64/kernel-6.18.71.prg"
+    },
+    {
+      "name": "libICE",
+      "version": "1.1.2",
+      "description": "Inter-Client Exchange library",
+      "license": "MIT",
+      "depends": [
+        "glibc"
+      ],
+      "installed_size": 151075,
+      "package_size": 52274,
+      "sha256": "32fc3494ca4c2d306776fd723a69b11453238e01663e1dad863a71081c852d71",
+      "path": "x86_64/libICE-1.1.2.prg"
+    },
+    {
+      "name": "libSM",
+      "version": "1.2.6",
+      "description": "X Session Management client library",
+      "license": "MIT",
+      "depends": [
+        "glibc",
+        "libICE"
+      ],
+      "installed_size": 62495,
+      "package_size": 18753,
+      "sha256": "c2b4c3183a6a41f4051e19e72b90717ec333dd04eac1b2120e582a0b04ec53b7",
+      "path": "x86_64/libSM-1.2.6.prg"
+    },
+    {
+      "name": "libX11",
+      "version": "1.8.14",
+      "description": "Xlib client library and libX11-xcb bridge",
+      "license": "MIT",
+      "depends": [
+        "glibc",
+        "libxcb",
+        "xorgproto"
+      ],
+      "installed_size": 2929181,
+      "package_size": 865398,
+      "sha256": "decdd67a1b6c190df542d6bd165e07c748882208c9aa3c9b63e0dce7c70d7f55",
+      "path": "x86_64/libX11-1.8.14.prg"
+    },
+    {
+      "name": "libXau",
+      "version": "1.0.12",
+      "description": "X authorization library (libXau)",
+      "license": "MIT",
+      "depends": [
+        "glibc",
+        "xorgproto"
+      ],
+      "installed_size": 23813,
+      "package_size": 6892,
+      "sha256": "e7f500826e62143fa787537e515aff4cffe64ef825fa6abc5b93ed9cfe5210ad",
+      "path": "x86_64/libXau-1.0.12.prg"
+    },
+    {
+      "name": "libXcomposite",
+      "version": "0.4.7",
+      "description": "X Composite Extension client library",
+      "license": "MIT",
+      "depends": [
+        "glibc",
+        "libX11",
+        "libXext",
+        "libXfixes"
+      ],
+      "installed_size": 18496,
+      "package_size": 5232,
+      "sha256": "02bcb693a09243cd9f54b2548c81c7a670ce897e4c79210be155f91e3c9d26fc",
+      "path": "x86_64/libXcomposite-0.4.7.prg"
+    },
+    {
+      "name": "libXcursor",
+      "version": "1.2.3",
+      "description": "X cursor library",
+      "license": "MIT",
+      "depends": [
+        "glibc",
+        "libX11",
+        "libXrender",
+        "libXfixes"
+      ],
+      "installed_size": 69574,
+      "package_size": 27203,
+      "sha256": "d9753a0f22d1678a38170af69cc99e8ac2492661ec9a3c2190679b81a2d68692",
+      "path": "x86_64/libXcursor-1.2.3.prg"
+    },
+    {
+      "name": "libXdamage",
+      "version": "1.1.7",
+      "description": "X Damage Extension client library",
+      "license": "MIT",
+      "depends": [
+        "glibc",
+        "libX11",
+        "libXext",
+        "libXfixes"
+      ],
+      "installed_size": 16988,
+      "package_size": 4966,
+      "sha256": "6c075dbca9e81b3348f63bbf9dbc16db54f1bcdce43443a98b3b975b904ba3c9",
+      "path": "x86_64/libXdamage-1.1.7.prg"
+    },
+    {
+      "name": "libXdmcp",
+      "version": "1.1.5",
+      "description": "X Display Manager Control Protocol library (libXdmcp)",
+      "license": "MIT",
+      "depends": [
+        "glibc",
+        "xorgproto"
+      ],
+      "installed_size": 35525,
+      "package_size": 11003,
+      "sha256": "afc85be56c5e71d26ffe4595b9f3aeccd95f59b7f2b37c627d4056bf12ca87fd",
+      "path": "x86_64/libXdmcp-1.1.5.prg"
+    },
+    {
+      "name": "libXext",
+      "version": "1.3.7",
+      "description": "X11 extension client library (XShm, XShape, ...)",
+      "license": "MIT",
+      "depends": [
+        "glibc",
+        "libX11"
+      ],
+      "installed_size": 157520,
+      "package_size": 44080,
+      "sha256": "a46a9eb72d89bf6301b8bc08c17ebb95e78a6f670cb641e41c4285fba1f5cf28",
+      "path": "x86_64/libXext-1.3.7.prg"
+    },
+    {
+      "name": "libXfixes",
+      "version": "6.0.2",
+      "description": "X Fixes Extension client library",
+      "license": "MIT",
+      "depends": [
+        "glibc",
+        "libX11"
+      ],
+      "installed_size": 34739,
+      "package_size": 10869,
+      "sha256": "ad3c0942494727e0fac464ab8620d5681c17d36677302432cdc36f7164b2e876",
+      "path": "x86_64/libXfixes-6.0.2.prg"
+    },
+    {
+      "name": "libXfont2",
+      "version": "2.0.10",
+      "description": "X.Org font library (FreeType backend) required by xorg-server",
+      "license": "MIT",
+      "depends": [
+        "glibc",
+        "zlib",
+        "libfontenc",
+        "freetype"
+      ],
+      "installed_size": 240683,
+      "package_size": 113738,
+      "sha256": "5b88c2b31a012e11c3c6133426c8fa536fd9f8f6cbc132af721474db99e069fe",
+      "path": "x86_64/libXfont2-2.0.10.prg"
+    },
+    {
+      "name": "libXft",
+      "version": "2.3.9",
+      "description": "X FreeType font rendering client library",
+      "license": "MIT",
+      "depends": [
+        "glibc",
+        "libX11",
+        "libXrender",
+        "freetype",
+        "fontconfig"
+      ],
+      "installed_size": 148616,
+      "package_size": 57697,
+      "sha256": "fb04fd7c41fd2d5530b524e41c8e09d33f66289219c672d84dd8f2f7c7c17749",
+      "path": "x86_64/libXft-2.3.9.prg"
+    },
+    {
+      "name": "libXi",
+      "version": "1.8.4",
+      "description": "X Input Extension client library (XInput2)",
+      "license": "MIT",
+      "depends": [
+        "glibc",
+        "libX11",
+        "libXext",
+        "libXfixes"
+      ],
+      "installed_size": 138428,
+      "package_size": 39375,
+      "sha256": "d36152c2962509cef22423f4d110537a95e24a05c3c342c20adf863a4bd81be9",
+      "path": "x86_64/libXi-1.8.4.prg"
+    },
+    {
+      "name": "libXinerama",
+      "version": "1.1.6",
+      "description": "Xinerama multi-monitor client library",
+      "license": "MIT",
+      "depends": [
+        "glibc",
+        "libX11",
+        "libXext"
+      ],
+      "installed_size": 19659,
+      "package_size": 5455,
+      "sha256": "584754ecf862b14130472eb883232d010161dfd826033cf730f9b916fe1d0c7a",
+      "path": "x86_64/libXinerama-1.1.6.prg"
+    },
+    {
+      "name": "libXmu",
+      "version": "1.3.1",
+      "description": "X miscellaneous utilities (libXmu and libXmuu)",
+      "license": "MIT",
+      "depends": [
+        "glibc",
+        "libX11",
+        "libXext",
+        "libXt"
+      ],
+      "installed_size": 210506,
+      "package_size": 62702,
+      "sha256": "351b2fa486a1ffe431ab9f4a6b85bf8d252cf7cd468b479f27a76f51d87586ef",
+      "path": "x86_64/libXmu-1.3.1.prg"
+    },
+    {
+      "name": "libXpm",
+      "version": "3.5.20",
+      "description": "XPM pixmap image format library",
+      "license": "MIT",
+      "depends": [
+        "glibc",
+        "libX11",
+        "libXext"
+      ],
+      "installed_size": 165008,
+      "package_size": 62736,
+      "sha256": "6dcc37c5ed2d5270d7d1c880a6d07a4acc9eebea8b6b082f2d999b681d52f9c1",
+      "path": "x86_64/libXpm-3.5.20.prg"
+    },
+    {
+      "name": "libXrandr",
+      "version": "1.5.5",
+      "description": "X Resize and Rotate Extension client library",
+      "license": "MIT",
+      "depends": [
+        "glibc",
+        "libX11",
+        "libXext",
+        "libXrender"
+      ],
+      "installed_size": 64790,
+      "package_size": 21241,
+      "sha256": "b93e9fc2a1da71876d0f88d2563357aff4193e43fe5a956e9c3e853a83e84153",
+      "path": "x86_64/libXrandr-1.5.5.prg"
+    },
+    {
+      "name": "libXrender",
+      "version": "0.9.13",
+      "description": "X Rendering Extension client library",
+      "license": "MIT",
+      "depends": [
+        "glibc",
+        "libX11"
+      ],
+      "installed_size": 85851,
+      "package_size": 26013,
+      "sha256": "3184f36f35714952e88b41154dd087c428107b1a019a865977007f6e9cef86d6",
+      "path": "x86_64/libXrender-0.9.13.prg"
+    },
+    {
+      "name": "libXt",
+      "version": "1.3.1",
+      "description": "X Toolkit Intrinsics (libXt)",
+      "license": "MIT",
+      "depends": [
+        "glibc",
+        "libX11",
+        "libICE",
+        "libSM"
+      ],
+      "installed_size": 745034,
+      "package_size": 225102,
+      "sha256": "cd93e6f86413f399e90915df8d4529cd06cf268430d57a70bf808fa6af78ecdb",
+      "path": "x86_64/libXt-1.3.1.prg"
+    },
+    {
+      "name": "libXtst",
+      "version": "1.2.6",
+      "description": "X11 XTEST and RECORD extension client library (libXtst)",
+      "license": "MIT",
+      "depends": [
+        "glibc",
+        "libX11",
+        "libXext",
+        "libXi"
+      ],
+      "installed_size": 35444,
+      "package_size": 12030,
+      "sha256": "74bdce118126fea2a510842ab5e49fae2cc603e25a7df2ec696109aa3fad6cfb",
+      "path": "x86_64/libXtst-1.2.6.prg"
+    },
+    {
+      "name": "libdrm",
+      "version": "2.4.134",
+      "description": "Direct Rendering Manager userspace library (libdrm, headers)",
+      "license": "MIT",
+      "depends": [
+        "glibc"
+      ],
+      "installed_size": 1007698,
+      "package_size": 243357,
+      "sha256": "212bcd6ac736be18483d39bb32c993ce95bce74e6bbc3adf20e31498e46da288",
+      "path": "x86_64/libdrm-2.4.134.prg"
+    },
+    {
+      "name": "libepoxy",
+      "version": "1.5.10",
+      "description": "OpenGL function loader library (libepoxy, X11-only build for GTK3)",
+      "license": "MIT",
+      "depends": [
+        "glibc",
+        "libX11"
+      ],
+      "installed_size": 2705847,
+      "package_size": 319398,
+      "sha256": "0e1232faec767b6543403866908fa68d06def19f4b2400139829412a0807445a",
+      "path": "x86_64/libepoxy-1.5.10.prg"
+    },
+    {
+      "name": "libevdev",
+      "version": "1.14.0",
+      "description": "Linux evdev event device handling library (libevdev)",
+      "license": "MIT",
+      "depends": [
+        "glibc"
+      ],
+      "installed_size": 223929,
+      "package_size": 53139,
+      "sha256": "a5967774232166a0493bc0d12ac8f723809ab58f8349404d94a635c9aed6fa85",
+      "path": "x86_64/libevdev-1.14.0.prg"
+    },
+    {
+      "name": "libffi",
+      "version": "3.8.3",
+      "description": "Foreign function interface library (required by GLib/GObject)",
+      "license": "MIT",
+      "depends": [
+        "glibc"
+      ],
+      "installed_size": 110969,
+      "package_size": 39490,
+      "sha256": "df716af5247f64be577f58136db7b3b7a8c4860b6258e45bb02c513296ada60a",
+      "path": "x86_64/libffi-3.8.3.prg"
+    },
+    {
+      "name": "libfontenc",
+      "version": "1.1.10",
+      "description": "X font encoding library (Xorg font support)",
+      "license": "MIT",
+      "depends": [
+        "glibc",
+        "zlib"
+      ],
+      "installed_size": 44026,
+      "package_size": 15360,
+      "sha256": "72d9459efde312348c90c684d7321fb83f3e87502f15f9e999c00e15311bee2d",
+      "path": "x86_64/libfontenc-1.1.10.prg"
     },
     {
       "name": "libnl",
@@ -140,6 +837,91 @@
       "path": "x86_64/libnl-3.12.0.prg"
     },
     {
+      "name": "libpciaccess",
+      "version": "0.19.1",
+      "description": "Generic PCI bus access library (used by Xorg and the fbdev driver)",
+      "license": "MIT",
+      "depends": [
+        "glibc"
+      ],
+      "installed_size": 63398,
+      "package_size": 21035,
+      "sha256": "c78dd9e6aefb86ae036e9f9df3287d6eb73557dbe1ab17a049502c48418ce19a",
+      "path": "x86_64/libpciaccess-0.19.1.prg"
+    },
+    {
+      "name": "libpng",
+      "version": "1.6.59",
+      "description": "PNG image library (libpng16, headers and pkg-config)",
+      "license": "libpng-2.0",
+      "depends": [
+        "glibc",
+        "zlib"
+      ],
+      "installed_size": 516907,
+      "package_size": 197405,
+      "sha256": "6d922fa3c2a8141344adaba415872c95341ac5b9619cbaebe97a82786b34aa2e",
+      "path": "x86_64/libpng-1.6.59.prg"
+    },
+    {
+      "name": "libxcb",
+      "version": "1.17.0",
+      "description": "X protocol C binding (libxcb and extension libraries)",
+      "license": "MIT",
+      "depends": [
+        "glibc",
+        "xorgproto",
+        "libXau",
+        "libXdmcp",
+        "xcb-proto"
+      ],
+      "installed_size": 3195237,
+      "package_size": 329833,
+      "sha256": "9170277ca698ce48c87ed0b738201dbe0b6afea15b3b57991614bdb141dd3d11",
+      "path": "x86_64/libxcb-1.17.0.prg"
+    },
+    {
+      "name": "libxcvt",
+      "version": "0.1.3",
+      "description": "VESA CVT standard timing modeline library (libxcvt)",
+      "license": "MIT",
+      "depends": [
+        "glibc"
+      ],
+      "installed_size": 34786,
+      "package_size": 8138,
+      "sha256": "5c85041fc091c0b77fe8606ca56f32b8d88481f364bcb86c2af7661d852abc46",
+      "path": "x86_64/libxcvt-0.1.3.prg"
+    },
+    {
+      "name": "libxkbfile",
+      "version": "1.2.0",
+      "description": "XKB file library (libxkbfile, headers and pkg-config)",
+      "license": "MIT",
+      "depends": [
+        "glibc",
+        "libX11"
+      ],
+      "installed_size": 224989,
+      "package_size": 85650,
+      "sha256": "b5dbb0aa060b58303e15fec60f2f0cfc54815d580fac4a2cad98a08e9e468aa6",
+      "path": "x86_64/libxkbfile-1.2.0.prg"
+    },
+    {
+      "name": "libxml2",
+      "version": "2.15.4",
+      "description": "XML parsing library (libxml2, needed by at-spi2-core and desktop helpers)",
+      "license": "MIT",
+      "depends": [
+        "glibc",
+        "zlib"
+      ],
+      "installed_size": 2009089,
+      "package_size": 705592,
+      "sha256": "edbde55ba8c3be2380b8603c66fd8ddec06a0b3294c4507a18ef4478dd64dc6e",
+      "path": "x86_64/libxml2-2.15.4.prg"
+    },
+    {
       "name": "limine",
       "version": "12.12.0",
       "description": "Limine bootloader: host tool, BIOS/UEFI images for the live ISO and disk installs",
@@ -151,6 +933,19 @@
       "package_size": 933217,
       "sha256": "b67f8632c6af61b04d62224308fec7cfbc4e0281708d6269df3c341365b0d5b8",
       "path": "x86_64/limine-12.12.0.prg"
+    },
+    {
+      "name": "mtdev",
+      "version": "1.1.7",
+      "description": "Multitouch protocol translation library (libmtdev)",
+      "license": "MIT",
+      "depends": [
+        "glibc"
+      ],
+      "installed_size": 66150,
+      "package_size": 20990,
+      "sha256": "50688defe89d332116165a594f85b91ddd395a5fe4b1990016be2d45e9a25d84",
+      "path": "x86_64/mtdev-1.1.7.prg"
     },
     {
       "name": "nano",
@@ -180,6 +975,35 @@
       "path": "x86_64/ncurses-6.6.prg"
     },
     {
+      "name": "nspr",
+      "version": "4.41",
+      "description": "Netscape Portable Runtime platform layer (required by NSS)",
+      "license": "MPL-2.0",
+      "depends": [
+        "glibc"
+      ],
+      "installed_size": 892538,
+      "package_size": 208558,
+      "sha256": "fcf2d053984f44a31fb4455b0fb488d365f44543da9c1fd30a5b097fd7b6611d",
+      "path": "x86_64/nspr-4.41.prg"
+    },
+    {
+      "name": "nss",
+      "version": "3.135",
+      "description": "Network Security Services (NSS/NSPR crypto and TLS libraries, system SQLite)",
+      "license": "MPL-2.0",
+      "depends": [
+        "glibc",
+        "nspr",
+        "sqlite",
+        "zlib"
+      ],
+      "installed_size": 7584335,
+      "package_size": 2052614,
+      "sha256": "8ad87cb17455cbcc9c5753da4b1e45455383393dcf11bc054cbeebee69268611",
+      "path": "x86_64/nss-3.135.prg"
+    },
+    {
       "name": "openssl",
       "version": "3.5.10",
       "description": "OpenSSL toolkit and libraries (libssl, libcrypto, openssl CLI)",
@@ -188,9 +1012,91 @@
         "glibc"
       ],
       "installed_size": 11143681,
-      "package_size": 3175291,
-      "sha256": "863d57971d7bc19ec639d124224177a1ea3b69f7f8e4508c3e5cde148aa1d030",
+      "package_size": 3175299,
+      "sha256": "7070f2ef8b9353bd0d50b376b28e88eaa42e7e5944946ec110b037ba5b5524cb",
       "path": "x86_64/openssl-3.5.10.prg"
+    },
+    {
+      "name": "pango",
+      "version": "1.56.4",
+      "description": "Text layout and rendering library (Pango/Cairo, FreeType, Fontconfig, HarfBuzz, FriBidi)",
+      "license": "LGPL-2.1-or-later",
+      "depends": [
+        "glibc",
+        "glib",
+        "cairo",
+        "freetype",
+        "fontconfig",
+        "harfbuzz",
+        "fribidi"
+      ],
+      "installed_size": 1152021,
+      "package_size": 339952,
+      "sha256": "1d6008d76fbe283f692424372c5e475cf5a573486b4df94c9b8539e0cce0e328",
+      "path": "x86_64/pango-1.56.4.prg"
+    },
+    {
+      "name": "pcre2",
+      "version": "10.50",
+      "description": "Perl-compatible regular expression library (8-bit PCRE2, required by GLib)",
+      "license": "BSD-3-Clause",
+      "depends": [
+        "glibc"
+      ],
+      "installed_size": 1122429,
+      "package_size": 400241,
+      "sha256": "317546b79a578ced9ef16edc14c786752ac6c4d1f360ac52d168aef7dc171b85",
+      "path": "x86_64/pcre2-10.50.prg"
+    },
+    {
+      "name": "pixman",
+      "version": "0.46.4",
+      "description": "Pixman pixel manipulation library (Xorg/Cairo dependency)",
+      "license": "MIT",
+      "depends": [
+        "glibc"
+      ],
+      "installed_size": 1469295,
+      "package_size": 557954,
+      "sha256": "fd72b3a1b8428d1275aba253d1b0c4bb7c6e999944ac398431f9172953a6dacc",
+      "path": "x86_64/pixman-0.46.4.prg"
+    },
+    {
+      "name": "sqlite",
+      "version": "3.55.0",
+      "description": "SQLite database library and CLI (FTS/RTREE/JSON, system copy for Firefox)",
+      "license": "Public-Domain",
+      "depends": [
+        "glibc"
+      ],
+      "installed_size": 6115392,
+      "package_size": 2261463,
+      "sha256": "525849bfcc961f68a5f1370820045c6212de696f5495f6f11c820e536d05e4a7",
+      "path": "x86_64/sqlite-3.55.0.prg"
+    },
+    {
+      "name": "underterm",
+      "version": "1.8.0",
+      "description": "underterm \u2014 low-RAM CPU-drawn terminal for X11 (default Kelp terminal)",
+      "license": "MIT",
+      "depends": [
+        "glibc",
+        "libX11",
+        "libXext",
+        "libXft",
+        "libXrender",
+        "libxcb",
+        "imlib2",
+        "zlib",
+        "fontconfig",
+        "freetype",
+        "glib",
+        "harfbuzz"
+      ],
+      "installed_size": 500333,
+      "package_size": 218333,
+      "sha256": "982561a33d98600d1d8bed70cb43e38ff4c0bc517d93795f4fa86def7be23f4b",
+      "path": "x86_64/underterm-1.8.0.prg"
     },
     {
       "name": "wpa_supplicant",
@@ -206,6 +1112,173 @@
       "package_size": 662768,
       "sha256": "81a8206dca9f497c62c8c1a2f238e8b10a483ed4762baa71aee45e51c2a204f8",
       "path": "x86_64/wpa_supplicant-2.12.2.prg"
+    },
+    {
+      "name": "xauth",
+      "version": "1.1.5",
+      "description": "X authority file utility (xauth)",
+      "license": "MIT",
+      "depends": [
+        "glibc",
+        "libX11",
+        "libXau",
+        "libXext",
+        "libXmu"
+      ],
+      "installed_size": 48464,
+      "package_size": 19769,
+      "sha256": "4dde029db3e6982970a2cd6d052b3c8d07ecbcbd4db22019a75c081a8845c64c",
+      "path": "x86_64/xauth-1.1.5.prg"
+    },
+    {
+      "name": "xcb-proto",
+      "version": "1.17.0",
+      "description": "XCB XML protocol descriptions and xcbgen Python module (build dependency)",
+      "license": "MIT",
+      "depends": [],
+      "installed_size": 1075415,
+      "package_size": 127451,
+      "sha256": "0abf14681208de0143054240b829d6062be6d8df741062bc848f49b48f112f88",
+      "path": "x86_64/xcb-proto-1.17.0.prg"
+    },
+    {
+      "name": "xf86-input-evdev",
+      "version": "2.11.0",
+      "description": "X.Org evdev input driver (keyboard and mouse via libevdev)",
+      "license": "MIT",
+      "depends": [
+        "glibc",
+        "libevdev",
+        "mtdev",
+        "libpciaccess",
+        "xorg-server"
+      ],
+      "installed_size": 78407,
+      "package_size": 29758,
+      "sha256": "cff7348703327643e8c2d890b2eba353f416cfc1a2d48d70f319957ccac5cb58",
+      "path": "x86_64/xf86-input-evdev-2.11.0.prg"
+    },
+    {
+      "name": "xf86-video-fbdev",
+      "version": "0.5.1",
+      "description": "X.Org framebuffer video driver (fbdev)",
+      "license": "MIT",
+      "depends": [
+        "glibc",
+        "libpciaccess",
+        "xorg-server"
+      ],
+      "installed_size": 35848,
+      "package_size": 9162,
+      "sha256": "9e2f04031da5fd698ad42acdd1f441fbf10ee86e423d466953465d4d058756f6",
+      "path": "x86_64/xf86-video-fbdev-0.5.1.prg"
+    },
+    {
+      "name": "xinit",
+      "version": "1.4.4",
+      "description": "xinit and startx X session launchers (default terminal underterm)",
+      "license": "MIT",
+      "depends": [
+        "glibc",
+        "openssl",
+        "xauth",
+        "libX11"
+      ],
+      "installed_size": 32919,
+      "package_size": 9620,
+      "sha256": "48726363fb466f0ed4f95d962673a6b1ae59b9c6fa5a069b11b872ed113c9115",
+      "path": "x86_64/xinit-1.4.4.prg"
+    },
+    {
+      "name": "xkbcomp",
+      "version": "1.5.0",
+      "description": "XKB keymap compiler (xkbcomp)",
+      "license": "MIT",
+      "depends": [
+        "glibc",
+        "libX11",
+        "libxkbfile"
+      ],
+      "installed_size": 271242,
+      "package_size": 105191,
+      "sha256": "20a9ced40c3b7277db3b2850d79adfbb4f73eddfaf718e8a83c9474d1ac475b9",
+      "path": "x86_64/xkbcomp-1.5.0.prg"
+    },
+    {
+      "name": "xkeyboard-config",
+      "version": "2.48",
+      "description": "XKB keyboard configuration data (rules, symbols, keycodes, types)",
+      "license": "MIT",
+      "depends": [],
+      "installed_size": 3332519,
+      "package_size": 370268,
+      "sha256": "f96be6a21a1c193e66a9d91bdb812ccbd7242c4f2636671e29b90cdb36d20853",
+      "path": "x86_64/xkeyboard-config-2.48.prg"
+    },
+    {
+      "name": "xorg-server",
+      "version": "26.1.0",
+      "description": "X.Org X Server (Xorg with modesetting, fbdev and evdev support)",
+      "license": "MIT",
+      "depends": [
+        "glibc",
+        "zlib",
+        "libpciaccess",
+        "libX11",
+        "libXau",
+        "libXdmcp",
+        "libxcb",
+        "libXfont2",
+        "libxkbfile",
+        "libfontenc",
+        "freetype",
+        "fontconfig",
+        "libdrm",
+        "pixman",
+        "libxcvt",
+        "openssl",
+        "xkbcomp",
+        "xkeyboard-config"
+      ],
+      "installed_size": 4366477,
+      "package_size": 1555029,
+      "sha256": "598cf54aed5a99f1433153715722a292c020325f09f734f7d503269ac66f79f5",
+      "path": "x86_64/xorg-server-26.1.0.prg"
+    },
+    {
+      "name": "xorgproto",
+      "version": "2026.1",
+      "description": "X.Org protocol headers (X11, Xext, Xrender, xcb, ...)",
+      "license": "MIT",
+      "depends": [],
+      "installed_size": 1378467,
+      "package_size": 199859,
+      "sha256": "268e92d8b509608735f10852e94c05aa14e9190194deb4b3a939f6fdbbb53b56",
+      "path": "x86_64/xorgproto-2026.1.prg"
+    },
+    {
+      "name": "xtrans",
+      "version": "1.6.0",
+      "description": "X transport library headers (libxtrans)",
+      "license": "MIT",
+      "depends": [],
+      "installed_size": 169206,
+      "package_size": 32326,
+      "sha256": "7d40a50b1739e78bc68dd5af3256cdd4284b98f9c2803845b41fafc554e7e2a5",
+      "path": "x86_64/xtrans-1.6.0.prg"
+    },
+    {
+      "name": "zlib",
+      "version": "1.4",
+      "description": "zlib compression library (libz, headers, pkg-config)",
+      "license": "Zlib",
+      "depends": [
+        "glibc"
+      ],
+      "installed_size": 411331,
+      "package_size": 102526,
+      "sha256": "3e20f43ecf37c5c6c6c3ed1ca1d7f977b178f44cdaeca3197095684ab2031304",
+      "path": "x86_64/zlib-1.4.prg"
     }
   ]
 }
