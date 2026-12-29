@@ -3,7 +3,7 @@
 # driver include pciaccess.h unconditionally, so this is a build and runtime
 # dependency of the X11 stack even though Kelp has no libudev/PCI hotplug
 # daemon. Meson-only upstream build; zlib-compressed pci.ids support and
-# scanpci are disabled. Staged for the 0.6 X11 stack, not yet in ALL_PACKAGES.
+# scanpci are disabled. Enabled in ALL_PACKAGES ahead of xorg-server for 0.6.
 set -euo pipefail
 source "$ROOT/scripts/lib.sh"
 
