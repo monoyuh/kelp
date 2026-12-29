@@ -13,7 +13,9 @@ concurrency:
 jobs:
   firefox:
     name: Firefox ESR 153.9.0 (x86-64-v3 .prg)
-    runs-on: ubuntu-latest
+    # Pinned host distro: Firefox needs a known Python 3.12, clang/libclang,
+    # Node and rustup baseline on the runner.
+    runs-on: ubuntu-24.04
     timeout-minutes: 360
     steps:
       - uses: actions/checkout@v4
