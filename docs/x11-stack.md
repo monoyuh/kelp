@@ -60,7 +60,8 @@ Staged with pinned checksums under `packages/` and enabled in
   dependency).
 - **Xorg foundations**: `pixman` (0.46.4, meson) and `libdrm` (2.4.134,
   meson, no udev/tests/man pages, Intel driver disabled without
-  libpciaccess). `libXfont2` (2.0.10, FreeType/builtin
+  libpciaccess). `libpciaccess` (0.19.1, meson, zlib/scanpci off) supplies
+  `<pciaccess.h>` and PCI probing for Xorg and the fbdev driver. `libXfont2` (2.0.10, FreeType/builtin
   bitmap fonts, no bzip2/xfs). `libxcvt` (0.1.3, meson) and `openssl`
   (existing base package) provide CVT modelines and the SHA-1 backend for
   `xorg-server`.
@@ -68,8 +69,8 @@ Staged with pinned checksums under `packages/` and enabled in
   (1.1.7), `xf86-input-evdev` (2.11.0, libudev-free, installs
   `/usr/lib/xorg/modules/input/evdev_drv.so`).
 - **X server and video**: `xorg-server` (26.1.0, meson-only, Xorg with
-  modesetting + fbdevhw, no GLX/glamor/DRI1-3/udev/systemd/pciaccess/
-  legacy VGA/int10, Xvfb/Xnest/Xephyr disabled; installs `/usr/bin/Xorg`,
+  modesetting + fbdevhw + libpciaccess probing, no GLX/glamor/DRI1-3/
+  udev/systemd/legacy VGA/int10, Xvfb/Xnest/Xephyr disabled; installs `/usr/bin/Xorg`,
   the `/usr/bin/X` symlink, `/usr/lib/xorg/modules/drivers/modesetting_drv.so`
   and `/var/lib/xkb`) and `xf86-video-fbdev` (0.5.1, `/dev/fb0` fallback).
 - **session defaults**: `kelp-desktop` (file-only overlay, in `ALL_PACKAGES`

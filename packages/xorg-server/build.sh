@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # xorg-server — X.Org 26.1 Xorg server. Built without GLX/glamor/DRI/udev/
-# systemd/legacy PCI/VGA BIOS code; keeps the modesetting driver (libdrm),
-# fbdevhw and the Xorg core. Xvfb/Xnest/Xephyr are disabled. Staged for the
-# 0.6 X11 stack, not yet in ALL_PACKAGES.
+# systemd/legacy VGA BIOS code; keeps the modesetting driver (libdrm),
+# fbdevhw, libpciaccess probing and the Xorg core. Xvfb/Xnest/Xephyr are
+# disabled. Staged for the 0.6 X11 stack, not yet in ALL_PACKAGES.
 set -euo pipefail
 source "$ROOT/scripts/lib.sh"
 
@@ -18,7 +18,7 @@ DEPS_PKGS=(zlib xorgproto xtrans libXau libXdmcp xcb-proto libxcb expat libpng
     freetype fontconfig libX11 libXext libXrender libXfixes libXcursor
     libXrandr libXinerama libXcomposite libXdamage libXi libICE libSM
     libXpm libXft libfontenc harfbuzz imlib2 libXt libXmu xkeyboard-config
-    libxkbfile xkbcomp libXfont2 pixman libdrm libxcvt openssl)
+    libxkbfile xkbcomp libXfont2 pixman libdrm libxcvt openssl libpciaccess)
 DEPS="$WORK/xorg-server-deps"
 stage_deps_prefix "$DEPS" "${DEPS_PKGS[@]}"
 
@@ -69,7 +69,7 @@ meson setup "$BUILDDIR" "$SRC" \
     -Ddrm=true \
     -Dudev=false \
     -Dudev_kms=false \
-    -Dpciaccess=false \
+    -Dpciaccess=true \
     -Dxdmcp=false \
     -Dhal=false \
     -Dsystemd_notify=false \

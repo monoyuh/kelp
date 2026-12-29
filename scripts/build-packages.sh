@@ -23,7 +23,7 @@ ALL_PACKAGES=(glibc gcc-runtime busybox limine dive kelp-init kelp-install kerne
     xorgproto libXau libXdmcp xcb-proto libxcb xtrans libX11 libXext libXrender \
     libXfixes imlib2 libXcursor libXrandr libXinerama libXcomposite libXdamage \
     libXi libICE libSM libXpm libXft libfontenc libXt libXmu libxkbfile \
-    underterm icewm libXfont2 libdrm libevdev libxcvt mtdev pixman xauth xkbcomp \
+    underterm icewm libXfont2 libdrm libpciaccess libevdev libxcvt mtdev pixman xauth xkbcomp \
     xkeyboard-config xorg-server xf86-input-evdev xf86-video-fbdev xinit \
     kelp-desktop)
 if [ "$#" -gt 0 ]; then

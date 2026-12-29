@@ -14,7 +14,8 @@ DEPS_PKGS=(zlib xorgproto xtrans libXau libXdmcp xcb-proto libxcb expat libpng
     freetype fontconfig libX11 libXext libXrender libXfixes libXcursor
     libXrandr libXinerama libXcomposite libXdamage libXi libICE libSM
     libXpm libXft libfontenc harfbuzz imlib2 libXt libXmu xkeyboard-config
-    libxkbfile xkbcomp libXfont2 pixman libdrm libxcvt openssl xorg-server)
+    libxkbfile xkbcomp libXfont2 pixman libdrm libxcvt openssl libpciaccess
+    xorg-server)
 DEPS="$WORK/xf86-video-fbdev-deps"
 stage_deps_prefix "$DEPS" "${DEPS_PKGS[@]}"
 
@@ -24,6 +25,7 @@ stage_deps_prefix "$DEPS" "${DEPS_PKGS[@]}"
     --prefix=/usr \
     --libdir=/usr/lib \
     --disable-static \
+    --enable-pciaccess \
     --with-xorg-module-dir=/usr/lib/xorg/modules
 make -j"$JOBS"
 make DESTDIR="$STAGE" install
