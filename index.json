@@ -1,7 +1,7 @@
 {
   "format": 1,
   "arch": "x86_64",
-  "generated": "2026-12-29T20:04:05Z",
+  "generated": "2026-12-29T20:32:27Z",
   "packages": [
     {
       "name": "alsa-lib",
@@ -46,7 +46,7 @@
       ],
       "installed_size": 1426896,
       "package_size": 754594,
-      "sha256": "a5e288be3fd591ad3f680c758854ffb783b366f8d3b589256bd0d6be3d79c403",
+      "sha256": "25879e2425a04f7ee27b73788067ca0eecf2efce2c9c003f36804375e146dab1",
       "path": "x86_64/busybox-1.38.0.prg"
     },
     {
@@ -158,8 +158,8 @@
         "glibc"
       ],
       "installed_size": 2281899,
-      "package_size": 725479,
-      "sha256": "3a348d0321a0de8733e0feddf6f06fc59ee4163f79a1275a3daa70e2534b754a",
+      "package_size": 725452,
+      "sha256": "e5442c3bb749859960de36009acd69e96e287b47ae7903d668fbd395a8253d68",
       "path": "x86_64/fastfetch-2.73.1.prg"
     },
     {
@@ -449,8 +449,8 @@
       "license": "GPL-2.0-only",
       "depends": [],
       "installed_size": 15289844,
-      "package_size": 11662674,
-      "sha256": "5e18997cc2333cec526fb0685488f0b2bcf6813d9a2aefcb3cbb92b77332c88a",
+      "package_size": 11662886,
+      "sha256": "e9ae2ff4cfc558ac6d97aaa406b96e9c6647ad19f32e7b05d4c4168fb86e2c6c",
       "path": "x86_64/kernel-6.18.71.prg"
     },
     {
@@ -983,8 +983,8 @@
         "glibc"
       ],
       "installed_size": 892538,
-      "package_size": 208547,
-      "sha256": "8a62efa34ddd759d33c35f8cb66eb1f91b2e5336fe40a8b31b685f34b278456f",
+      "package_size": 208551,
+      "sha256": "62750ee43480a04b2be666f7e504ceb6c880e84ddab3825be1a76ff672ba1d5c",
       "path": "x86_64/nspr-4.41.prg"
     },
     {
@@ -1012,8 +1012,8 @@
         "glibc"
       ],
       "installed_size": 11143681,
-      "package_size": 3175292,
-      "sha256": "827b93a25ab1b50597726013e012a299ba4c236a26dff11727e66717337b5a1c",
+      "package_size": 3175294,
+      "sha256": "ad82419fbafec45ece833daec7b200265cfe5c7c9116200d6af2596b804f0435",
       "path": "x86_64/openssl-3.5.10.prg"
     },
     {
@@ -1137,8 +1137,8 @@
       "license": "MIT",
       "depends": [],
       "installed_size": 1075415,
-      "package_size": 127450,
-      "sha256": "64fa96738c2255ce73a3a1c105a6d0f29671f62994c29d67ef29973e563a3104",
+      "package_size": 127451,
+      "sha256": "e9c9e7f7575d8e61e4127a6cb5b764d4684bb286d0037940e115d455659244b4",
       "path": "x86_64/xcb-proto-1.17.0.prg"
     },
     {
