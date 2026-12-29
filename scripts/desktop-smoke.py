@@ -140,6 +140,9 @@ def main() -> int:
             "cat /tmp/kelp-startx.log\n"
             "cat /tmp/.xinitrc.log 2>/dev/null\n"
             "ls -la /tmp/.X11-unix 2>&1\n"
+            "ls -l /var/log/Xorg.*.log 2>&1\n"
+            "grep -E '^\\(EE\\)|Fatal server error' /var/log/Xorg.0.log 2>/dev/null\n"
+            "grep -E 'modesetting|fbdev|Using config file' /var/log/Xorg.0.log 2>/dev/null | head -8\n"
             "ps w | grep -E 'Xorg|icewm|underterm|startx|xinit' | grep -v grep\n"
             "echo __DESK_DONE__\n"
         )
@@ -187,6 +190,15 @@ def main() -> int:
             print("---- serial log (tail) ----", file=sys.stderr)
             print(text[-6000:], file=sys.stderr)
             return 1
+    bad = [line for line in session.splitlines()
+           if line.startswith("(EE)") or line.startswith("Fatal server error")]
+    if bad:
+        print("desktop smoke: FAILED: Xorg reported errors:", file=sys.stderr)
+        for line in bad[:20]:
+            print("  " + line, file=sys.stderr)
+        print("---- serial log (tail) ----", file=sys.stderr)
+        print(text[-6000:], file=sys.stderr)
+        return 1
     if not os.path.exists(screenshot) or os.path.getsize(screenshot) == 0:
         print("desktop smoke: FAILED: no framebuffer screenshot", file=sys.stderr)
         return 1
