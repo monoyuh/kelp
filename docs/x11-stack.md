@@ -41,7 +41,8 @@ Staged with pinned checksums under `packages/` and enabled in
   `libXau` (1.0.12), `libXdmcp` (1.1.5), `zlib` (1.4), `expat` (2.11.0).
 - **XCB**: `xcb-proto` (1.17.0), `libxcb` (1.17.0).
 - **fonts/images**: `libpng` (1.6.59), `freetype` (2.15.0), `fontconfig`
-  (2.16.0), `harfbuzz` (15.2.0, meson, core + `hb-ft` only), `imlib2`
+  (2.16.0), `harfbuzz` (15.2.0, meson, core + `hb-ft` + `hb-gobject` for
+  Pango; GLib/GObject enabled, ICU/Cairo/graphite off), `imlib2`
   (1.13.0, X11 + PNG/zlib/FreeType only).
 - **X client libraries**: `libX11` (1.8.14), `libXext` (1.3.7),
   `libXrender` (0.9.13), `libXfixes` (6.0.2), `libXcursor` (1.2.3),
@@ -92,9 +93,12 @@ Staged with pinned checksums under `packages/` and enabled in
 
 Each recipe merges its dependencies' staged trees into a private prefix with
 `stage_deps_prefix` and points pkg-config at that prefix through
-`PKG_CONFIG_SYSROOT_DIR`, so host libraries are never picked up. CI now also
-installs `pkg-config`, `ncurses-bin`, `meson`, `ninja-build`, `perl` and
-`lzip` as build-time-only tools for these recipes.
+`PKG_CONFIG_SYSROOT_DIR`, so host libraries are never picked up. CI installs
+`pkg-config`, `ncurses-bin`, `meson`, `ninja-build`, `perl`, `lzip`, `gyp`
+and `libglib2.0-dev-bin` as build-time-only tools for these recipes. The
+`iso` job also runs `scripts/desktop-smoke.py`, which boots the live image in
+QEMU, starts `kelp-startx` on tty1 and checks that Xorg, IceWM and underterm
+come up without fatal Xorg errors.
 
 ## Layer 2 — graphics/font foundations
 
@@ -106,7 +110,7 @@ installs `pkg-config`, `ncurses-bin`, `meson`, `ninja-build`, `perl` and
 | `freetype` | autotools/meson | zlib + libpng; disable optional brotli/bzip2 unless needed |
 | `libXft` | autotools | needs `libX11`, `libXrender`, `freetype`, `fontconfig` |
 | `fontconfig` | autotools/meson | needs `freetype`, `expat`; installs config to `/etc/fonts` |
-| `harfbuzz` | meson | needs `freetype`; disable optional GLib/ICU/graphite unless used |
+| `harfbuzz` | meson | needs `freetype`; GLib/GObject enabled for `hb-gobject`/Pango, ICU/Cairo/graphite off |
 | `pixman` | meson | CPU rasterizer; needed by Xorg/Cairo |
 | `imlib2` | autotools | needs `freetype`, `fontconfig`, `libpng`, zlib; disable optional JPEG/GIF/TIFF if not needed |
 

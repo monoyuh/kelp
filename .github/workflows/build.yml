@@ -180,6 +180,9 @@ jobs:
       - name: Install to disk, reboot and log in (BIOS, QEMU)
         run: ./scripts/install-test.py kelp-*-x86_64.iso build/install-test-work bios build/install-test.log
 
+      - name: Smoke boot the live X11 desktop (BIOS, QEMU)
+        run: ./scripts/desktop-smoke.py kelp-*-x86_64.iso build/desktop-smoke.log build/desktop-smoke.ppm
+
       - name: Upload smoke logs
         if: always()
         uses: actions/upload-artifact@v4
@@ -188,6 +191,7 @@ jobs:
           path: |
             build/smoke*.log
             build/install-test.log
+            build/desktop-smoke.log
           if-no-files-found: ignore
 
       - name: Upload live ISO
