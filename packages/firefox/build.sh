@@ -95,6 +95,13 @@ mk_add_options MOZ_OBJDIR=$OBJ
 mk_add_options MOZ_MAKE_FLAGS="-j$JOBS"
 EOF_MOZCONFIG
 
+# lib.sh exports SYSROOT as the cross compiler's sysroot. Firefox treats a
+# SYSROOT environment variable as --with-sysroot and then replaces the staged
+# PKG_CONFIG_LIBDIR with that sysroot's pkgconfig directories, hiding every
+# staged dependency (alsa, GTK3, ...). The cross gcc already knows its sysroot,
+# so unset it and let configure inherit the staged pkg-config environment.
+unset SYSROOT
+
 export MOZCONFIG
 export MOZ_OBJDIR="$OBJ"
 export MOZ_MAKE_FLAGS="-j$JOBS"
