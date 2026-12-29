@@ -1,0 +1,70 @@
+# Firefox dependency plan (0.6 desktop)
+
+Firefox is the last large desktop application planned for 0.6. It is **not**
+part of the default base install and is not staged in `ALL_PACKAGES` yet; this
+note records the dependency order and flags to validate before recipes are
+added. Kelp stays glibc-only and source-built: no distro browsers, no bundled
+Rust/Cargo downloads, and no default PipeWire/Flatpak/D-Bus daemon requirement.
+
+## Already available
+
+The X11 stack supplies most of the graphics/font layer Firefox links against:
+
+`glibc zlib libpng freetype fontconfig expat openssl harfbuzz pixman libdrm`
+`xorgproto xtrans libXau libXdmcp xcb-proto libxcb libX11 libXext libXrender`
+`libXfixes libXcursor libXrandr libXinerama libXcomposite libXdamage libXi`
+`libICE libSM libXpm libXft libfontenc libXt libXmu libxkbfile`
+
+The X11 stack also ships `dejavu-fonts` for default UI text rendering.
+
+## Layer 1 — low-level libraries
+
+| Package | Upstream role | Notes |
+| --- | --- | --- |
+| `pcre2` | regex engine required by GLib | install 8/16/32-bit shared libs; GLib needs `libpcre2-8` |
+| `libffi` | FFI closures used by GObject | needed even with introspection disabled |
+| `sqlite` | storage engine used by Firefox | use the upstream autoconf tarball; threadsafe, no Tcl shell |
+| `icu` | Unicode/Intl data | build shared `libicuuc`/`libicui18n`/`libicudata`; samples/tests off |
+| `alsa-lib` | ALSA audio backend for Firefox/Cubeb | optional for first browser build, but 0.6 default audio is ALSA-only |
+| `libXScrnSaver` | X11 screensaver extension | check whether Firefox configure requires it with Wayland disabled |
+
+## Layer 2 — GLib family
+
+| Package | Depends on | Notes |
+| --- | --- | --- |
+| `glib` | `pcre2 libffi zlib` | disable introspection, NLS, libmount, SELinux, xattr and tests for the first cut |
+| `dbus` | `expat` | library only; no system bus daemon shipped by default; revisit if Firefox needs session bus support |
+| `gdk-pixbuf` | `glib libpng` | PNG loader only; disable GIF/JPEG/TIFF and optional loaders until separate packages exist |
+| `cairo` | `pixman freetype fontconfig libpng libX11 libxcb glib` | Xlib/XCB backends; disable GL/EGL, script, tools and tests |
+| `pango` | `glib freetype fontconfig harfbuzz` | disable introspection, docs and tests |
+| `at-spi2-core` (ATK) | `glib dbus` (optional) | accessibility headers for GTK3; if it becomes too heavy, evaluate GTK3's accessibility-off build first |
+
+## Layer 3 — GTK3 and TLS/runtime
+
+| Package | Depends on | Notes |
+| --- | --- | --- |
+| `gtk3` | `glib cairo pango gdk-pixbuf atk` + X11 libs | X11 backend only (`wayland_backend=false`); disable CUPS, colord, cloudproviders, tracker, introspection, demos/tests; GTK3 is the toolkit Firefox uses, not a full GNOME stack |
+| `nspr` | glibc | NSPR platform layer |
+| `nss` | `nspr sqlite zlib` | NSS/NSS tools; cross-build is the main risk — pin a release that builds with the in-repo GCC/ninja and no gyp downloads |
+| `libxkbcommon` | `xkeyboard-config` | optional X11 keymap helper; add if Firefox/GTK configure asks for it |
+
+## Layer 4 — Firefox
+
+Pin the Firefox release and source tarball in `config/versions.env` and
+`config/sources.sha256` like every other package. Build in-tree with the
+Kelp cross toolchain and Rust (`cargo`/`rustc` already supported), using a
+`mozconfig` that selects the X11 GTK3 toolkit and avoids optional daemons:
+
+- `--enable-application=browser --enable-release --enable-optimize --disable-debug`
+- `--disable-tests --disable-rust-tests --disable-crashreporter`
+- `--enable-default-toolkit=cairo-gtk3 --disable-wayland --disable-pulseaudio`
+- system libraries where stable (`--with-system-nspr --with-system-nss`,
+  `--with-system-icu`, `--with-system-pixman`, `--with-system-zlib`); let
+  Firefox bundle its own media/codec libraries rather than adding codec packs
+- disable updater, telemetry-only services/experiments that pull network
+  dependencies, and any optional PipeWire/Flatpak integration for the first cut
+
+After the package builds, add a minimal `.desktop` launcher and an IceWM menu
+entry, install Firefox via `dive`, and test on the live desktop (not in the
+default base). The release artifact must remain reproducible from pinned
+sources; no host browser binary is copied into the image.
