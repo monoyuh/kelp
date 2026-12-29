@@ -10,7 +10,9 @@ fetch_source "underterm-$UNDERTERM_VERSION.tar.gz" \
 SRC="$(extract_source "underterm-$UNDERTERM_VERSION.tar.gz" "underterm-$UNDERTERM_VERSION")"
 cd "$SRC"
 
-deps=(xorgproto xtrans libXau libXdmcp libX11 libXext libXft libXrender libxcb imlib2 zlib expat libpng fontconfig freetype harfbuzz)
+# harfbuzz.pc Requires.private glib-2.0, which in turn needs pcre2 (and
+# libffi for gobject), so stage the full pkg-config closure.
+deps=(xorgproto xtrans libXau libXdmcp libX11 libXext libXft libXrender libxcb imlib2 zlib expat libpng fontconfig freetype pcre2 libffi glib harfbuzz)
 for dep in "${deps[@]}"; do
     [ -d "$WORK/stage/$dep/usr" ] \
         || die "underterm: $WORK/stage/$dep missing (build the X11 stack first)"
@@ -21,15 +23,7 @@ command -v tic >/dev/null 2>&1 || die "underterm: tic (ncurses-bin) is required"
 # Merge the staged dependencies into one prefix so pkg-config can resolve
 # their .pc files with a single PKG_CONFIG_SYSROOT_DIR (never host libs).
 DEPS="$WORK/underterm-deps"
-rm -rf "$DEPS"
-mkdir -p "$DEPS"
-for dep in "${deps[@]}"; do
-    cp -a "$WORK/stage/$dep/." "$DEPS/"
-done
-
-export PKG_CONFIG_LIBDIR="$DEPS/usr/lib/pkgconfig:$DEPS/usr/share/pkgconfig"
-export PKG_CONFIG_PATH=""
-export PKG_CONFIG_SYSROOT_DIR="$DEPS"
+stage_deps_prefix "$DEPS" "${deps[@]}"
 
 make -j"$JOBS" x11 \
     CC="$TARGET-gcc" \

@@ -52,7 +52,11 @@ rm -rf "$OBJ"
 MOZCONFIG="$WORK/firefox-mozconfig"
 cat > "$MOZCONFIG" <<EOF_MOZCONFIG
 # Target is Kelp's glibc cross toolchain; host tools stay on the runner gcc.
-ac_add_options --target=$TARGET
+# Mozilla parses a bare x86_64-linux-gnu triple as vendor "linux" and OS
+# "gnu" rather than GNU/Linux, so give configure canonical GNU triples while
+# keeping host and target distinct (a cross build).
+ac_add_options --host=x86_64-pc-linux-gnu
+ac_add_options --target=x86_64-unknown-linux-gnu
 ac_add_options --prefix=/usr
 
 ac_add_options --enable-application=browser
