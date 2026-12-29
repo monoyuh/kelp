@@ -20,7 +20,7 @@ cd "$SRC"
     --libdir=/usr/lib \
     --disable-static \
     --disable-readline \
-    --enable-fts3 \
+    --fts3 \
     --all
 make -j"$JOBS"
 make DESTDIR="$STAGE" install
