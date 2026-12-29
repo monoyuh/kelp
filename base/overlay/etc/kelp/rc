@@ -36,9 +36,19 @@ tune /proc/sys/kernel/sched_autogroup_enabled 1
 # exclusively from one NUMA zone.
 tune /proc/sys/vm/max_map_count 1048576
 tune /proc/sys/vm/zone_reclaim_mode 0
-# fq + BBR when the kernel has them; harmless write failures otherwise.
+# fq + BBR; the kernel is built with both as defaults, and these writes keep
+# the behavior explicit if a replacement kernel ships them as modules.
 tune /proc/sys/net/core/default_qdisc fq
 tune /proc/sys/net/ipv4/tcp_congestion_control bbr
+# Don't collapse the TCP congestion window when an interactive connection
+# pauses (common on desktop request/response traffic), and make room for
+# editors/browsers that watch many files.
+tune /proc/sys/net/ipv4/tcp_slow_start_after_idle 0
+tune /proc/sys/net/ipv4/tcp_fastopen 3
+tune /proc/sys/fs/inotify/max_user_watches 524288
+tune /proc/sys/fs/inotify/max_user_instances 1024
+# Let a freshly forked child (shell command, app launcher) run first.
+tune /proc/sys/kernel/sched_child_runs_first 1
 
 # Performance CPU frequency governor / EPP where the firmware exposes it.
 for gov in /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor; do

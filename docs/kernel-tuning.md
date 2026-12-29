@@ -45,7 +45,12 @@ sets:
   module signatures are stripped.
 - **Memory / I/O**: transparent hugepages `always`, multi-generational LRU
   (`LRU_GEN_ENABLED`), CPU-partial SLUB, io_uring, FUSE passthrough and
-  FUSE io_uring, zram/zstd swap, swap cache/zswap support.
+  FUSE io_uring, zram with the `ZRAM_BACKEND_ZSTD` compressor compiled in
+  (`ZRAM_DEF_COMP_ZSTD`), swap cache/zswap support (zswap left off by default
+  because zram already compresses swap).
+- **Networking**: BBR and `fq` are compiled in and selected as the defaults
+  (`TCP_CONG_BBR`, `DEFAULT_BBR`, `NET_SCH_FQ`, `DEFAULT_FQ`), not modules,
+  so they work in the module-less live initramfs.
 - **Compatibility**: `NTSYNC` for Wine/Proton, cgroup v2, namespaces,
   seccomp, overlayfs, ext4/VFAT/ISO9660/squashfs/tmpfs, EFI/VESA/simpledrm
   framebuffer console, virtio, common wired NICs (e1000/e1000e/igb/igc/r8169/
@@ -89,13 +94,25 @@ boot (missing files are skipped so a trimmed kernel still boots):
 | `kernel/sched_autogroup_enabled` | `1` | desktop responsiveness |
 | `vm/max_map_count` | `1048576` | room for games/modern JIT mappings |
 | `vm/zone_reclaim_mode` | `0` | avoid single-zone reclaim |
-| `net/core/default_qdisc` | `fq` | low-latency queueing when available |
-| `net/ipv4/tcp_congestion_control` | `bbr` | throughput/latency when built in |
+| `kernel/sched_child_runs_first` | `1` | newly forked shell commands/apps start first |
+| `fs/inotify/max_user_watches` | `524288` | room for editors and browsers watching files |
+| `fs/inotify/max_user_instances` | `1024` | room for many desktop apps |
+| `net/core/default_qdisc` | `fq` | low-latency queueing (built in and default) |
+| `net/ipv4/tcp_congestion_control` | `bbr` | throughput/latency (built in and default) |
+| `net/ipv4/tcp_slow_start_after_idle` | `0` | keep the congestion window across idle pauses |
+| `net/ipv4/tcp_fastopen` | `3` | client + server TCP Fast Open where supported |
 | CPU `scaling_governor` / EPP | `performance` | full clocks where firmware exposes it |
 | block `queue/scheduler` | `none` (non-rotational), `mq-deadline` (rotational) | cut I/O scheduling overhead; skipped for devices without an elevator |
 
 zram swap (`zstd`, 50% of RAM capped at 4 GiB) is configured in the same
-script using `/etc/kelp/zram.conf` as an override.
+script using `/etc/kelp/zram.conf` as an override. The kernel now carries the
+zstd zram backend explicitly; earlier 6.18 configs only had the default
+lzo-rle backend, so the script's `zstd` write silently fell back.
+
+`kelp-init` also bounds RAM-backed filesystems: `/run` 64 MiB, `/tmp` 1 GiB
+and `/dev/shm` 50% of RAM. The limits are ceilings, not reservations, so they
+cost nothing at idle while stopping a runaway log, build or shared-memory
+segment from consuming all RAM.
 
 Every write is best-effort: this also covers live media, VMs and trimmed
-kernels without cpufreq or a BBR/fq module.
+kernels without cpufreq or optional sysctls.
