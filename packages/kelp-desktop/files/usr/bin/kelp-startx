@@ -29,6 +29,18 @@ else
     CONFDIR="${TMPDIR:-/tmp}/kelp-xorg-$uid"
 fi
 
+caps_nonzero() {
+    # sysfs capabilities files contain a hex bitmask, or 0 when the device
+    # supports no events of that type.  The file is never empty, so a plain
+    # non-empty test would treat every device (e.g. the power button) as a
+    # pointer.
+    w=""
+    for w in $1; do
+        [ "$w" != "0" ] && return 0
+    done
+    return 1
+}
+
 generate_inputs() {
     tmp="$CONFDIR/.kelp-input.$$"
     : > "$tmp"
@@ -49,7 +61,8 @@ generate_inputs() {
         if [ -z "$kind" ]; then
             rel="$(cat "$dev/device/capabilities/rel" 2>/dev/null || true)"
             abs="$(cat "$dev/device/capabilities/abs" 2>/dev/null || true)"
-            if [ -n "$rel$abs" ] && [ -z "${KELP_NO_FALLBACK_INPUT:-}" ]; then
+            if { caps_nonzero "$rel" || caps_nonzero "$abs"; } \
+                && [ -z "${KELP_NO_FALLBACK_INPUT:-}" ]; then
                 kind=pointer
             fi
         fi
@@ -103,7 +116,10 @@ EOF_INPUT
             key="$(cat "$dev/device/capabilities/key" 2>/dev/null || true)"
             rel="$(cat "$dev/device/capabilities/rel" 2>/dev/null || true)"
             abs="$(cat "$dev/device/capabilities/abs" 2>/dev/null || true)"
-            [ -n "$key" ] && [ -z "$rel$abs" ] || continue
+            caps_nonzero "$key" || continue
+            if caps_nonzero "$rel" || caps_nonzero "$abs"; then
+                continue
+            fi
             n=$((n + 1))
             keys=$((keys + 1))
             cat >> "$tmp" <<EOF_INPUT
