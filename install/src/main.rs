@@ -942,12 +942,12 @@ fn limine_conf(root_uuid: &str) -> String {
          /Kelp Linux\n\
          \x20   protocol: linux\n\
          \x20   kernel_path: boot():/vmlinuz-linux\n\
-         \x20   cmdline: root=PARTUUID={root_uuid} rw rootwait rootflags=noatime init=/sbin/init console=tty0 console=ttyS0,115200 preempt=full mitigations=off nokaslr nowatchdog loglevel=4\n\
+         \x20   cmdline: root=PARTUUID={root_uuid} rw rootwait init=/sbin/init console=tty0 console=ttyS0,115200 preempt=full mitigations=off nokaslr nowatchdog loglevel=4\n\
          \n\
          /Kelp Linux (verbose)\n\
          \x20   protocol: linux\n\
          \x20   kernel_path: boot():/vmlinuz-linux\n\
-         \x20   cmdline: root=PARTUUID={root_uuid} rw rootwait rootflags=noatime init=/sbin/init console=tty0 console=ttyS0,115200 preempt=full mitigations=off nokaslr nowatchdog loglevel=7\n"
+         \x20   cmdline: root=PARTUUID={root_uuid} rw rootwait init=/sbin/init console=tty0 console=ttyS0,115200 preempt=full mitigations=off nokaslr nowatchdog loglevel=7\n"
     )
 }
 
@@ -994,7 +994,11 @@ mod tests {
         assert!(c.contains("kernel_path: boot():/vmlinuz-linux"));
         assert!(c.contains("root=PARTUUID=11111111-2222-3333-4444-555555555555"));
         assert!(c.contains("init=/sbin/init"));
-        assert!(c.contains("rootflags=noatime"));
+        // The kernel passes rootflags= as filesystem-specific mount data;
+        // VFS flags like noatime are rejected by ext4 in 6.18 (Unknown
+        // parameter 'noatime'), so root is mounted with plain rw and fstab
+        // applies noatime after boot.
+        assert!(!c.contains("rootflags="));
         assert!(!c.contains("module_path"));
         assert_eq!(c.matches("protocol: linux").count(), 2);
     }
