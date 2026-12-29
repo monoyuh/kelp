@@ -5,7 +5,9 @@
 # system SQLite. Requires a host `gyp` (apt: gyp) on the build machine.
 # Cross caveat: NSS's build.sh only special-cases Android/iOS/macOS cross
 # builds, so here we keep target_arch=x64 (same as host) and pass the cross
-# compiler via CC/CXX/CCC/AR/RANLIB; no target binaries are executed by NSS.
+# compiler via CC/CXX/CCC/AR/RANLIB. Signing libraries would run the freshly
+# built target shlibsign on the host, so -Dsign_libs=0 is passed; FIPS is
+# disabled by default and needs no .chk files.
 # Staged for the Firefox chain, not yet in ALL_PACKAGES.
 set -euo pipefail
 source "$ROOT/scripts/lib.sh"
@@ -29,7 +31,8 @@ export STRIP="$TOOLCHAIN/bin/$TARGET-strip"
 export CFLAGS="$CFLAGS -I$DEPS/usr/include"
 export CXXFLAGS="$CXXFLAGS -I$DEPS/usr/include"
 export LDFLAGS="$LDFLAGS -L$DEPS/usr/lib -Wl,-rpath-link,$DEPS/usr/lib"
-bash build.sh --opt --disable-tests --system-sqlite \
+bash build.sh --opt --disable-tests --system-sqlite --python=python3 \
+    -Dsign_libs=0 \
     --with-nspr="$DEPS/usr/include/nspr:$DEPS/usr/lib" \
     --dist="$DIST"
 
