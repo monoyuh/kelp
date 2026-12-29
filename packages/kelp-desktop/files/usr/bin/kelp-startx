@@ -2,11 +2,11 @@
 # Kelp X11 session launcher.
 #
 # Xorg is built without udev, so input devices are described explicitly.
-# This wrapper regenerates /etc/X11/xorg.conf.d/10-kelp-input.conf from
-# sysfs before starting the server, uses the modesetting driver with
-# /dev/dri/card0 when a DRM card exists (simpledrm or the built-in QEMU DRM
-# drivers), and falls back to the fbdev driver otherwise. KELP_XORG_CONFIG
-# overrides the chosen config file.
+# This wrapper generates an evdev input config from sysfs in a per-user
+# writable directory and passes it to Xorg with -configdir, uses the
+# modesetting driver with /dev/dri/card0 when a DRM card exists (simpledrm or
+# the built-in QEMU DRM drivers), and falls back to the fbdev driver
+# otherwise. KELP_XORG_CONFIG overrides the chosen main config file.
 set -eu
 
 # underterm defaults for users without ~/.config/underterm/config (root in
@@ -20,7 +20,14 @@ if [ ! -f "$USER_UT" ] && [ -z "${UNDERTERM_CONFIG:-}" ]; then
 fi
 
 XKB_LAYOUT="${KELP_XKB_LAYOUT:-us}"
-CONFDIR=/etc/X11/xorg.conf.d
+uid="$(id -u)"
+if [ -n "${XDG_RUNTIME_DIR:-}" ] && [ -d "$XDG_RUNTIME_DIR" ] && [ -w "$XDG_RUNTIME_DIR" ]; then
+    CONFDIR="$XDG_RUNTIME_DIR/kelp-xorg"
+elif [ "$uid" -eq 0 ] && [ -d /run ] && [ -w /run ]; then
+    CONFDIR=/run/kelp-xorg
+else
+    CONFDIR="${TMPDIR:-/tmp}/kelp-xorg-$uid"
+fi
 
 generate_inputs() {
     tmp="$CONFDIR/.kelp-input.$$"
@@ -125,10 +132,15 @@ EOF_INPUT
     mv -f "$tmp" "$CONFDIR/10-kelp-input.conf"
 }
 
-if mkdir -p "$CONFDIR" 2>/dev/null && [ -w "$CONFDIR" ]; then
-    generate_inputs || true
+input_config=""
+if (umask 077; mkdir -p "$CONFDIR") 2>/dev/null && [ -d "$CONFDIR" ] \
+    && [ ! -L "$CONFDIR" ] && [ -w "$CONFDIR" ] \
+    && [ "$(stat -c %u "$CONFDIR" 2>/dev/null || echo "$uid")" = "$uid" ]; then
+    if (umask 077; generate_inputs); then
+        input_config="$CONFDIR/10-kelp-input.conf"
+    fi
 else
-    echo "kelp-startx: $CONFDIR is not writable; starting X without regenerating input config" >&2
+    echo "kelp-startx: cannot use writable config directory $CONFDIR; starting X without generated input config" >&2
 fi
 
 # startx [client] [options] -- [server options]. Leave the server program
@@ -143,4 +155,7 @@ else
     xorg_config=/usr/share/kelp/xorg-fbdev.conf
 fi
 set -- "$@" -config "$xorg_config"
+if [ -n "$input_config" ]; then
+    set -- "$@" -configdir "$CONFDIR"
+fi
 exec /usr/bin/startx "$@"

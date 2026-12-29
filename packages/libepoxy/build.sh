@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # libepoxy — OpenGL function dispatch library required by GTK3. Built with
-# X11 enabled but GLX/EGL disabled because Kelp has no Mesa/EGL/GL userspace
-# yet; this still provides the full public libepoxy API and headers. Tests
-# and docs are off. Enabled in ALL_PACKAGES for the Firefox/GTK3 stack.
+# X11 and GLX enabled (GTK3's X11 backend includes <epoxy/glx.h> and calls the
+# epoxy GLX helpers) and EGL disabled because Kelp has no Mesa/EGL userspace
+# yet. libepoxy does not link against libGL at build time; it loads GL at
+# runtime with dlopen and GTK3 falls back to software rendering. Tests and
+# docs are off. Enabled in ALL_PACKAGES for the Firefox/GTK3 stack.
 set -euo pipefail
 source "$ROOT/scripts/lib.sh"
 
@@ -47,7 +49,7 @@ meson setup "$BUILDDIR" "$SRC" \
     --buildtype=release \
     --default-library=shared \
     -Ddocs=false \
-    -Dglx=no \
+    -Dglx=yes \
     -Degl=no \
     -Dx11=true \
     -Dtests=false
@@ -57,7 +59,9 @@ DESTDIR="$STAGE" meson install --no-rebuild -C "$BUILDDIR"
 rm -rf "$STAGE/usr/share/doc" "$STAGE/usr/share/man"
 find "$STAGE/usr/lib" -maxdepth 1 -type f -name 'libepoxy.so.*' \
     -exec "$TOOLCHAIN/bin/$TARGET-strip" --strip-unneeded {} +
-for f in usr/lib/libepoxy.so.0 usr/include/epoxy/gl.h usr/lib/pkgconfig/epoxy.pc; do
+for f in usr/lib/libepoxy.so.0 usr/include/epoxy/gl.h \
+         usr/include/epoxy/glx.h usr/include/epoxy/glx_generated.h \
+         usr/lib/pkgconfig/epoxy.pc; do
     [ -e "$STAGE/$f" ] || [ -L "$STAGE/$f" ] \
         || { echo "libepoxy: missing $f" >&2; exit 1; }
 done

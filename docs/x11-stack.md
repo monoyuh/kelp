@@ -81,9 +81,11 @@ Staged with pinned checksums under `packages/` and enabled in
   and `/var/lib/xkb`) and `xf86-video-fbdev` (0.5.1, `/dev/fb0` fallback).
 - **session defaults**: `kelp-desktop` (file-only overlay, in `ALL_PACKAGES`
   and the live ISO): `/usr/bin/kelp-startx` generates evdev input sections
-  from sysfs (Xorg is built without udev, so the first pointer/keyboard are
+  from sysfs in a per-user writable config directory and passes it with
+  `-configdir` (Xorg is built without udev, so the first pointer/keyboard are
   marked `CorePointer`/`CoreKeyboard` and all evdev sections get
-  `AutoServerLayout`), selects `/usr/share/kelp/xorg-modesetting.conf`
+  `AutoServerLayout`; this also works for non-root users), selects
+  `/usr/share/kelp/xorg-modesetting.conf`
   (explicit `Driver "modesetting"` + `kmsdev /dev/dri/card0`) when
   `/dev/dri/card0` exists and the fbdev config otherwise (override with
   `KELP_XORG_CONFIG`), exports the underterm config when the user has none,

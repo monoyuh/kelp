@@ -23,13 +23,16 @@ CROSS="$WORK/pango-cross.ini"
 cat > "$CROSS" <<EOF_INI
 [binaries]
 c = '$TARGET-gcc'
+cpp = '$TARGET-g++'
 ar = '$TARGET-ar'
 strip = '$TOOLCHAIN/bin/$TARGET-strip'
 pkg-config = 'pkg-config'
 
 [built-in options]
 c_args = ['-I$DEPS/usr/include']
+cpp_args = ['-I$DEPS/usr/include']
 c_link_args = ['-L$DEPS/usr/lib', '-Wl,-rpath-link,$DEPS/usr/lib']
+cpp_link_args = ['-L$DEPS/usr/lib', '-Wl,-rpath-link,$DEPS/usr/lib']
 
 [properties]
 sys_root = '$DEPS'
@@ -51,10 +54,15 @@ meson setup "$BUILDDIR" "$SRC" \
     --default-library=shared \
     -Dintrospection=disabled \
     -Ddocumentation=false \
-    -Dinstall-tests=false \
+    -Dman-pages=false \
+    -Dbuild-testsuite=false \
+    -Dbuild-examples=false \
     -Dlibthai=disabled \
     -Dsysprof=disabled \
-    -Dcairo=enabled
+    -Dcairo=enabled \
+    -Dfreetype=enabled \
+    -Dfontconfig=enabled \
+    -Dxft=disabled
 ninja -C "$BUILDDIR"
 DESTDIR="$STAGE" meson install --no-rebuild -C "$BUILDDIR"
 

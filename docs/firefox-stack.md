@@ -24,11 +24,11 @@ the X11 server and `kelp-desktop`. `firefox` itself stays out of
 | `gdk-pixbuf` | 2.44.8 | meson; PNG loader only (`builtin_loaders=png`), JPEG/TIFF/GIF/others/thumbnailer off; GLib + libpng |
 | `cairo` | 1.18.6 | meson; PNG/zlib/FreeType/Fontconfig/Xlib-Xrender + cairo-gobject; xcb, tee, spectre, symbol lookup, tests and docs off |
 | `fribidi` | 1.0.18 | meson; libfribidi.so.0 only, docs/tests/CLI off; hard Pango dependency |
-| `pango` | 1.90.0 | meson; Pango/PangoCairo/PangoFT2 with GLib, Cairo, FreeType, Fontconfig, HarfBuzz and FriBidi; introspection/docs/libthai/sysprof off |
-| `libxml2` | 2.15.4 | meson; libxml2.so.2 + tools; docs/Python/ICU/readline/debug shell off; needed by at-spi2-core |
+| `pango` | 1.56.4 | meson; Pango/PangoCairo/PangoFT2 with GLib, Cairo, FreeType, Fontconfig, HarfBuzz and FriBidi; introspection/docs/tests/examples/libthai/sysprof/xft off |
+| `libxml2` | 2.15.4 | meson; libxml2.so.16 + tools; docs/Python/ICU/readline/debug shell off; needed by at-spi2-core |
 | `libXtst` | 1.2.6 | autotools; XTEST/RECORD client library; specs/docs off; needed by at-spi2-core X11 bridge |
 | `at-spi2-core` | 2.62.2 | meson; full ATK + atspi + atk-bridge (GTK3 X11 hard-requires atk-bridge-2.0); stages `dbus-1`; systemd/SELinux/introspection/docs/gtk2 module off; dbus-daemon path `/usr/bin/dbus-daemon` |
-| `libepoxy` | 1.5.10 | meson; X11 on, GLX/EGL off until Mesa/EGL exists; docs/tests off |
+| `libepoxy` | 1.5.10 | meson; X11 + GLX headers/dispatch on (GTK3 X11 includes `epoxy/glx.h`), EGL off until Mesa/EGL exists; libGL is dlopened at runtime; docs/tests off |
 | `gtk3` | 3.24.43 | meson; X11 backend only, builtin XIM immodule; Wayland/Broadway/Windows/Quartz, CUPS/colord, tracker, introspection, docs, demos/examples/tests off |
 | `nspr` | 4.41 | out-of-tree autotools cross build; host gcc builds nsinstall, target builds libnspr4/libplc4/libplds4; IPv6/pthreads, debug off |
 | `nss` | 3.135 | NSS gyp+ninja build with `--opt --disable-tests --system-sqlite`, system NSPR from staged prefix, `-Dsign_libs=0` (no target shlibsign run on host); needs host `gyp` in CI; installs libnss3/libssl3/libsmime3/libnssutil3/libsoftokn3/libfreebl3/libfreeblpriv3/libnssckbi + tools, public headers including `mozpkix/`, and nss.pc |
