@@ -20,10 +20,8 @@ stage_deps_prefix "$WORK/xauth-deps" zlib xorgproto xtrans libXau libXdmcp xcb-p
 make -j"$JOBS"
 make DESTDIR="$STAGE" install
 
-rm -f "$STAGE"/usr/lib/*.la
 rm -rf "$STAGE/usr/share/doc" "$STAGE/usr/share/man"
-find "$STAGE/usr/lib" -maxdepth 1 -type f \( -name '*.so' -o -name '*.so.*' \) \
-    -exec "$TOOLCHAIN/bin/$TARGET-strip" --strip-unneeded {} +
+# xauth is a single executable and installs no libraries.
 for f in usr/bin/xauth; do
     [ -e "$STAGE/$f" ] || { echo "xauth: missing $f" >&2; exit 1; }
     [ -L "$STAGE/$f" ] || "$TOOLCHAIN/bin/$TARGET-strip" "$STAGE/$f"
