@@ -28,9 +28,38 @@ tune /proc/sys/vm/dirty_ratio 10
 tune /proc/sys/vm/dirty_background_ratio 5
 tune /proc/sys/vm/dirty_writeback_centisecs 1000
 # CachyOS scheduler defaults: shorter CFS bandwidth slice, no split-lock
-# mitigation traps.
+# mitigation traps, autogroup for desktop responsiveness.
 tune /proc/sys/kernel/sched_cfs_bandwidth_slice_us 3000
 tune /proc/sys/kernel/split_lock_mitigate 0
+tune /proc/sys/kernel/sched_autogroup_enabled 1
+# Give games and modern JITs room for lots of mappings; never reclaim
+# exclusively from one NUMA zone.
+tune /proc/sys/vm/max_map_count 1048576
+tune /proc/sys/vm/zone_reclaim_mode 0
+# fq + BBR when the kernel has them; harmless write failures otherwise.
+tune /proc/sys/net/core/default_qdisc fq
+tune /proc/sys/net/ipv4/tcp_congestion_control bbr
+
+# Performance CPU frequency governor / EPP where the firmware exposes it.
+for gov in /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor; do
+    [ -w "$gov" ] || continue
+    printf 'performance\n' > "$gov" 2>/dev/null || true
+done
+for pref in /sys/devices/system/cpu/cpu*/cpufreq/energy_performance_preference; do
+    [ -w "$pref" ] || continue
+    printf 'performance\n' > "$pref" 2>/dev/null || true
+done
+
+# Block I/O: no scheduler overhead on non-rotational disks, deadline
+# batching for spinning disks. Skip devices without an elevator.
+for queue in /sys/block/*/queue; do
+    [ -r "$queue/rotational" ] || continue
+    if [ "$(cat "$queue/rotational" 2>/dev/null || echo 1)" = "0" ]; then
+        tune "$queue/scheduler" none
+    else
+        tune "$queue/scheduler" mq-deadline
+    fi
+done
 
 # Enable compressed swap in RAM unless /etc/kelp/zram.conf disables it.
 # Best effort: a kernel without zram or a failed mkswap never blocks boot.

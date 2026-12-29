@@ -86,6 +86,16 @@ boot (missing files are skipped so a trimmed kernel still boots):
 | `vm/dirty_writeback_centisecs` | `1000` | flush dirty pages less often |
 | `kernel/sched_cfs_bandwidth_slice_us` | `3000` | shorter CFS bandwidth slice |
 | `kernel/split_lock_mitigate` | `0` | no split-lock trap overhead |
+| `kernel/sched_autogroup_enabled` | `1` | desktop responsiveness |
+| `vm/max_map_count` | `1048576` | room for games/modern JIT mappings |
+| `vm/zone_reclaim_mode` | `0` | avoid single-zone reclaim |
+| `net/core/default_qdisc` | `fq` | low-latency queueing when available |
+| `net/ipv4/tcp_congestion_control` | `bbr` | throughput/latency when built in |
+| CPU `scaling_governor` / EPP | `performance` | full clocks where firmware exposes it |
+| block `queue/scheduler` | `none` (non-rotational), `mq-deadline` (rotational) | cut I/O scheduling overhead; skipped for devices without an elevator |
 
 zram swap (`zstd`, 50% of RAM capped at 4 GiB) is configured in the same
 script using `/etc/kelp/zram.conf` as an override.
+
+Every write is best-effort: this also covers live media, VMs and trimmed
+kernels without cpufreq or a BBR/fq module.
