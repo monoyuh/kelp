@@ -19,10 +19,22 @@ has built in CI:
 | `libffi` | 3.8.3 | autotools; shared `libffi.so.8`, docs off, static archive removed |
 | `sqlite` | 3.55.0 | autotools; shared `libsqlite3.so.0`, threadsafe, FTS3/4/5 + RTREE + JSON + math/session (`--all`), no readline |
 | `glib` | 2.90.3 | meson; GLib/GObject/GIO/GModule shared libs; pcre2 + libffi + zlib; introspection, NLS, libmount, SELinux, xattr, libelf, sysprof, docs and tests off |
+| `dbus` | 1.16.6 | meson; libdbus-1 + dbus-daemon; systemd, SELinux, AppArmor, libaudit, X11 autolaunch, docs, tools and tests off; no bus is started by default |
+| `gdk-pixbuf` | 2.44.8 | meson; PNG loader only (`builtin_loaders=png`), JPEG/TIFF/GIF/others/thumbnailer off; GLib + libpng |
+| `cairo` | 1.18.6 | meson; PNG/zlib/FreeType/Fontconfig/Xlib-Xrender + cairo-gobject; xcb, tee, spectre, symbol lookup, tests and docs off |
+| `fribidi` | 1.0.18 | meson; libfribidi.so.0 only, docs/tests/CLI off; hard Pango dependency |
+| `pango` | 1.90.0 | meson; Pango/PangoCairo/PangoFT2 with GLib, Cairo, FreeType, Fontconfig, HarfBuzz and FriBidi; introspection/docs/libthai/sysprof off |
 
-Next to stage after those four build: `icu`, `dbus` (library only, daemon not
-shipped by default), `gdk-pixbuf` (PNG loader only), `cairo`, `pango`,
-`at-spi2-core`/ATK, `gtk3` (X11 only), `nspr`, `nss`, then Firefox itself.
+Before adding `pango`, rebuild `harfbuzz` with `-Dgobject=enabled` and add
+`glib` to its dependency list: Pango 1.90 requires `harfbuzz-gobject`
+unconditionally. Move `glib` (and its `pcre2`/`libffi` deps) ahead of
+`harfbuzz` in `ALL_PACKAGES` at that point. `libharfbuzz.so` itself still does
+not link GLib; only the companion `libharfbuzz-gobject.so` does.
+
+Next to stage after those build: `icu`, `at-spi2-core`/ATK, `gtk3` (X11 only),
+`nspr`, `nss`, then Firefox itself. ICU cross-compiles only after a host ICU
+build, so either add a two-stage host/target recipe or use Firefox's bundled
+ICU first and add system ICU later.
 The GLib recipe intentionally disables xattr and libelf support; if a later
 GTK/Firefox configure check requires either, add the small dependency/flag
 rather than enabling a daemon stack.
@@ -55,10 +67,10 @@ The X11 stack also ships `dejavu-fonts` for default UI text rendering.
 | Package | Depends on | Notes |
 | --- | --- | --- |
 | `glib` | `pcre2 libffi zlib` | disable introspection, NLS, libmount, SELinux, xattr and tests for the first cut |
-| `dbus` | `expat` | library only; no system bus daemon shipped by default; revisit if Firefox needs session bus support |
+| `dbus` | `expat` | libdbus-1 + dbus-daemon; no bus started by default; revisit session bus integration when Firefox needs it |
 | `gdk-pixbuf` | `glib libpng` | PNG loader only; disable GIF/JPEG/TIFF and optional loaders until separate packages exist |
 | `cairo` | `pixman freetype fontconfig libpng libX11 libxcb glib` | Xlib/XCB backends; disable GL/EGL, script, tools and tests |
-| `pango` | `glib freetype fontconfig harfbuzz` | disable introspection, docs and tests |
+| `pango` | `glib freetype fontconfig harfbuzz fribidi cairo` | needs `harfbuzz-gobject`; disable introspection, docs, libthai and tests |
 | `at-spi2-core` (ATK) | `glib dbus` (optional) | accessibility headers for GTK3; if it becomes too heavy, evaluate GTK3's accessibility-off build first |
 
 ## Layer 3 — GTK3 and TLS/runtime
