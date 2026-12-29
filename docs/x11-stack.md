@@ -128,10 +128,11 @@ generation hook/startup step. `underterm` uses fontconfig names such as
 | `xorg-server` | autotools/meson | build only modesetting + evdev + kbd drivers, no GLX/glamor/DRI/udev initially; installs `/usr/bin/Xorg`; symlink/launcher provides `X` |
 | `xinit`/`startx` | autotools | `startx` helper or tiny Rust launcher in Kelp 0.6 |
 
-Xorg needs `/var/lib/xkb` or `/tmp` writable for compiled keymaps; test
-under QEMU with `-vga std`/virtio-gpu? (kernel currently has no DRM drivers,
-so for first smoke test use VESA/framebuffer or add `CONFIG_DRM_VIRTIO_GPU`
-when Mesa/DRM begins).
+Xorg needs `/var/lib/xkb` or `/tmp` writable for compiled keymaps. The
+kernel enables QEMU's bochs and virtio-gpu DRM drivers plus simpledrm, so the
+QEMU smoke test can exercise the modesetting driver with `-vga std`; real GPU
+drivers and Mesa are still deferred. Xorg is built with libpciaccess enabled
+(`pciaccess` staged before `xorg-server`) and without udev.
 
 ## Layer 4 — terminal, window manager, utilities
 
@@ -155,8 +156,9 @@ in `config/kernel/gen-config.sh` and split firmware into vendor packages.
 2. Build `libxcvt`, `libevdev`, `mtdev`, `xorg-server` 26.1 and
    `xf86-input-evdev`/`xf86-video-fbdev`, then run a QEMU smoke boot.
    Note that `xorg-server` needs `openssl` staged before it for
-   `-Dsha1=libcrypto`, and `libxcvt`/`libdrm`/`pixman`/`libXfont2`/
-   `libxkbfile`/`xkbcomp`/`xkeyboard-config` all precede it.
+   `-Dsha1=libcrypto`, `libpciaccess` for `xf86Pci.h`/modesetting/fbdev, and
+   `libxcvt`/`libdrm`/`pixman`/`libXfont2`/`libxkbfile`/`xkbcomp`/
+   `xkeyboard-config` all precede it.
 3. Enable `underterm` and `icewm`, test `startx` from the tty in QEMU, then
    add the 0.6 session launcher and default `~/.icewm` configuration.
 
