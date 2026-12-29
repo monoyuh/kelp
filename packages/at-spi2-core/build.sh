@@ -15,7 +15,7 @@ for tool in meson ninja pkg-config; do
     command -v "$tool" >/dev/null 2>&1 || die "at-spi2-core: missing build tool $tool"
 done
 DEPS="$WORK/at-spi2-core-deps"
-stage_deps_prefix "$DEPS" zlib pcre2 libffi glib expat libxml2 \
+stage_deps_prefix "$DEPS" zlib pcre2 libffi glib expat dbus libxml2 \
     xorgproto xtrans libXau libXdmcp libxcb xcb-proto libX11 libXext libXfixes \
     libXi libXtst
 
