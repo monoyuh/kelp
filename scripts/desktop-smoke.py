@@ -8,6 +8,7 @@ captures a framebuffer screenshot via the QEMU monitor.
 Usage: desktop-smoke.py ISO [LOG] [SCREENSHOT]
 """
 import os
+import re
 import select
 import socket
 import subprocess
@@ -44,20 +45,29 @@ def main() -> int:
                             stderr=subprocess.STDOUT)
     out = bytearray()
 
+    def marker_seen(until):
+        # Shell input is echoed back on the serial line, so a substring test
+        # would match the echoed `echo __DESK_DONE__` command before it runs.
+        # Require the marker to be a complete output line of its own.
+        return re.search(rb"(?m)^" + re.escape(until) + rb"\r?$", bytes(out)) is not None
+
     def pump(until, deadline):
+        def done():
+            return until is None or marker_seen(until)
+
         while time.time() < deadline:
             remaining = max(0.0, deadline - time.time())
             r, _, _ = select.select([proc.stdout], [], [], min(0.2, remaining))
             if r:
                 chunk = os.read(proc.stdout.fileno(), 4096)
                 if not chunk:
-                    return until is None or until in out
+                    return done()
                 out.extend(chunk)
-                if until is not None and until in out:
+                if done():
                     return True
             elif proc.poll() is not None:
-                return until is not None and until in out
-        return until is not None and until in out
+                return done()
+        return done()
 
     def send(text):
         proc.stdin.write(text.encode())
