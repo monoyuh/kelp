@@ -11,8 +11,11 @@ which pulls the X11/IceWM/underterm stack).
 ## Build-time helpers (CI only, not shipped)
 
 Besides the existing cross toolchain, CI needs `pkg-config` and (for meson
-projects) `meson` + `ninja-build` with host `python3`. These run on the
-runner only; they are never installed in the Kelp root filesystem.
+projects) `meson` + `ninja-build` with host `python3`. Because GLib 2.90
+and gdk-pixbuf 2.44 require Meson >= 1.5 while Ubuntu 24.04 ships 1.3.x,
+CI installs a pinned Meson 1.7.2 into a throwaway Python venv ahead of the
+system `meson`. These run on the runner only; they are never installed in
+the Kelp root filesystem.
 
 ## Layer 1 — headers, protocol and base libraries
 
@@ -96,9 +99,10 @@ Staged with pinned checksums under `packages/` and enabled in
 Each recipe merges its dependencies' staged trees into a private prefix with
 `stage_deps_prefix` and points pkg-config at that prefix through
 `PKG_CONFIG_SYSROOT_DIR`, so host libraries are never picked up. CI installs
-`pkg-config`, `ncurses-bin`, `meson`, `ninja-build`, `perl`, `lzip`, `gyp`,
-`libglib2.0-bin`, `libglib2.0-dev-bin` and `tcl` (SQLite 3.55's autosetup
-configure needs `tclsh`) as build-time-only tools for these recipes. The
+`pkg-config`, `ncurses-bin`, `ninja-build`, `perl`, `lzip`, `gyp`,
+`libglib2.0-bin`, `libglib2.0-dev-bin`, `tcl` (SQLite 3.55's autosetup
+configure needs `tclsh`) and pinned Meson 1.7.2 (from a Python venv; see
+above) as build-time-only tools for these recipes. The
 `iso` job also runs `scripts/desktop-smoke.py`, which boots the live image in
 QEMU, starts `kelp-startx` on tty1 and checks that Xorg, IceWM and underterm
 come up without fatal Xorg errors.

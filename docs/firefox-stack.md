@@ -31,14 +31,17 @@ the X11 server and `kelp-desktop`. `firefox` itself stays out of
 | `libepoxy` | 1.5.10 | meson; X11 on, GLX/EGL off until Mesa/EGL exists; docs/tests off |
 | `gtk3` | 3.24.43 | meson; X11 backend only, builtin XIM immodule; Wayland/Broadway/Windows/Quartz, CUPS/colord, tracker, introspection, docs, demos/examples/tests off |
 | `nspr` | 4.41 | out-of-tree autotools cross build; host gcc builds nsinstall, target builds libnspr4/libplc4/libplds4; IPv6/pthreads, debug off |
-| `nss` | 3.135 | NSS gyp+ninja build with `--opt --disable-tests --system-sqlite`, system NSPR from staged prefix, `-Dsign_libs=0` (no target shlibsign run on host); needs host `gyp` in CI; installs libnss3/libssl3/libsmime3/libnssutil3/libsoftokn3/libfreebl3/libnssckbi + tools and nss.pc |
+| `nss` | 3.135 | NSS gyp+ninja build with `--opt --disable-tests --system-sqlite`, system NSPR from staged prefix, `-Dsign_libs=0` (no target shlibsign run on host); needs host `gyp` in CI; installs libnss3/libssl3/libsmime3/libnssutil3/libsoftokn3/libfreebl3/libfreeblpriv3/libnssckbi + tools, public headers including `mozpkix/`, and nss.pc |
 | `alsa-lib` | 1.2.16.1 | autotools; libasound + ALSA plugins/config; Python, resmgr, static archives off; ALSA-only default audio (no PulseAudio/PipeWire) |
 
-Host build tools needed by this stack in CI: `meson`, `ninja`, `cmake`,
-`gperf`, `gettext`, `gyp`, `pkg-config`, and GLib's host code generators
-(`libglib2.0-dev-bin`: `glib-mkenums`, `glib-genmarshal`,
-`glib-compile-resources`, `gdbus-codegen`). Target libraries always come from
-the staged prefixes, never from host `/usr`.
+Host build tools needed by this stack in CI: pinned Meson 1.7.2 (GLib
+2.90 and gdk-pixbuf 2.44 require Meson >= 1.5; the runner's apt package is
+too old), `ninja`, `cmake`, `gperf`, `gettext`, `gyp`, `pkg-config`, `tcl`
+(for SQLite 3.55's autosetup configure), and GLib's host code generators
+(`libglib2.0-bin` provides `glib-compile-schemas`; `libglib2.0-dev-bin`
+provides `glib-mkenums`, `glib-genmarshal`, `glib-compile-resources`,
+`gdbus-codegen`). Target libraries always come from the staged prefixes,
+never from host `/usr`.
 
 The X11 stack supplies the graphics/font base Firefox links against:
 `glibc zlib libpng freetype fontconfig expat openssl harfbuzz pixman libdrm`

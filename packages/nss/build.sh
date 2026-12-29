@@ -41,7 +41,9 @@ OBJ="$DIST/Release"
 install -d "$STAGE/usr/lib" "$STAGE/usr/bin" "$STAGE/usr/include/nss" \
     "$STAGE/usr/lib/pkgconfig"
 cp -a "$OBJ"/lib/lib*.so* "$STAGE/usr/lib/"
-cp -a "$DIST/public/nss"/*.h "$STAGE/usr/include/nss/"
+# Copy the whole public header tree: besides top-level NSS headers, NSS
+# exports its public mozpkix headers under include/nss/mozpkix/.
+cp -a "$DIST/public/nss/." "$STAGE/usr/include/nss/"
 for bin in "$OBJ"/bin/*; do
     [ -f "$bin" ] || continue
     install -m 0755 "$bin" "$STAGE/usr/bin/"
