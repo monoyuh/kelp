@@ -12,3 +12,12 @@ NormalWorkspaceFontNameXft = "DejaVu Sans:size=10"
 ActiveWorkspaceFontNameXft = "DejaVu Sans:size=10:bold"
 ToolTipFontNameXft = "DejaVu Sans:size=9"
 TaskBarClockLeds = 1
+# Keep the taskbar lean: IceWM defaults the CPU, memory, network and mailbox
+# monitors to on, each polling /proc or the network on a timer. The terminal's
+# fastfetch gives the same information on demand, so leave them off at idle.
+TaskBarShowCPUStatus = 0
+TaskBarShowMEMStatus = 0
+TaskBarShowNetStatus = 0
+TaskBarShowMailboxStatus = 0
+TaskBarShowAPMAuto = 0
+TaskBarShowAPMStatus = 0
