@@ -48,9 +48,12 @@ export RANLIB="$TARGET-ranlib"
 export STRIP="$TARGET-strip"
 export HOST_CC=gcc
 export HOST_CXX=g++
-export HOST_CFLAGS="${HOST_CFLAGS:--O2 -pipe}"
-export HOST_CXXFLAGS="${HOST_CXXFLAGS:--O2 -pipe}"
-export HOST_LDFLAGS="${HOST_LDFLAGS:--Wl,-O1,--as-needed}"
+# Do not export HOST_CFLAGS/HOST_CXXFLAGS/HOST_LDFLAGS. Firefox's config.mk
+# redefines HOST_CFLAGS/HOST_CXXFLAGS with _HOST_DEPEND_CFLAGS
+# (-MD -MF .deps/$(@F).pp), and an inherited export flag makes make pass those
+# makefile-only dependency flags to Cargo/cc-rs, which then fails trying to
+# open .deps/force-cargo-library-build.pp inside Cargo's build directory.
+# Firefox supplies its own default host optimization (-O2) when these are unset.
 
 OBJ="$SRC/obj-kelp"
 rm -rf "$OBJ"
