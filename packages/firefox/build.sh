@@ -72,11 +72,16 @@ ac_add_options --disable-webrtc
 
 # X11 GTK3 desktop, ALSA-only audio, no session daemon required.
 ac_add_options --enable-default-toolkit=cairo-gtk3-x11-only
+ac_add_options --enable-audio-backends=alsa
 ac_add_options --enable-alsa
 ac_add_options --disable-pulseaudio
 ac_add_options --disable-synth-speechd
 ac_add_options --disable-dbus
 ac_add_options --disable-necko-wifi
+# Kelp has no wasm32-wasi clang/sysroot toolchain; build the RLBox
+# sandboxable libraries (graphite, ogg, hunspell, expat, woff2, soundtouch)
+# natively instead of fetching Mozilla's wasi sysroot.
+ac_add_options --without-wasm-sandboxed-libraries
 
 # Kelp-owned libraries where the version/ABI is stable. ICU, media codecs,
 # xcb/X11 helpers and the remaining bundled bits come from the Firefox tree.

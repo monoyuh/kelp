@@ -41,6 +41,9 @@ OBJ="$DIST/Release"
 install -d "$STAGE/usr/lib" "$STAGE/usr/bin" "$STAGE/usr/include/nss" \
     "$STAGE/usr/lib/pkgconfig"
 cp -a "$OBJ"/lib/lib*.so* "$STAGE/usr/lib/"
+# NSS also emits *.so.TOC linker side files in dist/Release/lib; they are not
+# shared objects and must not be shipped or passed to strip.
+rm -f "$STAGE"/usr/lib/*.TOC
 # Copy the whole public header tree: besides top-level NSS headers, NSS
 # exports its public mozpkix headers under include/nss/mozpkix/.
 cp -a "$DIST/public/nss/." "$STAGE/usr/include/nss/"
@@ -72,6 +75,7 @@ for bin in certutil pk12util; do
 done
 for f in usr/lib/libnss3.so usr/lib/libssl3.so usr/lib/libsmime3.so \
          usr/lib/libnssutil3.so usr/lib/libsoftokn3.so \
+         usr/lib/libfreeblpriv3.so usr/lib/libfreebl3.so \
          usr/include/nss/nss.h usr/include/nss/ssl.h \
          usr/lib/pkgconfig/nss.pc; do
     [ -e "$STAGE/$f" ] || [ -L "$STAGE/$f" ] \
