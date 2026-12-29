@@ -17,6 +17,7 @@ cd "$SRC"
     --prefix=/usr \
     --libdir=/usr/lib \
     --disable-static \
+    --enable-jit \
     --enable-pcre2-8 \
     --disable-pcre2-16 \
     --disable-pcre2-32 \
