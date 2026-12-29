@@ -31,7 +31,7 @@ the X11 server and `kelp-desktop`. `firefox` itself stays out of
 | `libepoxy` | 1.5.10 | meson; X11 + GLX headers/dispatch on (GTK3 X11 includes `epoxy/glx.h`), EGL off until Mesa/EGL exists; libGL is dlopened at runtime; docs/tests off |
 | `gtk3` | 3.24.43 | meson; X11 backend only, builtin XIM immodule; Wayland/Broadway/Windows/Quartz, CUPS/colord, tracker, introspection, docs, demos/examples/tests off |
 | `nspr` | 4.41 | out-of-tree autotools cross build; host gcc builds nsinstall, target builds libnspr4/libplc4/libplds4; IPv6/pthreads, debug off |
-| `nss` | 3.135 | NSS gyp+ninja build with `--opt --disable-tests --system-sqlite`, system NSPR from staged prefix, `-Dsign_libs=0` (no target shlibsign run on host); needs host `gyp` in CI; installs libnss3/libssl3/libsmime3/libnssutil3/libsoftokn3/libfreebl3/libfreeblpriv3/libnssckbi + tools, public headers including `mozpkix/`, and nss.pc |
+| `nss` | 3.135 | NSS gyp+ninja build with `--opt --disable-tests --system-sqlite`, system NSPR from staged prefix, `-Dsign_libs=0` (no target shlibsign run on host) and `-Ddisable_werror=1` for GCC 16; needs host `gyp` in CI; installs libnss3/libssl3/libsmime3/libnssutil3/libsoftokn3/libfreebl3/libfreeblpriv3/libnssckbi + tools (removing the non-ELF `*.so.TOC` side files), public headers including `mozpkix/`, and nss.pc |
 | `alsa-lib` | 1.2.16.1 | autotools; libasound + ALSA plugins/config; Python, resmgr, static archives off; ALSA-only default audio (no PulseAudio/PipeWire) |
 
 Host build tools needed by this stack in CI: pinned Meson 1.7.2 (GLib
@@ -56,8 +56,11 @@ The X11 stack supplies the graphics/font base Firefox links against:
 (`ddfc6ee6a3c1ee1af70630a09e1273325dfaec3de3ee42dd56e0c5397b04fd56`) and
 builds it with the Kelp cross toolchain, the release tarball's vendored Rust
 crates and a bundled ICU/media stack. The mozconfig selects the X11-only GTK3
-toolkit, ALSA audio, no PulseAudio/PipeWire/Wayland/WebRTC, no D-Bus session
-requirement, and system NSPR/NSS/pixman/libpng/libffi.
+toolkit, the ALSA audio backend, no PulseAudio/PipeWire/Wayland/WebRTC, no
+D-Bus session requirement, and system NSPR/NSS/pixman/libpng/libffi. RLBox
+WASM sandboxing is disabled (`--without-wasm-sandboxed-libraries`) because
+Kelp ships no wasm32-wasi clang/sysroot; the affected media libraries are
+compiled natively.
 
 Because Firefox is large and slow, `.github/workflows/firefox.yml` builds it
 separately from the base package run:

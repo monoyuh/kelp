@@ -18,8 +18,6 @@ ac_cv_path_MCOOKIE="/usr/bin/openssl rand -hex 16" \
     --build=x86_64-pc-linux-gnu \
     --prefix=/usr \
     --libdir=/usr/lib \
-    --disable-static \
-    --disable-specs \
     --without-launchd \
     --with-xterm=/usr/bin/underterm \
     --with-xserver=/usr/bin/X \
@@ -35,8 +33,10 @@ rm -f "$STAGE/etc/X11/xinit/xinitrc"
 
 rm -f "$STAGE"/usr/lib/*.la
 rm -rf "$STAGE/usr/share/doc" "$STAGE/usr/share/man"
-find "$STAGE/usr/lib" -maxdepth 1 -type f \( -name '*.so' -o -name '*.so.*' \) \
-    -exec "$TOOLCHAIN/bin/$TARGET-strip" --strip-unneeded {} +
+if [ -d "$STAGE/usr/lib" ]; then
+    find "$STAGE/usr/lib" -maxdepth 1 -type f \( -name '*.so' -o -name '*.so.*' \) \
+        -exec "$TOOLCHAIN/bin/$TARGET-strip" --strip-unneeded {} +
+fi
 [ -f "$STAGE/usr/bin/xinit" ] || { echo "xinit: missing /usr/bin/xinit" >&2; exit 1; }
 [ -f "$STAGE/usr/bin/startx" ] || { echo "xinit: missing /usr/bin/startx" >&2; exit 1; }
 grep -q '/usr/bin/openssl rand -hex 16' "$STAGE/usr/bin/startx" \
