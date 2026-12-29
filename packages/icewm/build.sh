@@ -86,8 +86,13 @@ cmake --build "$BUILDDIR" --parallel "$JOBS"
 DESTDIR="$STAGE" cmake --install "$BUILDDIR"
 
 rm -rf "$STAGE/usr/share/doc" "$STAGE/usr/share/man" "$STAGE/usr/share/locale"
-find "$STAGE/usr/bin" -maxdepth 1 -type f -name 'icewm*' \
-    -exec "$TOOLCHAIN/bin/$TARGET-strip" --strip-unneeded {} +
+for f in "$STAGE"/usr/bin/icewm*; do
+    [ -f "$f" ] || continue
+    # Some helpers (icewm-menu-xrandr, icewm-set-gnomewm) are shell scripts.
+    if [ "$(dd if="$f" bs=4 count=1 2>/dev/null | od -An -tx1 | tr -d ' \n')" = 7f454c46 ]; then
+        "$TOOLCHAIN/bin/$TARGET-strip" --strip-unneeded "$f"
+    fi
+done
 [ -x "$STAGE/usr/bin/icewm" ] || { echo "icewm: missing icewm binary" >&2; exit 1; }
 [ -x "$STAGE/usr/bin/icewm-session" ] || { echo "icewm: missing icewm-session binary" >&2; exit 1; }
 [ -d "$STAGE/usr/share/icewm" ] || { echo "icewm: missing /usr/share/icewm data" >&2; exit 1; }
