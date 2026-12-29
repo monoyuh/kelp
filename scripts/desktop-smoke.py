@@ -143,7 +143,7 @@ def main() -> int:
             "ls -l /var/log/Xorg.*.log 2>&1\n"
             "grep -E '^\\(EE\\)|Fatal server error' /var/log/Xorg.0.log 2>/dev/null\n"
             "grep -E 'modesetting|fbdev|Using config file' /var/log/Xorg.0.log 2>/dev/null | head -8\n"
-            "ps w | grep -E 'Xorg|icewm|underterm|startx|xinit' | grep -v grep\n"
+            "for p in /proc/[0-9]*; do printf '%s ' \"${p##*/}\"; tr '\\0' ' ' < \"$p/cmdline\" 2>/dev/null; echo; done | grep -E 'Xorg|icewm|underterm|startx|xinit' | grep -v grep\n"
             "echo __DESK_DONE__\n"
         )
         if not pump(b"__DESK_DONE__", time.time() + 30):
