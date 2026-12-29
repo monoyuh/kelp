@@ -136,12 +136,21 @@ disable CONFIG_BTRFS_FS
 disable CONFIG_XFS_FS
 disable CONFIG_NTFS3_FS
 
-# Low-memory machines: zram swap compressed with zstd.
+# Low-memory machines: zram swap compressed with zstd. In 6.18 the
+# compressor backends are separate Kconfig symbols; without
+# ZRAM_BACKEND_ZSTD the kernel only exposes lzo-rle and /etc/kelp/rc's
+# request for zstd silently disappears.
 enable CONFIG_ZRAM
 enable CONFIG_ZRAM_WRITEBACK
+enable CONFIG_ZRAM_BACKEND_ZSTD
+enable CONFIG_ZRAM_BACKEND_LZ4
+enable CONFIG_ZRAM_DEF_COMP_ZSTD
 enable CONFIG_ZSMALLOC
 enable CONFIG_CRYPTO_LZ4
 enable CONFIG_CRYPTO_ZSTD
+# zswap stays available but off by default: zram already compresses swap,
+# so a second compressed cache would only duplicate pages in RAM.
+disable CONFIG_ZSWAP_DEFAULT_ON
 enable CONFIG_ZSWAP
 enable CONFIG_FRONTSWAP
 
@@ -216,6 +225,17 @@ enable CONFIG_NET
 enable CONFIG_INET
 enable CONFIG_PACKET
 enable CONFIG_UNIX
+# Make BBR + fq the compile-time defaults instead of only best-effort
+# runtime sysctls: the sysctl path is harmless when the options are
+# modules, but with no modprobe/udev in the live initramfs those modules
+# are never loaded. Built in here, with rc re-applying the same choices.
+enable CONFIG_TCP_CONG_ADVANCED
+enable CONFIG_TCP_CONG_BBR
+enable CONFIG_DEFAULT_BBR
+enable CONFIG_NET_SCHED
+enable CONFIG_NET_SCH_FQ
+enable CONFIG_NET_SCH_DEFAULT
+enable CONFIG_DEFAULT_FQ
 module_ CONFIG_CFG80211
 module_ CONFIG_MAC80211
 enable CONFIG_WLAN
