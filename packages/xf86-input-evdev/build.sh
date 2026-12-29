@@ -39,8 +39,8 @@ DEPS_PKGS=(zlib xorgproto xtrans libXau libXdmcp xcb-proto libxcb expat libpng
     freetype fontconfig libX11 libXext libXrender libXfixes libXcursor
     libXrandr libXinerama libXcomposite libXdamage libXi libICE libSM
     libXpm libXft libfontenc harfbuzz imlib2 libXt libXmu xkeyboard-config
-    libxkbfile xkbcomp libXfont2 pixman libdrm libxcvt openssl xorg-server
-    libevdev mtdev)
+    libxkbfile xkbcomp libXfont2 pixman libdrm libpciaccess libxcvt openssl
+    xorg-server libevdev mtdev)
 DEPS="$WORK/xf86-input-evdev-deps"
 stage_deps_prefix "$DEPS" "${DEPS_PKGS[@]}"
 
