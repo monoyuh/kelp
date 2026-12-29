@@ -6,6 +6,28 @@ note records the dependency order and flags to validate before recipes are
 added. Kelp stays glibc-only and source-built: no distro browsers, no bundled
 Rust/Cargo downloads, and no default PipeWire/Flatpak/D-Bus daemon requirement.
 
+## Staged recipes (not yet in `ALL_PACKAGES`)
+
+These recipes are pinned and committed but are deliberately still outside
+`ALL_PACKAGES` so the 0.6 desktop run is not blocked by an untested new
+package. Add them in this order once the desktop ISO is green and each one
+has built in CI:
+
+| Package | Pin | Recipe notes |
+| --- | --- | --- |
+| `pcre2` | 10.50 | autotools; 8-bit library only, JIT enabled; `libpcre2-8.pc` + `pcre2.h` |
+| `libffi` | 3.8.3 | autotools; shared `libffi.so.8`, docs off, static archive removed |
+| `sqlite` | 3.55.0 | autotools; shared `libsqlite3.so.0`, threadsafe, FTS3/4/5 + RTREE + JSON + math/session (`--all`), no readline |
+| `glib` | 2.90.3 | meson; GLib/GObject/GIO/GModule shared libs; pcre2 + libffi + zlib; introspection, NLS, libmount, SELinux, xattr, libelf, sysprof, docs and tests off |
+
+Next to stage after those four build: `icu`, `dbus` (library only, daemon not
+shipped by default), `gdk-pixbuf` (PNG loader only), `cairo`, `pango`,
+`at-spi2-core`/ATK, `gtk3` (X11 only), `nspr`, `nss`, then Firefox itself.
+The GLib recipe intentionally disables xattr and libelf support; if a later
+GTK/Firefox configure check requires either, add the small dependency/flag
+rather than enabling a daemon stack.
+
+
 ## Already available
 
 The X11 stack supplies most of the graphics/font layer Firefox links against:
