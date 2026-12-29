@@ -3,7 +3,7 @@
 # Broadway, Windows/macOS backends, CUPS/colord print backends, tracker,
 # cloudproviders, introspection, docs, demos, examples and tests are disabled.
 # The XIM input method is built into libgtk-3 so no immodules directory is
-# required. Staged for the Firefox chain, not yet in ALL_PACKAGES.
+# required. Enabled in ALL_PACKAGES for the Firefox/GTK3 stack.
 set -euo pipefail
 source "$ROOT/scripts/lib.sh"
 

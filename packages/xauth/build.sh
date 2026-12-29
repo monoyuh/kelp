@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# xauth — X authority file utility (xauth). Staged for the 0.6 X11 stack; not yet in ALL_PACKAGES.
+# xauth — X authority file utility (xauth). Enabled in ALL_PACKAGES for the 0.6 X11 stack.
 set -euo pipefail
 source "$ROOT/scripts/lib.sh"
 

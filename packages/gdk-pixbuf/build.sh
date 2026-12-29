@@ -2,8 +2,7 @@
 # gdk-pixbuf — image loading/rendering library used by GTK3. Only the PNG
 # loader is built in; JPEG/TIFF/GIF need libraries that are not in the base
 # yet, and XPM/other weak loaders are disabled. Introspection, docs, tests,
-# thumbnailer and gio sniffing are disabled. Staged for the Firefox chain,
-# not yet in ALL_PACKAGES.
+# thumbnailer and gio sniffing are disabled. Enabled in ALL_PACKAGES for the Firefox/GTK3 stack.
 set -euo pipefail
 source "$ROOT/scripts/lib.sh"
 

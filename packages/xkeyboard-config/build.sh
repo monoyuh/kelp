@@ -2,7 +2,7 @@
 # xkeyboard-config — XKB rules/symbols/keycodes/types installed under
 # /usr/share/xkeyboard-config-2 with the legacy /usr/share/X11/xkb symlink.
 # Meson-only upstream; needs python3 and perl at build time. Staged for the
-# 0.6 X11 stack, not yet in ALL_PACKAGES.
+# 0.6 X11 stack in ALL_PACKAGES.
 set -euo pipefail
 source "$ROOT/scripts/lib.sh"
 

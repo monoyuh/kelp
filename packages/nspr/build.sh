@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # nspr — Netscape Portable Runtime, a hard dependency of NSS. Out-of-tree
 # cross autotools build: HOST_CC builds nsinstall/nspr-config host tools,
-# the target compiler builds the libraries. Staged for the Firefox chain,
-# not yet in ALL_PACKAGES.
+# the target compiler builds the libraries. Enabled in ALL_PACKAGES for the Firefox/GTK3 stack.
 set -euo pipefail
 source "$ROOT/scripts/lib.sh"
 

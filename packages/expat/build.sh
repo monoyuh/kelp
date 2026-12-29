@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # expat — XML parser used by fontconfig and other X11/font tooling.
-# Staged for the 0.6 desktop, not yet in ALL_PACKAGES.
+# Enabled in ALL_PACKAGES for the 0.6 desktop.
 set -euo pipefail
 source "$ROOT/scripts/lib.sh"
 

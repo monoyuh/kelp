@@ -2,8 +2,7 @@
 # sqlite — thread-safe SQLite library + CLI, built from the upstream
 # autoconf tarball. FTS3/4/5, RTREE, JSON, math and session extensions are on
 # to match the SQLite feature set Firefox expects; readline is disabled
-# because the base image has no readline. Staged for the Firefox chain, not
-# yet in ALL_PACKAGES.
+# because the base image has no readline. Enabled in ALL_PACKAGES for NSS and the Firefox/GTK3 stack.
 set -euo pipefail
 source "$ROOT/scripts/lib.sh"
 

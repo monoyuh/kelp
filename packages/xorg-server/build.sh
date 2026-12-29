@@ -2,7 +2,7 @@
 # xorg-server — X.Org 26.1 Xorg server. Built without GLX/glamor/DRI/udev/
 # systemd/legacy VGA BIOS code; keeps the modesetting driver (libdrm),
 # fbdevhw, libpciaccess probing and the Xorg core. Xvfb/Xnest/Xephyr are
-# disabled. Staged for the 0.6 X11 stack, not yet in ALL_PACKAGES.
+# disabled. Enabled in ALL_PACKAGES for the 0.6 X11 stack.
 set -euo pipefail
 source "$ROOT/scripts/lib.sh"
 

@@ -2,7 +2,7 @@
 # libxml2 — XML parser used by at-spi2-core (and many desktop helpers).
 # Meson build with zlib, threads and the standard parser features; docs,
 # Python bindings, ICU, debugging shell and readline history are disabled.
-# Staged for the Firefox/GTK stack, not yet in ALL_PACKAGES.
+# Enabled in ALL_PACKAGES for at-spi2-core and the Firefox/GTK3 stack.
 set -euo pipefail
 source "$ROOT/scripts/lib.sh"
 

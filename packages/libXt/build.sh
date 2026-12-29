@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# libXt — X Toolkit Intrinsics (libXt). Staged for the 0.6 X11 stack; not yet in ALL_PACKAGES.
+# libXt — X Toolkit Intrinsics (libXt). Enabled in ALL_PACKAGES for the 0.6 X11 stack.
 set -euo pipefail
 source "$ROOT/scripts/lib.sh"
 

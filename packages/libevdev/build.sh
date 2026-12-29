@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # libevdev — evdev event device library required by xf86-input-evdev.
 # Meson-only upstream; tools, tests and doxygen docs disabled. Staged for
-# the 0.6 X11 stack, not yet in ALL_PACKAGES.
+# the 0.6 X11 stack in ALL_PACKAGES.
 set -euo pipefail
 source "$ROOT/scripts/lib.sh"
 

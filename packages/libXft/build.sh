@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# libXft — x freetype font rendering client library. Staged for the 0.6 X11 stack; not yet in ALL_PACKAGES.
+# libXft — x freetype font rendering client library. Enabled in ALL_PACKAGES for the 0.6 X11 stack.
 set -euo pipefail
 source "$ROOT/scripts/lib.sh"
 

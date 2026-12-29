@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# xkbcomp — XKB keymap compiler (xkbcomp). Staged for the 0.6 X11 stack; not yet in ALL_PACKAGES.
+# xkbcomp — XKB keymap compiler (xkbcomp). Enabled in ALL_PACKAGES for the 0.6 X11 stack.
 set -euo pipefail
 source "$ROOT/scripts/lib.sh"
 

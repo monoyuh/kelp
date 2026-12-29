@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # pixman — pixel manipulation library required by Xorg today and Cairo later.
 # Meson-only upstream build; tests/demos disabled. Staged for the 0.6 X11
-# stack, not yet in ALL_PACKAGES.
+# stack in ALL_PACKAGES.
 set -euo pipefail
 source "$ROOT/scripts/lib.sh"
 

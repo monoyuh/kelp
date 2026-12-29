@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# libXi — x input extension client library (xinput2). Staged for the 0.6 X11 stack; not yet in ALL_PACKAGES.
+# libXi — x input extension client library (xinput2). Enabled in ALL_PACKAGES for the 0.6 X11 stack.
 set -euo pipefail
 source "$ROOT/scripts/lib.sh"
 

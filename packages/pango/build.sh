@@ -2,9 +2,8 @@
 # pango — text layout library for GTK3. Built with GLib/GObject, Cairo
 # (pango and pangocairo), FreeType, Fontconfig, HarfBuzz (including
 # harfbuzz-gobject) and FriBidi. Introspection, docs, libthai, sysprof and
-# installed tests are disabled. Staged for the Firefox chain, not yet in
-# ALL_PACKAGES; harfbuzz must be rebuilt with -Dgobject=enabled first (see
-# docs/firefox-stack.md).
+# installed tests are disabled. Enabled in ALL_PACKAGES after harfbuzz (which is built with
+# -Dgobject=enabled for harfbuzz-gobject).
 set -euo pipefail
 source "$ROOT/scripts/lib.sh"
 

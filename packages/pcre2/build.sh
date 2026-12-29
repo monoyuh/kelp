@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # pcre2 — Perl-compatible regular expression library. GLib (and therefore
 # GTK3/Firefox) links libpcre2-8. Only the 8-bit library is shipped; the
-# 16/32-bit variants are not used by the desktop stack. Staged for the
-# Firefox dependency chain, not in ALL_PACKAGES yet.
+# 16/32-bit variants are not used by the desktop stack. Enabled in
+# ALL_PACKAGES for the Firefox/GTK3 stack.
 set -euo pipefail
 source "$ROOT/scripts/lib.sh"
 

@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # libffi — foreign function interface closures. GLib/GObject uses it even
-# with introspection disabled. Staged for the Firefox dependency chain,
-# not in ALL_PACKAGES yet.
+# with introspection disabled. Enabled in ALL_PACKAGES for the Firefox/GTK3 stack.
 set -euo pipefail
 source "$ROOT/scripts/lib.sh"
 

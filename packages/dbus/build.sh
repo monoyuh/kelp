@@ -2,8 +2,8 @@
 # dbus — libdbus-1 and dbus-daemon, needed at runtime by at-spi2-core and
 # optional desktop integration. Built with systemd, SELinux, AppArmor,
 # libaudit, X11 autolaunch, docs, tools and tests disabled; the base image
-# still does not start or require a bus by default. Staged for the Firefox
-# chain, not yet in ALL_PACKAGES.
+# still does not start or require a bus by default. Enabled in ALL_PACKAGES
+# for the Firefox/GTK3 stack.
 set -euo pipefail
 source "$ROOT/scripts/lib.sh"
 

@@ -3,7 +3,8 @@
 # X11-only GTK3 browser with ALSA audio, system NSPR/NSS, system libpng,
 # pixman and libffi; bundled ICU/media codecs, no PulseAudio, PipeWire,
 # Wayland, D-Bus session requirement, updater, crash reporter or WebRTC in
-# this first cut. Staged for the 0.6 desktop, not yet in ALL_PACKAGES.
+# this first cut. Heavyweight: built by the separate Firefox CI workflow,
+# not inside the base ALL_PACKAGES run.
 set -euo pipefail
 source "$ROOT/scripts/lib.sh"
 
@@ -11,29 +12,35 @@ fetch_source "firefox-$FIREFOX_VERSION.source.tar.xz" \
     "https://archive.mozilla.org/pub/firefox/releases/$FIREFOX_VERSION/source/firefox-$FIREFOX_VERSION.source.tar.xz"
 SRC="$(extract_source "firefox-$FIREFOX_VERSION.source.tar.xz" "firefox-${FIREFOX_VERSION%esr}")"
 
-for tool in python3 clang cbindgen node cargo rustc; do
+for tool in python3 clang cbindgen node cargo rustc pkg-config; do
     command -v "$tool" >/dev/null 2>&1 || die "firefox: missing build tool $tool"
 done
-command -v gyp >/dev/null 2>&1 || die "firefox: missing build tool gyp (staged NSS needs it)"
 
+DEPS_PKGS=(zlib libpng pcre2 libffi sqlite expat freetype fontconfig harfbuzz
+    pixman xorgproto xtrans libXau libXdmcp xcb-proto libxcb libX11 libXext
+    libXrender libXfixes libXcursor libXrandr libXinerama libXcomposite
+    libXdamage libXi libICE libSM libXt libXtst alsa-lib dbus libxml2 glib
+    gdk-pixbuf cairo fribidi pango at-spi2-core libepoxy gtk3 nspr nss)
+# The Firefox workflow checks out the published pkg-repo branch and points
+# KELP_REPO_DIR at it, so the browser does not rebuild its whole dependency
+# stack. In a full package build the same trees are already in build/work/stage.
+if [ -n "${KELP_REPO_DIR:-}" ]; then
+    bash "$ROOT/scripts/stage-repo.sh" "$KELP_REPO_DIR" "${DEPS_PKGS[@]}"
+fi
 DEPS="$WORK/firefox-deps"
-stage_deps_prefix "$DEPS" zlib libpng pcre2 libffi sqlite expat freetype \
-    fontconfig harfbuzz pixman xorgproto xtrans libXau libXdmcp xcb-proto \
-    libxcb libX11 libXext libXrender libXfixes libXcursor libXrandr \
-    libXinerama libXcomposite libXdamage libXi libICE libSM libXt libXtst \
-    alsa-lib dbus libxml2 glib gdk-pixbuf cairo fribidi pango at-spi2-core \
-    libepoxy gtk3 nspr nss
+stage_deps_prefix "$DEPS" "${DEPS_PKGS[@]}"
 
 # Mozilla's build picks target compilers by toolchain prefix when --target
 # differs from the build host. Both machines are x86_64, so make the split
 # explicit: target binaries use Kelp's glibc toolchain and staged libraries,
 # while host tools (nsinstall, bindgen helpers, build scripts) must use the
 # CI host compiler so they can run on the runner.
-export CC="$TOOLCHAIN/bin/$TARGET-gcc"
-export CXX="$TOOLCHAIN/bin/$TARGET-g++"
-export AR="$TOOLCHAIN/bin/$TARGET-ar"
-export RANLIB="$TOOLCHAIN/bin/$TARGET-ranlib"
-export STRIP="$TOOLCHAIN/bin/$TARGET-strip"
+# Unqualified target tool names resolve through lib.sh's ccache shims first.
+export CC="$TARGET-gcc"
+export CXX="$TARGET-g++"
+export AR="$TARGET-ar"
+export RANLIB="$TARGET-ranlib"
+export STRIP="$TARGET-strip"
 export HOST_CC=gcc
 export HOST_CXX=g++
 export HOST_CFLAGS="${HOST_CFLAGS:--O2 -pipe}"
@@ -83,7 +90,7 @@ export MOZCONFIG
 export MOZ_OBJDIR="$OBJ"
 export MOZ_MAKE_FLAGS="-j$JOBS"
 # Do not let mach bootstrap try to download another compiler/sysroot.
-export MOZ_AUTOMATION=
+unset MOZ_AUTOMATION
 export MOZBUILD_STATE_PATH="$WORK/firefox-mozbuild-state"
 mkdir -p "$MOZBUILD_STATE_PATH"
 

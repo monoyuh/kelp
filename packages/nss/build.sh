@@ -8,7 +8,7 @@
 # compiler via CC/CXX/CCC/AR/RANLIB. Signing libraries would run the freshly
 # built target shlibsign on the host, so -Dsign_libs=0 is passed; FIPS is
 # disabled by default and needs no .chk files.
-# Staged for the Firefox chain, not yet in ALL_PACKAGES.
+# Enabled in ALL_PACKAGES for the Firefox/GTK3 stack.
 set -euo pipefail
 source "$ROOT/scripts/lib.sh"
 

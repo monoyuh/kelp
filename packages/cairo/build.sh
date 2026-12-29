@@ -3,7 +3,7 @@
 # build with PNG, zlib, FreeType, Fontconfig, Xlib/Xrender and GObject
 # (cairo-gobject) backends. xcb, tee, spectre, symbol lookup, tests and docs
 # are disabled; the Xlib backend is what GTK3 needs on Kelp's X11 desktop.
-# Staged for the Firefox chain, not yet in ALL_PACKAGES.
+# Enabled in ALL_PACKAGES for the Firefox/GTK3 stack.
 set -euo pipefail
 source "$ROOT/scripts/lib.sh"
 

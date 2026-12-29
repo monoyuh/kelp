@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # fribidi — Unicode Bidirectional Algorithm library, a hard dependency of
 # Pango. Meson-only upstream build with docs, tests and CLI binaries off.
-# Staged for the Firefox chain, not yet in ALL_PACKAGES.
+# Enabled in ALL_PACKAGES for Pango and the Firefox/GTK3 stack.
 set -euo pipefail
 source "$ROOT/scripts/lib.sh"
 

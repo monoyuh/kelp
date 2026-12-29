@@ -2,8 +2,8 @@
 # at-spi2-core — ATK, atspi, the ATK/D-Bus bridge and the accessibility bus
 # launcher. GTK3's X11 backend hard-requires atk-bridge-2.0. Built without
 # systemd, SELinux, introspection, docs and the GTK2 bridge module. No bus is
-# started unless a GTK3/accessibility application asks for it. Staged for the
-# Firefox/GTK stack, not yet in ALL_PACKAGES.
+# started unless a GTK3/accessibility application asks for it. Enabled in
+# ALL_PACKAGES for the Firefox/GTK3 stack.
 set -euo pipefail
 source "$ROOT/scripts/lib.sh"
 

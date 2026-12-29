@@ -45,14 +45,20 @@ contains() {
 }
 
 # ------------------------------------------------------------ Rust binaries
-mkdir -p "$BIN_OUT"
-log "Building Rust binaries (dive, kelp-init, kelp-install) for $X86_64_LEVEL"
-RUSTFLAGS="${RUSTFLAGS:-} -C target-cpu=$X86_64_LEVEL" \
-    cargo build --release --locked --manifest-path "$ROOT/Cargo.toml" \
-    --bin dive --bin kelp-init --bin kelp-install
-cp "$ROOT/target/release/dive" "$BIN_OUT/dive"
-cp "$ROOT/target/release/kelp-init" "$BIN_OUT/kelp-init"
-cp "$ROOT/target/release/kelp-install" "$BIN_OUT/kelp-install"
+# Only needed when the requested package set includes a Rust tool. A targeted
+# single-package build (for example `build-packages.sh firefox` in its own
+# workflow) must not spend time compiling unrelated repo binaries.
+if contains dive "${packages[@]}" || contains kelp-init "${packages[@]}" \
+    || contains kelp-install "${packages[@]}"; then
+    mkdir -p "$BIN_OUT"
+    log "Building Rust binaries (dive, kelp-init, kelp-install) for $X86_64_LEVEL"
+    RUSTFLAGS="${RUSTFLAGS:-} -C target-cpu=$X86_64_LEVEL" \
+        cargo build --release --locked --manifest-path "$ROOT/Cargo.toml" \
+        --bin dive --bin kelp-init --bin kelp-install
+    cp "$ROOT/target/release/dive" "$BIN_OUT/dive"
+    cp "$ROOT/target/release/kelp-init" "$BIN_OUT/kelp-init"
+    cp "$ROOT/target/release/kelp-install" "$BIN_OUT/kelp-install"
+fi
 
 # ------------------------------------------------------------------ kernel
 if contains kernel "${packages[@]}"; then

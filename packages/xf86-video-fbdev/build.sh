@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # xf86-video-fbdev — Xorg driver for kernels providing /dev/fb0. Useful in
 # QEMU/framebuffer fallback before DRM/KMS GPU drivers are enabled.
-# Staged for the 0.6 X11 stack, not yet in ALL_PACKAGES.
+# Enabled in ALL_PACKAGES for the 0.6 X11 stack.
 set -euo pipefail
 source "$ROOT/scripts/lib.sh"
 

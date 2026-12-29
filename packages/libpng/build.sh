@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # libpng — PNG image library needed by freetype/imlib2 on the 0.6 X11 stack.
-# Staged recipe; not yet in ALL_PACKAGES until the X11 chain is enabled.
+# Enabled in ALL_PACKAGES for the 0.6 X11 stack.
 set -euo pipefail
 source "$ROOT/scripts/lib.sh"
 

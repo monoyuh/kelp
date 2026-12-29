@@ -2,8 +2,7 @@
 # glib — GLib, GObject, GModule and GIO. Built with meson against the staged
 # pcre2/libffi/zlib prefix, with introspection, NLS, libmount, SELinux, xattr,
 # libelf, sysprof and tests disabled so the browser stack does not pull in a
-# whole GNOME build environment. Staged for the Firefox chain, not yet in
-# ALL_PACKAGES.
+# whole GNOME build environment. Enabled in ALL_PACKAGES for the Firefox/GTK3 stack.
 set -euo pipefail
 source "$ROOT/scripts/lib.sh"
 

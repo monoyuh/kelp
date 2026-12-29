@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # zlib — compression library needed by libpng/freetype/imlib2 and the X11
 # stack. Shared library + headers + zlib.pc for later build stages; staged
-# for the 0.6 desktop, not yet in ALL_PACKAGES.
+# for the 0.6 desktop in ALL_PACKAGES.
 set -euo pipefail
 source "$ROOT/scripts/lib.sh"
 

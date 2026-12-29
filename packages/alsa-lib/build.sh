@@ -3,7 +3,7 @@
 # is ALSA-only (no PulseAudio/PipeWire), and Firefox/Cubeb plus future mixer
 # tools link libasound. Python bindings, resmgr and static archives are off;
 # the standard PCM/control/mixer/seq components and plugins are kept.
-# Staged for the Firefox/desktop stack, not yet in ALL_PACKAGES.
+# Enabled in ALL_PACKAGES for the Firefox/desktop stack.
 set -euo pipefail
 source "$ROOT/scripts/lib.sh"
 

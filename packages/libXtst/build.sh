@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # libXtst — XTEST/RECORD client library, required by at-spi2-core's X11
-# accessibility bridge. Staged for the Firefox/GTK stack, not yet in
-# ALL_PACKAGES.
+# accessibility bridge. Enabled in ALL_PACKAGES for the Firefox/GTK3 stack.
 set -euo pipefail
 source "$ROOT/scripts/lib.sh"
 

@@ -2,7 +2,7 @@
 # libepoxy — OpenGL function dispatch library required by GTK3. Built with
 # X11 enabled but GLX/EGL disabled because Kelp has no Mesa/EGL/GL userspace
 # yet; this still provides the full public libepoxy API and headers. Tests
-# and docs are off. Staged for the Firefox/GTK stack, not yet in ALL_PACKAGES.
+# and docs are off. Enabled in ALL_PACKAGES for the Firefox/GTK3 stack.
 set -euo pipefail
 source "$ROOT/scripts/lib.sh"
 

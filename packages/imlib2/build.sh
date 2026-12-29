@@ -2,7 +2,7 @@
 # imlib2 — image loading/drawing library used by underterm. Built with X11,
 # PNG, zlib and FreeType only; optional loaders (gif/jpeg/tiff/webp/svg/...)
 # are disabled until their library packages exist. Staged for the 0.6 X11
-# stack, not yet in ALL_PACKAGES.
+# stack in ALL_PACKAGES.
 set -euo pipefail
 source "$ROOT/scripts/lib.sh"
 

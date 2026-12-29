@@ -208,8 +208,9 @@ jobs:
           if git fetch -q --depth 1 origin pkg-repo 2>/dev/null; then
             git checkout -q -B pkg-repo FETCH_HEAD
           fi
-          find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
-          cp -a "$GITHUB_WORKSPACE/build/repo/." .
+          # Merge instead of replacing the branch so separately built packages
+          # such as Firefox survive a base rebuild.
+          python3 "$GITHUB_WORKSPACE/scripts/merge-repo.py" "$work" "$GITHUB_WORKSPACE/build/repo"
           rm -rf .entries
           git add -A
           if git diff --cached --quiet; then

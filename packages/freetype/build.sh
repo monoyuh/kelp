@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # freetype — font rasterizer used by fontconfig, libXft and underterm.
 # Built with zlib + libpng only (no brotli/bzip2/harfbuzz yet); staged for
-# the 0.6 X11 stack, not yet in ALL_PACKAGES.
+# the 0.6 X11 stack in ALL_PACKAGES.
 set -euo pipefail
 source "$ROOT/scripts/lib.sh"
 

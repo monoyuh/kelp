@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# libfontenc — x font encoding library (xorg font support). Staged for the 0.6 X11 stack; not yet in ALL_PACKAGES.
+# libfontenc — x font encoding library (xorg font support). Enabled in ALL_PACKAGES for the 0.6 X11 stack.
 set -euo pipefail
 source "$ROOT/scripts/lib.sh"
 

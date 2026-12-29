@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # mtdev — multitouch protocol translation library required by the evdev
-# X input driver. Staged for the 0.6 X11 stack, not yet in ALL_PACKAGES.
+# X input driver. Enabled in ALL_PACKAGES for the 0.6 X11 stack.
 set -euo pipefail
 source "$ROOT/scripts/lib.sh"
 

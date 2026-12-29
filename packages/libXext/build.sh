@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# libXext — x11 extension client library (xshm, xshape, ...). Staged for the 0.6 X11 stack; not yet in ALL_PACKAGES.
+# libXext — x11 extension client library (xshm, xshape, ...). Enabled in ALL_PACKAGES for the 0.6 X11 stack.
 set -euo pipefail
 source "$ROOT/scripts/lib.sh"
 
