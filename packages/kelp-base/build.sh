@@ -12,5 +12,6 @@ for f in "$STAGE/etc/os-release" "$STAGE/etc/issue" "$STAGE/etc/motd"; do
 done
 # The kernel falls back to /init when no init= is given.
 ln -sfn sbin/init "$STAGE/init"
-mkdir -p "$STAGE/root" "$STAGE/var/lib/dive" "$STAGE/var/cache/dive"
+mkdir -p "$STAGE/root" "$STAGE/var/lib/dive" "$STAGE/var/cache/dive" \
+    "$STAGE/var/log"
 echo "kelp-base: staged $(find "$STAGE" -type f | wc -l) files"
