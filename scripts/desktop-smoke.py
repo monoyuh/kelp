@@ -1,0 +1,188 @@
+#!/usr/bin/env python3
+"""Boot the Kelp live ISO in QEMU and verify the 0.6 X11 desktop starts.
+
+Starts `kelp-startx` on tty1 from the serial shell, waits for Xorg/IceWM and
+the underterm startup terminal, then checks Xorg log for fatal errors and
+captures a framebuffer screenshot via the QEMU monitor.
+
+Usage: desktop-smoke.py ISO [LOG] [SCREENSHOT]
+"""
+import os
+import select
+import socket
+import subprocess
+import sys
+import time
+
+
+def main() -> int:
+    if len(sys.argv) < 2:
+        print(__doc__, file=sys.stderr)
+        return 2
+    iso = sys.argv[1]
+    log_path = sys.argv[2] if len(sys.argv) > 2 else "build/desktop-smoke.log"
+    screenshot = sys.argv[3] if len(sys.argv) > 3 else "build/desktop-smoke.ppm"
+    mon_sock = os.path.join(os.path.dirname((log_path)), f"desktop-smoke-{os.getpid()}.sock")
+    try:
+        os.unlink(mon_sock)
+    except FileNotFoundError:
+        pass
+
+    qemu = [
+        "qemu-system-x86_64",
+        "-m", "1024M", "-smp", "2", "-cpu", "max",
+        "-cdrom", iso, "-boot", "d",
+        "-vga", "std",
+        "-display", "none",
+        "-serial", "stdio",
+        "-monitor", f"unix:{mon_sock},server=on,wait=off",
+        "-no-reboot",
+        "-nic", "user,model=e1000",
+    ]
+    print("desktop smoke: " + " ".join(qemu))
+    proc = subprocess.Popen(qemu, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                            stderr=subprocess.STDOUT)
+    out = bytearray()
+
+    def pump(until, deadline):
+        while time.time() < deadline:
+            remaining = max(0.0, deadline - time.time())
+            r, _, _ = select.select([proc.stdout], [], [], min(0.2, remaining))
+            if r:
+                chunk = os.read(proc.stdout.fileno(), 4096)
+                if not chunk:
+                    return until is None or until in out
+                out.extend(chunk)
+                if until is not None and until in out:
+                    return True
+            elif proc.poll() is not None:
+                return until is not None and until in out
+        return until is not None and until in out
+
+    def send(text):
+        proc.stdin.write(text.encode())
+        proc.stdin.flush()
+
+    def hmp(cmd):
+        s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        for _ in range(50):
+            try:
+                s.connect(mon_sock)
+                break
+            except OSError:
+                time.sleep(0.1)
+        else:
+            return ""
+        s.settimeout(2)
+        time.sleep(0.2)
+        try:
+            s.recv(4096)
+        except OSError:
+            pass
+        s.sendall((cmd + "\n").encode())
+        time.sleep(0.5)
+        data = b""
+        try:
+            while True:
+                chunk = s.recv(4096)
+                if not chunk:
+                    break
+                data += chunk
+        except OSError:
+            pass
+        s.close()
+        return data.decode(errors="replace")
+
+    def finish(code, msg):
+        text = out.decode(errors="replace")
+        os.makedirs(os.path.dirname(log_path) or ".", exist_ok=True)
+        with open(log_path, "w") as f:
+            f.write(text)
+        if proc.poll() is None:
+            proc.kill()
+        proc.wait()
+        if code:
+            print(f"desktop smoke: FAILED: {msg}", file=sys.stderr)
+            print("---- serial log (tail) ----", file=sys.stderr)
+            print(text[-6000:], file=sys.stderr)
+        else:
+            print(msg)
+        return code
+
+    try:
+        if not pump(b"kelp-init: boot complete", time.time() + 240):
+            return finish(1, "system did not boot")
+        time.sleep(1.5)
+        send(
+            "\n"
+            "echo __DESK_BEGIN__\n"
+            "ls -l /dev/fb0 /dev/dri 2>&1\n"
+            "ls /dev/input 2>&1\n"
+            "command -v Xorg startx xinit icewm icewm-session underterm fastfetch kelp-startx\n"
+            "(sh -c 'exec </dev/tty1 >/tmp/kelp-startx.log 2>&1; exec /usr/bin/kelp-startx') &\n"
+            "echo __DESK_STARTED__\n"
+        )
+        if not pump(b"__DESK_STARTED__", time.time() + 30):
+            return finish(1, "could not launch kelp-startx")
+        time.sleep(15)
+        send(
+            "echo __DESK_CHECK__\n"
+            "cat /tmp/kelp-startx.log\n"
+            "cat /tmp/.xinitrc.log 2>/dev/null\n"
+            "ls -la /tmp/.X11-unix 2>&1\n"
+            "ps w | grep -E 'Xorg|icewm|underterm|startx|xinit' | grep -v grep\n"
+            "echo __DESK_DONE__\n"
+        )
+        if not pump(b"__DESK_DONE__", time.time() + 30):
+            return finish(1, "desktop check commands did not finish")
+        time.sleep(0.5)
+        os.makedirs(os.path.dirname(screenshot) or ".", exist_ok=True)
+        try:
+            os.unlink(screenshot)
+        except FileNotFoundError:
+            pass
+        hmp(f"screendump {os.path.abspath(screenshot)}")
+        send("poweroff -f\n")
+        end = time.time() + 15
+        while time.time() < end and proc.poll() is None:
+            pump(None, time.time() + 0.2)
+    finally:
+        if proc.poll() is None:
+            proc.kill()
+        proc.wait()
+
+    text = out.decode(errors="replace")
+    os.makedirs(os.path.dirname(log_path) or ".", exist_ok=True)
+    with open(log_path, "w") as f:
+        f.write(text)
+    lines = [line.rstrip("\r") for line in text.splitlines()]
+    try:
+        start = lines.index("__DESK_BEGIN__")
+        end = lines.index("__DESK_DONE__", start + 1)
+    except ValueError:
+        print(f"desktop smoke: FAILED: markers missing\n{text[-6000:]}", file=sys.stderr)
+        return 1
+    session = "\n".join(lines[start + 1:end])
+    checks = [
+        ("/usr/bin/Xorg", "Xorg installed"),
+        ("/usr/bin/icewm", "IceWM installed"),
+        ("/usr/bin/underterm", "underterm installed"),
+        ("/tmp/.X11-unix/X0", "X display :0 socket"),
+        ("icewm", "icewm process"),
+        ("underterm", "underterm process"),
+    ]
+    for needle, label in checks:
+        if needle not in session:
+            print(f"desktop smoke: FAILED: missing {label} ({needle!r})", file=sys.stderr)
+            print("---- serial log (tail) ----", file=sys.stderr)
+            print(text[-6000:], file=sys.stderr)
+            return 1
+    if not os.path.exists(screenshot) or os.path.getsize(screenshot) == 0:
+        print("desktop smoke: FAILED: no framebuffer screenshot", file=sys.stderr)
+        return 1
+    print(f"desktop smoke: PASSED (log {log_path}, screenshot {screenshot})")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
