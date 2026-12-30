@@ -104,6 +104,12 @@ jobs:
           path: build/cache/ccache
           key: ccache-v1-${{ runner.os }}-firefox-${{ hashFiles('config/versions.env', 'toolchain/build.sh', 'scripts/lib.sh', 'packages/firefox/build.sh') }}-${{ github.run_id }}
 
+      - name: Show Firefox ccache stats
+        if: always()
+        env:
+          CCACHE_DIR: ${{ github.workspace }}/build/cache/ccache
+        run: ccache --show-stats || true
+
       - name: Show Firefox package
         run: |
           cat build/repo/index.json

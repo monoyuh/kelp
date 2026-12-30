@@ -29,6 +29,17 @@ if [ -n "${KELP_REPO_DIR:-}" ]; then
 fi
 DEPS="$WORK/firefox-deps"
 stage_deps_prefix "$DEPS" "${DEPS_PKGS[@]}"
+# --with-system-nss builds Firefox's mozpkix statically from the in-tree NSS
+# snapshot (3.125.1), exported to obj/dist/include/nss/mozpkix. The staged
+# system NSS 3.135 also ships mozpkix headers, and NSS_CFLAGS puts the staged
+# include/nss directory first on the compiler search path, so every Firefox
+# source file would otherwise compile against the newer headers. NSS 3.135
+# adds two pure virtuals to pkix::TrustDomain (ML-DSA), which makes Firefox's
+# TrustDomain subclasses abstract, and its TrustDomain vtable layout also
+# differs from the statically linked in-tree mozpkix library. Remove the staged
+# copy so all Firefox code consistently uses the in-tree headers matching the
+# in-tree mozpkix implementation.
+rm -rf "$DEPS/usr/include/nss/mozpkix"
 
 # Mozilla's build picks target compilers by toolchain prefix when --target
 # differs from the build host. Both machines are x86_64, so make the split
@@ -93,29 +104,6 @@ export KELP_CARGO_HOST_LD=gcc
 export KELP_CARGO_HOST_LD_CXX=g++
 export KELP_CARGO_HOST_LDFLAGS=
 
-# mozpkix is statically compiled from Firefox's in-tree NSS sources even with
-# --with-system-nss, and its headers are exported under dist/include/nss/mozpkix.
-# A few files include them as "nss/mozpkix/...", which stage_deps_prefix's
-# -I$DEPS/usr/include lets resolve to the staged system NSS 3.135 header first.
-# System NSS 3.135 adds pure virtual ML-DSA methods to pkix::TrustDomain that
-# this Firefox release's in-tree mozpkix does not know about, making
-# ServerCertHashesTrustDomain abstract. Use the same "mozpkix/..." form as the
-# rest of the tree so the in-tree headers win. Idempotent for reused sources.
-python3 - "$SRC" <<'PY_PATCH_MOZPKIX_INCLUDES'
-import pathlib, sys
-
-src = pathlib.Path(sys.argv[1])
-for rel in (
-    "netwerk/protocol/http/WebTransportCertificateVerifier.h",
-    "netwerk/protocol/http/WebTransportCertificateVerifier.cpp",
-    "extensions/auth/nsAuthSSPI.cpp",
-):
-    path = src / rel
-    text = path.read_text()
-    new = text.replace('#include "nss/mozpkix/', '#include "mozpkix/')
-    if new != text:
-        path.write_text(new)
-PY_PATCH_MOZPKIX_INCLUDES
 
 OBJ="$SRC/obj-kelp"
 rm -rf "$OBJ"

@@ -24,9 +24,17 @@ export CFLAGS="${CFLAGS:--O3 -pipe}"
 export CXXFLAGS="${CXXFLAGS:--O3 -pipe}"
 export LDFLAGS="${LDFLAGS:--Wl,-O1,--as-needed}"
 
+# The cross toolchain's binutils and gcc are on PATH for every build step.
+case ":$PATH:" in
+    *":$TOOLCHAIN/bin:"*) ;;
+    *) export PATH="$TOOLCHAIN/bin:$PATH" ;;
+esac
+
 # ccache masquerade: put symlinks named like the cross compiler first on PATH
-# so every recipe (autoconf, kbuild, OpenSSL, wpa_supplicant) is cached without
-# changing its CC invocation. Purely a build-time cache; output is identical.
+# so every recipe (autoconf, kbuild, OpenSSL, wpa_supplicant, Firefox) is
+# cached without changing its CC invocation. This must come *after* adding the
+# toolchain directory above, otherwise the real cross-gcc wins and ccache is
+# never invoked. Purely a build-time cache; output is identical.
 if command -v ccache >/dev/null 2>&1; then
     ccache_bin="$(command -v ccache)"
     ccache_shims="$BUILD/ccache-bin"
@@ -35,6 +43,7 @@ if command -v ccache >/dev/null 2>&1; then
         ln -sfn "$ccache_bin" "$ccache_shims/$TARGET-$tool"
     done
     export CCACHE_DIR="${CCACHE_DIR:-$BUILD/cache/ccache}"
+    mkdir -p "$CCACHE_DIR"
     export CCACHE_BASEDIR="${CCACHE_BASEDIR:-$ROOT}"
     export CCACHE_NOHASHDIR=1
     export CCACHE_COMPILERCHECK="${CCACHE_COMPILERCHECK:-content}"
@@ -44,12 +53,6 @@ if command -v ccache >/dev/null 2>&1; then
         *) export PATH="$ccache_shims:$PATH" ;;
     esac
 fi
-
-# The cross toolchain's binutils and gcc are on PATH for every build step.
-case ":$PATH:" in
-    *":$TOOLCHAIN/bin:"*) ;;
-    *) export PATH="$TOOLCHAIN/bin:$PATH" ;;
-esac
 
 log() { printf '\033[1;36m==>\033[0m %s\n' "$*" >&2; }
 warn() { printf '\033[1;33mwarning:\033[0m %s\n' "$*" >&2; }
