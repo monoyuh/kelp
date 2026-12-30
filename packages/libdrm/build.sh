@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # libdrm — DRM/KMS userspace library needed by Xorg's modesetting driver and
-# future Mesa/GPU drivers. Meson-only upstream build; tests, man pages and
-# udev support are disabled (Kelp has no udev). Staged for the 0.6 stack.
+# Mesa's AMDGPU/radeonsi stack. Meson-only upstream build; AMDGPU support is
+# explicitly enabled, tests, man pages and udev support are disabled (Kelp
+# has no udev).
 set -euo pipefail
 source "$ROOT/scripts/lib.sh"
 
@@ -36,6 +37,7 @@ meson setup "$BUILDDIR" "$SRC" \
     --buildtype=release \
     --default-library=shared \
     -Dintel=disabled \
+    -Damdgpu=enabled \
     -Dtests=false \
     -Dman-pages=disabled \
     -Dcairo-tests=disabled \
@@ -48,8 +50,12 @@ DESTDIR="$STAGE" meson install --no-rebuild -C "$BUILDDIR"
 rm -rf "$STAGE/usr/share/doc" "$STAGE/usr/share/man"
 find "$STAGE/usr/lib" -maxdepth 1 -type f -name 'libdrm*.so.*' \
     -exec "$TOOLCHAIN/bin/$TARGET-strip" --strip-unneeded {} +
-for f in usr/lib/libdrm.so.2 usr/include/xf86drm.h usr/include/xf86drmMode.h usr/lib/pkgconfig/libdrm.pc; do
+for f in usr/lib/libdrm.so.2 usr/lib/libdrm_amdgpu.so.1 \
+         usr/include/xf86drm.h usr/include/xf86drmMode.h \
+         usr/include/libdrm/amdgpu.h usr/include/libdrm/amdgpu_drm.h \
+         usr/share/libdrm/amdgpu.ids \
+         usr/lib/pkgconfig/libdrm.pc usr/lib/pkgconfig/libdrm_amdgpu.pc; do
     [ -e "$STAGE/$f" ] || [ -L "$STAGE/$f" ] \
         || { echo "libdrm: missing $f" >&2; exit 1; }
 done
-echo "libdrm: staged $LIBDRM_VERSION"
+echo "libdrm: staged $LIBDRM_VERSION (AMDGPU enabled)"

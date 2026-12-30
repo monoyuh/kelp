@@ -26,6 +26,9 @@ enable CONFIG_RD_GZIP
 enable CONFIG_RD_ZSTD
 enable CONFIG_MODULES
 enable CONFIG_MODULE_UNLOAD
+# Firmware loader stays built in so GPU modules can request blobs from
+# /lib/firmware once the root filesystem is mounted.
+enable CONFIG_FW_LOADER
 
 # ------------------------------------------------------- desktop scheduling
 # PREEMPT_DYNAMIC: choose at boot between none/voluntary/full; the live ISO
@@ -189,15 +192,16 @@ enable CONFIG_DRM_FBDEV_EMULATION
 enable CONFIG_FRAMEBUFFER_CONSOLE
 enable CONFIG_SYSFB_SIMPLEFB
 enable CONFIG_INPUT_EVDEV
-# Hardware GPU drivers (i915/amdgpu/nouveau) are intentionally not built yet:
-# there is no Mesa userspace to use them, and they dominate kernel build time
-# and initramfs size. Console output works through simpledrm (UEFI) and VESA
-# (BIOS). The paravirtual QEMU/KVM display drivers are tiny and built in, so
-# the X11 smoke test and VMs get a real DRM card + modesetting rather than
-# depending on the bootloader-provided simple framebuffer. Disable i915 and
-# the real GPU drivers explicitly because x86_64 defconfig enables them.
+# AMDGPU is built as a module, not built-in: installed systems boot without
+# an initramfs, so probing must wait until /etc/kelp/rc has the root
+# filesystem (and /lib/firmware for the Polaris blobs) mounted and runs
+# modprobe amdgpu. Display Core (DC) provides the Polaris HDMI/DP modesetting
+# path. Intel and NVIDIA hardware drivers remain disabled. The paravirtual
+# QEMU/KVM display drivers are tiny and built in, so the X11 smoke test and
+# VMs get a real DRM card + modesetting even without AMD hardware.
+module_ CONFIG_DRM_AMDGPU
+enable CONFIG_DRM_AMD_DC
 disable CONFIG_DRM_I915
-disable CONFIG_DRM_AMDGPU
 disable CONFIG_DRM_NOUVEAU
 enable CONFIG_DRM_BOCHS
 enable CONFIG_DRM_VIRTIO_GPU

@@ -128,7 +128,8 @@ jobs:
           # GLib 2.90 and gdk-pixbuf 2.44 need Meson >= 1.5, while Ubuntu
           # 24.04 ships 1.3.x. Install a pinned Meson into a throwaway venv.
           python3 -m venv "$RUNNER_TEMP/meson-venv"
-          "$RUNNER_TEMP/meson-venv/bin/pip" install --no-cache-dir --disable-pip-version-check "meson==1.7.2"
+          "$RUNNER_TEMP/meson-venv/bin/pip" install --no-cache-dir --disable-pip-version-check \
+            "meson==1.7.2" "mako" "PyYAML" "packaging"
           echo "$RUNNER_TEMP/meson-venv/bin" >> "$GITHUB_PATH"
           "$RUNNER_TEMP/meson-venv/bin/meson" --version
 

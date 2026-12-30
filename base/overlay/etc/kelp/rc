@@ -120,3 +120,57 @@ fi
 
 printf '\nWelcome to %s (%s, kernel %s)\n' \
     "${PRETTY_NAME:-Kelp Linux}" "$(uname -m)" "$(uname -r)" >/dev/tty0 2>/dev/null || true
+
+# Load AMDGPU on machines with an AMD PCI display device. The kernel builds
+# amdgpu as a module because installed systems have no initramfs: it is
+# probed only here, after the root filesystem (and /lib/firmware/amdgpu) is
+# mounted. Every step is best-effort so a missing firmware blob or broken GPU
+# never blocks boot.
+has_amd_gpu() {
+    for dev in /sys/bus/pci/devices/*; do
+        [ -r "$dev/vendor" ] || continue
+        [ "$(cat "$dev/vendor" 2>/dev/null)" = "0x1002" ] || continue
+        case "$(cat "$dev/class" 2>/dev/null)" in
+            0x03*) return 0 ;;
+        esac
+    done
+    return 1
+}
+# True once an amdgpu-bound DRM card node exists. Checking only for card0
+# would stop too early on machines where simpledrm or another built-in DRM
+# driver already owns card0 while amdgpu is still loading firmware.
+amdgpu_ready() {
+    for link in /sys/class/drm/card*/device/driver; do
+        [ -L "$link" ] || continue
+        target=$(readlink "$link" 2>/dev/null) || continue
+        case "$target" in
+            */amdgpu)
+                card=${link%/device/driver}
+                [ -e "/dev/dri/${card##*/}" ] && return 0
+                ;;
+        esac
+    done
+    return 1
+}
+if has_amd_gpu && command -v modprobe >/dev/null 2>&1; then
+    modprobe amdgpu 2>/dev/null || true
+    # Firmware loading and modeset init happen asynchronously in the module
+    # probe; give them a brief moment to create the DRM nodes. Keep this
+    # best-effort so a missing blob or failed probe never blocks boot.
+    i=0
+    while [ "$i" -lt 50 ] && ! amdgpu_ready; do
+        sleep 0.1 2>/dev/null || sleep 1
+        i=$((i + 1))
+    done
+fi
+
+# No udev runs here, so devtmpfs leaves device nodes root-only (0600).
+# Allow the desktop user to open the framebuffer/DRM, VT, evdev and ALSA
+# devices that Xorg, Firefox and the session need.
+for dev in /dev/fb0 /dev/tty0 /dev/dri/card* /dev/dri/render* \
+           /dev/input/event* /dev/snd/*; do
+    [ -e "$dev" ] && chmod 0666 "$dev" 2>/dev/null || true
+done
+for dev in /dev/tty[0-9]*; do
+    [ -e "$dev" ] && chmod 0666 "$dev" 2>/dev/null || true
+done

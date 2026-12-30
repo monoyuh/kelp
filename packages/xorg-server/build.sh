@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
-# xorg-server — X.Org 26.1 Xorg server. Built without GLX/glamor/DRI/udev/
-# systemd/legacy VGA BIOS code; keeps the modesetting driver (libdrm),
-# fbdevhw, libpciaccess probing and the Xorg core. Xvfb/Xnest/Xephyr are
-# disabled. DGA and Xv stay on because xf86-video-fbdev includes dgaproc.h and
-# xf86xv.h and uses the server DGA helpers. Enabled in ALL_PACKAGES for the 0.6
-# X11 stack.
+# xorg-server — X.Org 26.1 Xorg server with glamor, GLX (DRI), DRI2/DRI3 and
+# the modesetting driver (libdrm/GBM). Built without udev/systemd/legacy VGA
+# BIOS code; keeps fbdevhw, libpciaccess probing and the Xorg core.
+# Xvfb/Xnest/Xephyr are disabled. DGA and Xv stay on because xf86-video-fbdev
+# includes dgaproc.h and xf86xv.h and uses the server DGA helpers.
 set -euo pipefail
 source "$ROOT/scripts/lib.sh"
 
@@ -20,7 +19,8 @@ DEPS_PKGS=(zlib xorgproto xtrans libXau libXdmcp xcb-proto libxcb expat libpng
     freetype fontconfig libX11 libXext libXrender libXfixes libXcursor
     libXrandr libXinerama libXcomposite libXdamage libXi libICE libSM
     libXpm libXft libfontenc harfbuzz imlib2 libXt libXmu xkeyboard-config
-    libxkbfile xkbcomp libXfont2 pixman libdrm libxcvt openssl libpciaccess)
+    libxkbfile xkbcomp libXfont2 pixman libdrm libelf libxshmfence \
+    libXxf86vm mesa libepoxy libxcvt openssl libpciaccess)
 DEPS="$WORK/xorg-server-deps"
 stage_deps_prefix "$DEPS" "${DEPS_PKGS[@]}"
 
@@ -57,17 +57,17 @@ meson setup "$BUILDDIR" "$SRC" \
     --buildtype=release \
     --default-library=shared \
     -Dxorg=true \
-    -Dglamor=false \
+    -Dglamor=true \
     -Dxephyr=false \
     -Dxnest=false \
     -Dxvfb=false \
     -Dxwin=false \
     -Dxquartz=false \
-    -Dglx=false \
-    -Dglx_dri=false \
+    -Dglx=true \
+    -Dglx_dri=true \
     -Ddri1=false \
-    -Ddri2=false \
-    -Ddri3=false \
+    -Ddri2=true \
+    -Ddri3=true \
     -Ddrm=true \
     -Dudev=false \
     -Dudev_kms=false \
@@ -104,9 +104,12 @@ find "$STAGE/usr/lib/xorg/modules" -type f -name '*.so' \
     -exec "$TOOLCHAIN/bin/$TARGET-strip" --strip-unneeded {} +
 "$TOOLCHAIN/bin/$TARGET-strip" --strip-unneeded "$STAGE/usr/bin/Xorg"
 for f in usr/bin/Xorg usr/bin/X usr/lib/xorg/modules/drivers/modesetting_drv.so \
+         usr/lib/xorg/modules/libglamoregl.so \
+         usr/lib/xorg/modules/extensions/libglx.so \
+         usr/lib/xorg/modules/libexa.so \
          usr/include/xorg/xf86.h usr/lib/pkgconfig/xorg-server.pc; do
     [ -e "$STAGE/$f" ] || [ -L "$STAGE/$f" ] \
         || { echo "xorg-server: missing $f" >&2; exit 1; }
 done
 [ -L "$STAGE/usr/bin/X" ] || { echo "xorg-server: /usr/bin/X is not a symlink" >&2; exit 1; }
-echo "xorg-server: staged $XORG_SERVER_VERSION"
+echo "xorg-server: staged $XORG_SERVER_VERSION (glamor/GLX/DRI)"

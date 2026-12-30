@@ -55,11 +55,13 @@ sets:
   seccomp, overlayfs, ext4/VFAT/ISO9660/squashfs/tmpfs, EFI/VESA/simpledrm
   framebuffer console, virtio, common wired NICs (e1000/e1000e/igb/igc/r8169/
   USB Ethernet) built in, wireless (cfg80211/mac80211) and HDA/USB audio as
-  modules. Hardware GPU drivers are intentionally left out until Mesa/X11
-  userspace exists; the tiny QEMU/KVM DRM drivers (`DRM_BOCHS`,
-  `DRM_VIRTIO_GPU`) are built in so VMs get a real `/dev/dri/card0` and the
-  Xorg modesetting driver. USB HID, xHCI/EHCI/OHCI/UHCI, PS/2 keyboard, AHCI
-  and NVMe are built in because the live initramfs has no udev/modprobe.
+  modules. `DRM_AMDGPU` is a module with Display Core enabled and is probed
+  by `/etc/kelp/rc` after the root filesystem and Polaris firmware are
+  available; Intel and NVIDIA GPU drivers remain disabled. The tiny QEMU/KVM
+  DRM drivers (`DRM_BOCHS`, `DRM_VIRTIO_GPU`) are built in so VMs get a real
+  `/dev/dri/card0` and the Xorg modesetting driver. USB HID, xHCI/EHCI/OHCI/
+  UHCI, PS/2 keyboard, AHCI and NVMe are built in because the live initramfs
+  has no udev/module autoloading.
 
 ## Boot command line
 

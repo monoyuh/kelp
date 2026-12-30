@@ -163,10 +163,36 @@ fi
 # implicit so startx's Linux VT detection adds "vtN -keeptty" for the tty we
 # were started from (passing /usr/bin/X explicitly skips that logic).
 set -- "$@" -- -nolisten tcp
+drm_card=""
+for card in /dev/dri/card[0-9]*; do
+    [ -e "$card" ] || continue
+    [ -n "$drm_card" ] || drm_card="$card"
+    link="/sys/class/drm/${card##*/}/device/driver"
+    if [ -L "$link" ]; then
+        target="$(readlink "$link" 2>/dev/null || true)"
+        case "$target" in
+            */amdgpu)
+                drm_card="$card"
+                break
+                ;;
+        esac
+    fi
+done
 if [ -n "${KELP_XORG_CONFIG:-}" ]; then
     xorg_config="$KELP_XORG_CONFIG"
-elif [ -e /dev/dri/card0 ]; then
+elif [ -n "$drm_card" ]; then
     xorg_config=/usr/share/kelp/xorg-modesetting.conf
+    # On systems where simpledrm/bochs already own card0, amdgpu may be card1.
+    # Materialize a per-session copy pointing modesetting at the chosen card.
+    if [ -d "$CONFDIR" ] && [ -w "$CONFDIR" ] && [ ! -L "$CONFDIR" ]; then
+        if sed "s|/dev/dri/card0|$drm_card|" "$xorg_config" \
+            > "$CONFDIR/20-kelp-modesetting.conf" 2>/dev/null; then
+            chmod 0644 "$CONFDIR/20-kelp-modesetting.conf" 2>/dev/null || true
+            xorg_config="$CONFDIR/20-kelp-modesetting.conf"
+        else
+            rm -f "$CONFDIR/20-kelp-modesetting.conf"
+        fi
+    fi
 else
     xorg_config=/usr/share/kelp/xorg-fbdev.conf
 fi
