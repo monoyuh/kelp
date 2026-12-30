@@ -1,5 +1,4 @@
 <div align="center">
-  <img src="docs/assets/kelp-banner.svg" alt="Kelp Linux" width="100%">
 
   <h1>Kelp Linux</h1>
 
