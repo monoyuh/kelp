@@ -45,8 +45,6 @@ Kelp is a from-scratch rebuild — not Arch, not Alpine and not a respin of anyt
 > **Status: v0.3.0, early.** The base system, package manager, init, kernel, live ISO and binary repository work and are tested in CI. `kelp-install` is experimental (no disk encryption — intentionally traded for speed). There is no desktop environment or network manager yet — wired DHCP, zram swap, `nano`, and the optional `wpa_supplicant` package work, while the X11 + **IceWM** desktop with **underterm** as the default terminal (no KDE, no Wayland requirement) is next. See [ROADMAP.md](ROADMAP.md). Kelp is deliberately **speed-first**: build-time hardening, exploit mitigations and install-time hash checks are traded away for speed and minimal overhead.
 
 <div align="center">
-  <img src="docs/assets/kelp-terminal.svg" alt="Kelp Linux serial console" width="88%">
-</div>
 
 ## Quick start
 
