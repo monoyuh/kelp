@@ -1,7 +1,7 @@
 {
   "format": 1,
   "arch": "x86_64",
-  "generated": "2026-12-29T20:32:27Z",
+  "generated": "2026-12-30T14:27:30Z",
   "packages": [
     {
       "name": "alsa-lib",
@@ -45,8 +45,8 @@
         "glibc"
       ],
       "installed_size": 1426896,
-      "package_size": 754594,
-      "sha256": "25879e2425a04f7ee27b73788067ca0eecf2efce2c9c003f36804375e146dab1",
+      "package_size": 754591,
+      "sha256": "665de80b270a14353b7bd6c09d45cc57c82533de264f10179089e47b82fda6d8",
       "path": "x86_64/busybox-1.38.0.prg"
     },
     {
@@ -158,8 +158,8 @@
         "glibc"
       ],
       "installed_size": 2281899,
-      "package_size": 725452,
-      "sha256": "e5442c3bb749859960de36009acd69e96e287b47ae7903d668fbd395a8253d68",
+      "package_size": 725479,
+      "sha256": "a5533e9d9c79379a46bd64076910508000080e6bdd78f61de175927848e823b7",
       "path": "x86_64/fastfetch-2.73.1.prg"
     },
     {
@@ -449,8 +449,8 @@
       "license": "GPL-2.0-only",
       "depends": [],
       "installed_size": 15289844,
-      "package_size": 11662886,
-      "sha256": "e9ae2ff4cfc558ac6d97aaa406b96e9c6647ad19f32e7b05d4c4168fb86e2c6c",
+      "package_size": 11662846,
+      "sha256": "2fed936c51812743fde3e45e63a13b8a852473d56c4ac67ed55b0e237146aa18",
       "path": "x86_64/kernel-6.18.71.prg"
     },
     {
@@ -983,8 +983,8 @@
         "glibc"
       ],
       "installed_size": 892538,
-      "package_size": 208551,
-      "sha256": "62750ee43480a04b2be666f7e504ceb6c880e84ddab3825be1a76ff672ba1d5c",
+      "package_size": 208549,
+      "sha256": "bb6ad8255f3a2396c9324a9df0921532e4e9b9de0e760ff1cb5952840bab3558",
       "path": "x86_64/nspr-4.41.prg"
     },
     {
@@ -1012,8 +1012,8 @@
         "glibc"
       ],
       "installed_size": 11143681,
-      "package_size": 3175294,
-      "sha256": "ad82419fbafec45ece833daec7b200265cfe5c7c9116200d6af2596b804f0435",
+      "package_size": 3175291,
+      "sha256": "31342f1988dc8dd18b099ba0ad71c6ca7c916c1162218343fe06bdb58a078738",
       "path": "x86_64/openssl-3.5.10.prg"
     },
     {
@@ -1138,7 +1138,7 @@
       "depends": [],
       "installed_size": 1075415,
       "package_size": 127451,
-      "sha256": "e9c9e7f7575d8e61e4127a6cb5b764d4684bb286d0037940e115d455659244b4",
+      "sha256": "1233de998ad1df316b350a9235fdae3f86e07bc0c5350a560815ca3aca2f6f57",
       "path": "x86_64/xcb-proto-1.17.0.prg"
     },
     {
