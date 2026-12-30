@@ -160,7 +160,7 @@ drivers and Mesa are still deferred. Xorg is built with libpciaccess enabled
 works on QEMU/framebuffer; hardware GPU drivers (`i915`, `amdgpu`,
 `nouveau`) and Mesa become mandatory for real desktops/gaming in 0.6/0.7.
 When enabling GPU drivers, re-enable the kernel options explicitly disabled
-in `config/kernel/gen-config.sh` and split firmware into vendor packages.
+in the `gen-config` option set (`gen-config/src/lib.rs`) and split firmware into vendor packages.
 
 ## Suggested first CI milestone
 
