@@ -165,6 +165,8 @@ def main() -> int:
             f.write(text)
 
     # ---- assertions -----------------------------------------------------
+    if "Initramfs unpacking failed" in text:
+        return fail("initramfs unpacking failed (live rootfs is incomplete)", output)
     lines = [line.rstrip("\r") for line in text.splitlines()]
     try:
         begin = lines.index("__SMOKE_BEGIN__")
@@ -200,7 +202,7 @@ def main() -> int:
         if needle not in haystack:
             return fail(f"missing {label} ({needle!r}) in smoke output", output)
 
-    # Report the memory picture for the record (512M machine, live ramfs).
+    # Report the memory picture for the record (512M machine, live tmpfs rootfs).
     for line in lines[begin + 1 : done]:
         if "Mem:" in line:
             print("smoke test: " + line.strip())

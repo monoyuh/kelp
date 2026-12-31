@@ -121,19 +121,23 @@ Extraction rules in `dive`:
 ## Root filesystem and boot
 
 The live ISO's initramfs **is** the root filesystem: a zstd cpio archive of
-the tree `dive` installed from `build/repo`. The kernel unpacks it into
-rootfs/ramfs and runs `/init` (a symlink to `sbin/init`). `kelp-init`
+the tree `dive` installed from `build/repo`. With `CONFIG_TMPFS` enabled and
+no `root=` parameter, the kernel unpacks it into a tmpfs rootfs (capped by
+`initramfs_options=size=75%` in `limine.conf`; the kernel default is 50% of
+RAM, which is too small for the desktop stack on a 512 MB machine) and runs
+`/init` (a symlink to `sbin/init`). `kelp-init`
 then mounts devtmpfs, devpts, proc, sysfs, tmpfs on `/run`, `/tmp`,
 `/dev/shm` and cgroup2, sets the hostname, runs `/etc/kelp/rc`, and
 starts the services in `/etc/kelp/services.toml`. There is no
 initramfs-tools, no udev and no shell-based early boot; live memory use is
-dominated by the ramfs itself.
+dominated by the rootfs tmpfs itself.
 
 `build-iso.sh` layers the kernel image, initramfs, `limine-bios.sys` and
 `limine.conf` on top, adds Limine's El Torito/EFI boot images through
 `xorriso -as mkisofs`, and runs `limine bios-install` for the hybrid MBR.
-Boot entries pass `rdinit=/sbin/init console=tty0 console=ttyS0,115200
-preempt=full mitigations=off nokaslr nowatchdog` so serial consoles and
+Boot entries pass `rdinit=/sbin/init initramfs_options=size=75%
+console=tty0 console=ttyS0,115200 preempt=full mitigations=off nokaslr
+nowatchdog` so serial consoles and
 virtual machines see the whole boot and the kernel runs without exploit
 mitigations, KASLR or watchdog overhead.
 The cpio includes `/boot/vmlinuz-linux` so the live system can install its
