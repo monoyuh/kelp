@@ -156,9 +156,12 @@ https://raw.githubusercontent.com/monoyuh/kelp/pkg-repo
 
 `--root /mnt ...` uses `/mnt/etc/dive/repos.conf` when present. A remote
 index is cached under `<root>/var/cache/dive/`; run `dive sync` (or pass
-`--refresh`) to fetch it again after the mirror changes. Downloaded archives
-are cached under `/var/cache/dive/pkgs/` keyed by the index's `sha256` field;
-`dive clean` empties the cache. The index hash is only a cache key: `dive`
+`--refresh`) to fetch it again after the mirror changes. Remote index and
+package fetches retry transient network/HTTP failures up to five times with
+exponential backoff, and cached/partial downloads are checked against the
+index's `package_size` so a truncated transfer is fetched again instead of
+being kept. Downloaded archives are cached under `/var/cache/dive/pkgs/`
+keyed by the index's `sha256` field; `dive clean` empties the cache. The index hash is only a cache key: `dive`
 does not verify package hashes or signatures on install (speed over
 integrity), so a mirror is trusted exactly as much as the transport/operator
 serving it.

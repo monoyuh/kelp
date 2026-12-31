@@ -6,7 +6,7 @@
 #[cfg(test)]
 use std::collections::BTreeMap;
 use std::fs;
-use std::io::{self, Read};
+use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -16,6 +16,10 @@ use sha2::{Digest, Sha256};
 /// Built-in default mirror. Points at the `pkg-repo` branch, which CI fills
 /// with binary packages on every successful main build.
 pub const DEFAULT_REPO: &str = "https://raw.githubusercontent.com/monoyuh/kelp/pkg-repo";
+
+/// Remote fetches (index + packages) retry transient network/HTTP failures.
+const FETCH_ATTEMPTS: u32 = 5;
+const FETCH_BACKOFF_MS: u64 = 500;
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct Package {
@@ -113,17 +117,19 @@ impl Repo {
             read_index(&dir.join("index.json"))?
         } else {
             let url = format!("{}/index.json", self.base);
-            let agent = agent();
-            let response = agent
-                .get(&url)
-                .call()
-                .map_err(|e| format!("failed to fetch {url}: {e}"))?;
-            let mut body = String::new();
-            response
-                .into_reader()
-                .take(64 * 1024 * 1024)
-                .read_to_string(&mut body)
-                .map_err(|e| format!("failed to read {url}: {e}"))?;
+            let body = with_retries(&format!("fetch {url}"), || {
+                let response = agent()
+                    .get(&url)
+                    .call()
+                    .map_err(|e| format!("failed to fetch {url}: {e}"))?;
+                let mut body = String::new();
+                response
+                    .into_reader()
+                    .take(64 * 1024 * 1024)
+                    .read_to_string(&mut body)
+                    .map_err(|e| format!("failed to read {url}: {e}"))?;
+                Ok(body)
+            })?;
             serde_json::from_str::<Index>(&body).map_err(|e| format!("invalid index at {url}: {e}"))?
         };
         if index.format != 1 {
@@ -152,34 +158,110 @@ impl Repo {
         fs::create_dir_all(&cache_dir)
             .map_err(|e| format!("cannot create {}: {e}", cache_dir.display()))?;
         let dest = cache_dir.join(format!("{}.prg", pkg.sha256));
-        if dest.is_file() {
+        if dest.is_file() && cached_size_ok(&dest, pkg) {
             return Ok(dest);
         }
 
         let tmp = dest.with_extension("prg.part");
-        {
-            let mut out = fs::File::create(&tmp)
-                .map_err(|e| format!("cannot create {}: {e}", tmp.display()))?;
-            match &self.local {
-                Some(dir) => {
-                    let src = dir.join(&pkg.path);
+        match &self.local {
+            Some(dir) => {
+                let src = dir.join(&pkg.path);
+                let copy_result = (|| -> Result<(), String> {
                     let mut input = fs::File::open(&src)
                         .map_err(|e| format!("cannot open {}: {e}", src.display()))?;
-                    io::copy(&mut input, &mut out).map_err(|e| e.to_string())?;
+                    let mut out = fs::File::create(&tmp)
+                        .map_err(|e| format!("cannot create {}: {e}", tmp.display()))?;
+                    io::copy(&mut input, &mut out)
+                        .map_err(|e| format!("failed to read {}: {e}", src.display()))?;
+                    out.flush().map_err(|e| e.to_string())?;
+                    Ok(())
+                })();
+                if let Err(err) = copy_result {
+                    let _ = fs::remove_file(&tmp);
+                    return Err(err);
                 }
-                None => {
-                    let url = format!("{}/{}", self.base, pkg.path.trim_start_matches('/'));
+            }
+            None => {
+                let url = format!("{}/{}", self.base, pkg.path.trim_start_matches('/'));
+                let fetched = with_retries(&format!("fetch {} ({})", pkg.label(), url), || {
+                    let mut out = fs::File::create(&tmp)
+                        .map_err(|e| format!("cannot create {}: {e}", tmp.display()))?;
                     let response = agent()
                         .get(&url)
                         .call()
                         .map_err(|e| format!("failed to fetch {url}: {e}"))?;
                     let mut input = response.into_reader();
-                    io::copy(&mut input, &mut out).map_err(|e| e.to_string())?;
+                    io::copy(&mut input, &mut out)
+                        .map_err(|e| format!("failed to read {url}: {e}"))?;
+                    out.flush().map_err(|e| e.to_string())?;
+                    drop(out);
+                    if !cached_size_ok(&tmp, pkg) {
+                        return Err(format!(
+                            "incomplete download for {}: expected {} bytes",
+                            pkg.label(),
+                            pkg.package_size
+                        ));
+                    }
+                    Ok(())
+                });
+                if let Err(err) = fetched {
+                    let _ = fs::remove_file(&tmp);
+                    return Err(err);
                 }
             }
         }
+        if !cached_size_ok(&tmp, pkg) {
+            let _ = fs::remove_file(&tmp);
+            return Err(format!(
+                "incomplete download for {}: expected {} bytes",
+                pkg.label(),
+                pkg.package_size
+            ));
+        }
         fs::rename(&tmp, &dest).map_err(|e| format!("cannot store {}: {e}", dest.display()))?;
         Ok(dest)
+    }
+}
+
+/// Check a cached/partial archive against the index size when one is known.
+/// This catches truncated downloads without hashing the whole archive.
+fn cached_size_ok(path: &Path, pkg: &Package) -> bool {
+    if pkg.package_size == 0 {
+        return true;
+    }
+    fs::metadata(path)
+        .map(|m| m.len() == pkg.package_size)
+        .unwrap_or(false)
+}
+
+fn with_retries<T, F>(what: &str, f: F) -> Result<T, String>
+where
+    F: FnMut() -> Result<T, String>,
+{
+    with_retries_delay(what, FETCH_BACKOFF_MS, f)
+}
+
+fn with_retries_delay<T, F>(what: &str, backoff_ms: u64, mut f: F) -> Result<T, String>
+where
+    F: FnMut() -> Result<T, String>,
+{
+    let mut attempt = 1u32;
+    loop {
+        match f() {
+            Ok(value) => return Ok(value),
+            Err(err) if attempt >= FETCH_ATTEMPTS => {
+                return Err(format!("{err} (after {FETCH_ATTEMPTS} attempts)"));
+            }
+            Err(err) => {
+                let delay_ms = backoff_ms << (attempt - 1);
+                eprintln!(
+                    "dive: warning: {what}: {err}; retrying in {:.1}s (attempt {attempt}/{FETCH_ATTEMPTS})",
+                    delay_ms as f64 / 1000.0
+                );
+                std::thread::sleep(Duration::from_millis(delay_ms));
+                attempt += 1;
+            }
+        }
     }
 }
 
@@ -281,5 +363,32 @@ mod tests {
         let merged = collect(&[a, b]);
         assert_eq!(merged["foo"].version, "1");
         assert_eq!(merged.len(), 3);
+    }
+
+    #[test]
+    fn retry_helper_retries_until_success() {
+        let mut calls = 0;
+        let result = with_retries_delay("test", 0, || {
+            calls += 1;
+            if calls < 3 {
+                Err(format!("boom {calls}"))
+            } else {
+                Ok(calls)
+            }
+        });
+        assert_eq!(result.unwrap(), 3);
+        assert_eq!(calls, 3);
+    }
+
+    #[test]
+    fn retry_helper_gives_up_after_limit() {
+        let mut calls = 0;
+        let result: Result<(), String> = with_retries_delay("test", 0, || {
+            calls += 1;
+            Err("always broken".to_string())
+        });
+        let err = result.unwrap_err();
+        assert_eq!(calls, FETCH_ATTEMPTS);
+        assert!(err.contains("after 5 attempts"), "{err}");
     }
 }
