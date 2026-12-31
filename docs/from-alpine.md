@@ -66,8 +66,10 @@ exec = ["/sbin/getty", "-n", "-l", "/bin/sh", "115200", "ttyS0", "vt100"]
 
 There is also a one-shot `/etc/kelp/rc` hook that runs before services
 start (used for loopback and the console welcome). Services are respawned on
-exit with backoff; `respawn = false` makes a service one-shot. `SIGTERM`,
-`SIGINT` and Ctrl-Alt-Del stop services and power off.
+exit with backoff; `respawn = false` makes a service one-shot. `SIGUSR1`
+halts, `SIGUSR2`/`SIGINT` (including Ctrl-Alt-Del) power off, and `SIGTERM`
+reboots; each stops service process groups and remounts `/` read-only before
+the final reboot syscall.
 
 ## What is not here yet
 

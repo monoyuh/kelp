@@ -162,7 +162,7 @@ name = "tty1"
 exec = ["/sbin/getty", "-n", "-l", "/bin/sh", "38400", "tty1", "linux"]
 ```
 
-Services are respawned on exit with exponential backoff for crash loops. `SIGTERM`/`SIGINT` (including Ctrl-Alt-Del) stop services, sync and power off. If the config is missing or invalid, PID 1 falls back to an emergency root shell on tty1. `kelp-init --check-config [PATH]` validates a file without booting.
+Services are respawned on exit with exponential backoff for crash loops. `SIGUSR1` (`halt`) halts, `SIGUSR2`/`SIGINT` (`poweroff`, Ctrl-Alt-Del) power off, and `SIGTERM` (`reboot`) reboots; each stops service process groups, syncs and remounts `/` read-only first. If the config is missing or invalid, PID 1 falls back to an emergency root shell on tty1. `kelp-init --check-config [PATH]` validates a file without booting.
 
 ### Kernel
 

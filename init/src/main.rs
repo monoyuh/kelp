@@ -5,12 +5,12 @@
 //! `/etc/kelp/services.toml`. No dbus, no shell parsing, no PID files.
 //!
 //! Services are respawned when they exit, with a short backoff for crash
-//! loops. SIGTERM/SIGINT (including Ctrl-Alt-Del) shut everything down and
-//! power the machine off.
+//! loops. SIGUSR1 halts, SIGUSR2/SIGINT (including Ctrl-Alt-Del) power off,
+//! and SIGTERM reboots, matching BusyBox `halt`/`poweroff`/`reboot`.
 
 use std::ffi::CString;
 use std::fs;
-use std::os::unix::process::ExitStatusExt;
+use std::os::unix::process::{CommandExt, ExitStatusExt};
 use std::path::Path;
 use std::process::{Child, Command, ExitStatus, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -22,7 +22,14 @@ const VERSION: &str = env!("CARGO_PKG_VERSION");
 const SERVICES_PATH: &str = "/etc/kelp/services.toml";
 const RC_PATH: &str = "/etc/kelp/rc";
 
+const ACTION_NONE: i32 = 0;
+const ACTION_HALT: i32 = 1;
+const ACTION_POWEROFF: i32 = 2;
+const ACTION_REBOOT: i32 = 3;
+
 static SHUTDOWN: AtomicBool = AtomicBool::new(false);
+static SHUTDOWN_ACTION: std::sync::atomic::AtomicI32 =
+    std::sync::atomic::AtomicI32::new(ACTION_NONE);
 
 #[derive(Debug, Clone, Deserialize, PartialEq, Eq)]
 pub struct ServiceSpec {
@@ -60,7 +67,23 @@ pub fn parse_services(text: &str) -> Result<Vec<ServiceSpec>, String> {
     Ok(cfg.service)
 }
 
-extern "C" fn handle_shutdown(_sig: libc::c_int) {
+fn action_for_signal(sig: libc::c_int) -> i32 {
+    match sig {
+        libc::SIGUSR1 => ACTION_HALT,
+        libc::SIGTERM => ACTION_REBOOT,
+        libc::SIGUSR2 | libc::SIGINT => ACTION_POWEROFF,
+        _ => ACTION_POWEROFF,
+    }
+}
+
+extern "C" fn handle_shutdown(sig: libc::c_int) {
+    let action = action_for_signal(sig);
+    let _ = SHUTDOWN_ACTION.compare_exchange(
+        ACTION_NONE,
+        action,
+        Ordering::SeqCst,
+        Ordering::SeqCst,
+    );
     SHUTDOWN.store(true, Ordering::SeqCst);
 }
 
@@ -69,6 +92,8 @@ fn install_signal_handlers() {
     unsafe {
         libc::signal(libc::SIGTERM, handler);
         libc::signal(libc::SIGINT, handler);
+        libc::signal(libc::SIGUSR1, handler);
+        libc::signal(libc::SIGUSR2, handler);
         libc::signal(libc::SIGHUP, libc::SIG_IGN);
     }
 }
@@ -97,6 +122,35 @@ fn mount_fs(source: &str, target: &str, fstype: &str, flags: libc::c_ulong, data
         // Running in an unprivileged test environment, mounts are expected to
         // fail; at boot they must succeed.
         eprintln!("kelp-init: mount {fstype} on {target}: {err}");
+        false
+    } else {
+        true
+    }
+}
+
+/// Remount `/` with the existing filesystem-specific options and the given
+/// extra VFS flags. Used to apply `noatime` from fstab after boot and to make
+/// the root filesystem read-only before the final poweroff/reboot.
+fn remount_root(extra_flags: libc::c_ulong, data: &str) -> bool {
+    let tgt = cstr("/");
+    let opts = cstr(data);
+    let data_ptr = if data.is_empty() {
+        std::ptr::null()
+    } else {
+        opts.as_ptr() as *const libc::c_void
+    };
+    let rc = unsafe {
+        libc::mount(
+            std::ptr::null(),
+            tgt.as_ptr(),
+            std::ptr::null(),
+            libc::MS_REMOUNT | extra_flags,
+            data_ptr,
+        )
+    };
+    if rc != 0 {
+        let err = std::io::Error::last_os_error();
+        eprintln!("kelp-init: remount / failed: {err}");
         false
     } else {
         true
@@ -224,11 +278,32 @@ fn is_mounted(target: &str) -> bool {
     })
 }
 
+/// VFS flags requested for `/` in fstab that cannot be passed as kernel
+/// `rootflags` (ext4 rejects `noatime` as mount data). Returns None when fstab
+/// has no extra `/` flags to apply.
+fn root_remount_flags(entries: &[FstabEntry]) -> Option<libc::c_ulong> {
+    let root = entries.iter().find(|entry| entry.target == "/")?;
+    let mut flags = 0;
+    for opt in root.options.split(',').map(str::trim) {
+        match opt {
+            "noatime" => flags |= libc::MS_NOATIME,
+            "nodiratime" => flags |= libc::MS_NODIRATIME,
+            _ => {}
+        }
+    }
+    if flags == 0 {
+        None
+    } else {
+        Some(flags)
+    }
+}
+
 fn mount_fstab() {
     let Ok(text) = fs::read_to_string("/etc/fstab") else {
         return;
     };
-    for entry in parse_fstab(&text) {
+    let entries = parse_fstab(&text);
+    for entry in &entries {
         if entry.target == "/" || entry.fstype == "swap" {
             continue;
         }
@@ -258,6 +333,11 @@ fn mount_fstab() {
                 "kelp-init: mounted {} on {} ({})",
                 entry.source, entry.target, entry.fstype
             );
+        }
+    }
+    if let Some(flags) = root_remount_flags(&entries) {
+        if remount_root(flags, "") {
+            eprintln!("kelp-init: applied root fstab options");
         }
     }
 }
@@ -321,6 +401,10 @@ impl Service {
     fn spawn(&mut self, console: &Option<fs::File>) {
         let mut cmd = Command::new(&self.spec.exec[0]);
         cmd.args(&self.spec.exec[1..]);
+        // Put each service in its own process group so shutdown can signal
+        // grandchildren (shells, Xorg, Firefox helpers) as well as the direct
+        // child, instead of leaving them running while PID 1 exits.
+        cmd.process_group(0);
         cmd.stdin(Stdio::null());
         cmd.env("PATH", "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin");
         cmd.env("HOME", "/root");
@@ -444,13 +528,27 @@ fn emergency_spec() -> ServiceSpec {
 }
 
 fn shutdown(services: &mut [Service]) -> ! {
-    eprintln!("kelp-init: shutting down");
+    let action = SHUTDOWN_ACTION.load(Ordering::SeqCst);
+    let verb = match action {
+        ACTION_HALT => "halt",
+        ACTION_REBOOT => "reboot",
+        _ => "poweroff",
+    };
+    eprintln!("kelp-init: shutting down ({verb})");
     for svc in services.iter() {
         if let Some(child) = &svc.child {
+            // Negative pid targets the service's whole process group.
+            let pgid = child.id() as libc::pid_t;
             unsafe {
-                libc::kill(child.id() as libc::pid_t, libc::SIGTERM);
+                libc::kill(-pgid, libc::SIGTERM);
             }
         }
+    }
+    // Interactive shells put foreground jobs (Xorg, IceWM, Firefox) in their
+    // own job-control process groups, so also signal every remaining process.
+    // The kernel excludes PID 1 itself from kill(-1, ...).
+    unsafe {
+        libc::kill(-1, libc::SIGTERM);
     }
     let deadline = Instant::now() + Duration::from_millis(800);
     while Instant::now() < deadline {
@@ -471,13 +569,50 @@ fn shutdown(services: &mut [Service]) -> ! {
     }
     for svc in services.iter_mut() {
         if let Some(child) = svc.child.as_mut() {
+            let pgid = child.id() as libc::pid_t;
+            unsafe {
+                libc::kill(-pgid, libc::SIGKILL);
+            }
             let _ = child.kill();
             let _ = child.wait();
         }
     }
     unsafe {
+        libc::kill(-1, libc::SIGKILL);
+    }
+    // Reap any remaining orphans (and give killed processes a brief moment to
+    // exit) before leaving the filesystem.
+    let reap_deadline = Instant::now() + Duration::from_millis(300);
+    loop {
+        let mut status: libc::c_int = 0;
+        let pid = unsafe { libc::waitpid(-1, &mut status, libc::WNOHANG) };
+        if pid < 0 {
+            break;
+        }
+        if pid == 0 {
+            if Instant::now() >= reap_deadline {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+    }
+    unsafe {
         libc::sync();
-        libc::reboot(libc::LINUX_REBOOT_CMD_POWER_OFF);
+    }
+    if remount_root(libc::MS_RDONLY, "") {
+        unsafe {
+            libc::sync();
+        }
+    }
+    // Even if the remount fails (e.g. an unusual root filesystem), still sync
+    // and perform the requested reboot action.
+    let reboot_cmd = match action {
+        ACTION_HALT => libc::LINUX_REBOOT_CMD_HALT,
+        ACTION_REBOOT => libc::LINUX_REBOOT_CMD_RESTART,
+        _ => libc::LINUX_REBOOT_CMD_POWER_OFF,
+    };
+    unsafe {
+        libc::reboot(reboot_cmd);
     }
     // reboot(2) only returns if we are not really PID 1 (e.g. a test).
     loop {
@@ -694,5 +829,28 @@ exec = ["/bin/sh"]
         assert_ne!(ro_flags & libc::MS_NOSUID, 0);
         assert_ne!(ro_flags & libc::MS_NOEXEC, 0);
         assert!(no_data.is_empty());
+    }
+
+    #[test]
+    fn derives_root_remount_flags_from_fstab() {
+        let entries = parse_fstab(
+            "PARTUUID=11111111-2222-3333-4444-555555555555 / ext2 rw,noatime 0 1\n",
+        );
+        let flags = root_remount_flags(&entries).unwrap();
+        assert_ne!(flags & libc::MS_NOATIME, 0);
+        assert_eq!(flags & libc::MS_NODIRATIME, 0);
+
+        let plain = parse_fstab(
+            "PARTUUID=11111111-2222-3333-4444-555555555555 / ext2 rw,relatime 0 1\n",
+        );
+        assert_eq!(root_remount_flags(&plain), None);
+    }
+
+    #[test]
+    fn maps_shutdown_signals_like_busybox() {
+        assert_eq!(action_for_signal(libc::SIGUSR1), ACTION_HALT);
+        assert_eq!(action_for_signal(libc::SIGUSR2), ACTION_POWEROFF);
+        assert_eq!(action_for_signal(libc::SIGTERM), ACTION_REBOOT);
+        assert_eq!(action_for_signal(libc::SIGINT), ACTION_POWEROFF);
     }
 }

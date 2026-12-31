@@ -2,4 +2,4 @@
 prog "Underterm" "utilities-terminal" underterm
 separator
 restart "Restart IceWM" "view-refresh" icewm --restart
-prog "Power off" "system-shutdown" poweroff -f
+prog "Power off" "system-shutdown" poweroff
