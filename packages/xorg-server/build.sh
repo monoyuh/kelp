@@ -82,6 +82,7 @@ meson setup "$BUILDDIR" "$SRC" \
     -Dint10=false \
     -Dvgahw=false \
     -Dxf86-input-inputtest=false \
+    -Dfallback_input_driver=evdev \
     -Dxv=true \
     -Dxvmc=false \
     -Ddga=true \

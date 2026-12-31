@@ -21,3 +21,9 @@ respawn = false
 [[service]]
 name = "network"
 exec = ["/bin/sh", "/etc/kelp/net.sh"]
+
+# devtmpfs nodes are root-only without udev; relax DRM/VT/input/ALSA nodes
+# for the desktop user, including devices that appear after rc finishes.
+[[service]]
+name = "dev-perms"
+exec = ["/bin/sh", "/etc/kelp/dev-perms.sh"]

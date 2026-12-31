@@ -127,7 +127,7 @@ def main() -> int:
             "\n"
             "echo __DESK_BEGIN__\n"
             "ls -l /dev/fb0 /dev/dri 2>&1\n"
-            "ls /dev/input 2>&1\n"
+            "ls -l /dev/input 2>&1\n"
             "command -v Xorg startx xinit icewm icewm-session underterm fastfetch kelp-startx\n"
             "(sh -c 'exec </dev/tty1 >/tmp/kelp-startx.log 2>&1; exec /usr/bin/kelp-startx') &\n"
             "echo __DESK_STARTED__\n"
@@ -144,6 +144,8 @@ def main() -> int:
             "grep -E '^\\(EE\\)|Fatal server error' /var/log/Xorg.0.log 2>/dev/null\n"
             "grep -E 'modesetting|fbdev|Using config file' /var/log/Xorg.0.log 2>/dev/null | head -8\n"
             "for p in /proc/[0-9]*; do printf '%s ' \"${p##*/}\"; tr '\\0' ' ' < \"$p/cmdline\" 2>/dev/null; echo; done | grep -E 'Xorg|icewm|underterm|startx|xinit' | grep -v grep\n"
+            "echo ---glx---\n"
+            "DISPLAY=:0 XAUTHORITY=/root/.Xauthority /usr/bin/glxcheck 2>&1\n"
             "echo __DESK_DONE__\n"
         )
         if not pump(b"__DESK_DONE__", time.time() + 30):
@@ -183,6 +185,8 @@ def main() -> int:
         ("/tmp/.X11-unix/X0", "X display :0 socket"),
         ("icewm", "icewm process"),
         ("underterm", "underterm process"),
+        ("crw-rw-rw-", "device node permissions relaxed"),
+        ("glxcheck: OK", "GLX context and render succeeded"),
     ]
     for needle, label in checks:
         if needle not in session:

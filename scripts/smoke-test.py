@@ -129,6 +129,9 @@ def main() -> int:
         "printf 'sched_bore='; cat /proc/sys/kernel/sched_bore\n"
         "printf 'thp='; cat /sys/kernel/mm/transparent_hugepage/enabled\n"
         "printf 'split_lock_mitigate='; cat /proc/sys/kernel/split_lock_mitigate\n"
+        "printf 'dev-perms='; stat -c '%a' /dev/tty0; \n"
+        "printf 'dri-perms=%s\\n' \"$(stat -c %a /dev/dri/card0 2>/dev/null)\"\n"
+        "i=0; while [ $i -lt 50 ] && [ \"$(stat -c %a /dev/input/event0 2>/dev/null)\" != 666 ]; do sleep 0.1; i=$((i+1)); done; [ -e /dev/input/event0 ] && printf 'input-perms=%s\\n' \"$(stat -c %a /dev/input/event0)\"\n"
         "free -m\n"
         "echo __SMOKE_DONE__\n"
     )
@@ -176,6 +179,9 @@ def main() -> int:
         ("sched_bore=1", "BORE scheduler active"),
         ("thp=[always]", "transparent hugepages always"),
         ("split_lock_mitigate=0", "split-lock mitigation disabled"),
+        ("dev-perms=666", "tty device permissions relaxed"),
+        ("dri-perms=666", "DRM card permissions relaxed"),
+        ("input-perms=666", "evdev node permissions relaxed"),
     ]
     for needle, label in checks:
         haystack = text if label == "init boot complete" else session

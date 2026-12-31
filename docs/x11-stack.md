@@ -89,7 +89,10 @@ Staged with pinned checksums under `packages/` and enabled in
   from sysfs in a per-user writable config directory and passes it with
   `-configdir` (Xorg is built without udev, so the first pointer/keyboard are
   marked `CorePointer`/`CoreKeyboard` and all evdev sections get
-  `AutoServerLayout`; this also works for non-root users), selects
+  `AutoServerLayout`; this also works for non-root users). `/etc/kelp/rc`
+  and the supervised `dev-perms` service run `/etc/kelp/dev-perms.sh` to keep
+  `/dev/dri`, `/dev/fb0`, VT, evdev and ALSA nodes mode 0666 without udev,
+  including devices that appear after boot, and the launcher selects
   `/usr/share/kelp/xorg-modesetting.conf`
   (explicit `Driver "modesetting"` + `kmsdev`, preferring an amdgpu-bound
   card and otherwise `card0`, in a per-session copy when the card is not
@@ -103,7 +106,10 @@ Staged with pinned checksums under `packages/` and enabled in
   `/etc/skel` and `/root`; the taskbar CPU/memory/network/mailbox monitors
   are off by default so the idle desktop does not poll `/proc` on a timer.
   Naming the DRM node explicitly matters because this Xorg has neither udev
-  nor PCI access to auto-discover a GPU.
+  nor PCI access to auto-discover a GPU. The installer copies the whole
+  `/etc/skel` tree (including `.icewm` and `.config/underterm`) into a new
+  user's home, so installed accounts start with the same desktop session
+  defaults as root in the live image.
 
 Each recipe merges its dependencies' staged trees into a private prefix with
 `stage_deps_prefix` and points pkg-config at that prefix through
@@ -114,7 +120,10 @@ configure needs `tclsh`) and pinned Meson 1.7.2 (from a Python venv; see
 above) as build-time-only tools for these recipes. The
 `iso` job also runs `scripts/desktop-smoke.py`, which boots the live image in
 QEMU, starts `kelp-startx` on tty1 and checks that Xorg, IceWM and underterm
-come up without fatal Xorg errors.
+come up without fatal Xorg errors, plus `scripts/nonroot-x-smoke.py`, which
+creates a uid 1000 user, starts `kelp-startx` on tty2 through a fresh
+session/controlling tty, and verifies the X server runs as that user and
+writes its log under `~/.local/state/xorg/Xorg.0.log`.
 
 ## Layer 2 — graphics/font foundations
 
@@ -182,8 +191,11 @@ the `radeonsi_dri.so`/`swrast_dri.so`/`kms_swrast_dri.so` symlinks (using
 ACO for radeonsi and softpipe as the no-LLVM software fallback), plus
 `/usr/lib/gbm/dri_gbm.so` and `gl`/`glx`/`egl`/`gbm`/`dri` pkg-config files.
 `libdrm` builds `libdrm_amdgpu.so.1`, and `libepoxy` and `xorg-server` enable
-EGL/GLX/glamor/DRI. Vulkan/RADV is deferred until OpenGL/GLX is verified on
-real hardware.
+EGL/GLX/glamor/DRI. `glxcheck` (a tiny local GLX client, pulled in by
+`kelp-desktop`) opens a GLX context, prints renderer/version and clears a
+small window so the QEMU smoke tests and real-hardware checks can verify
+rendering rather than only Xorg's log. Vulkan/RADV is deferred until
+OpenGL/GLX is verified on real hardware.
 
 CI's Meson venv includes `mako`, `PyYAML` and `packaging` for Mesa's
 build scripts. Hardware GPU drivers beyond `amdgpu` remain deferred.

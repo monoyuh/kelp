@@ -4,7 +4,8 @@
 set -euo pipefail
 
 cp -a "$ROOT/base/overlay/." "$STAGE/"
-chmod 0755 "$STAGE/etc/kelp/rc" "$STAGE/etc/kelp/net.sh" 2>/dev/null || true
+chmod 0755 "$STAGE/etc/kelp/rc" "$STAGE/etc/kelp/net.sh" \
+    "$STAGE/etc/kelp/dev-perms.sh" 2>/dev/null || true
 chmod 0600 "$STAGE/etc/shadow" 2>/dev/null || true
 # Stamp the release version into the files that mention it.
 for f in "$STAGE/etc/os-release" "$STAGE/etc/issue" "$STAGE/etc/motd"; do

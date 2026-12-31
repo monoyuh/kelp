@@ -821,6 +821,12 @@ respawn = false
 [[service]]
 name = "network"
 exec = ["/bin/sh", "/etc/kelp/net.sh"]
+
+# devtmpfs nodes are root-only without udev; relax DRM/VT/input/ALSA nodes
+# for the desktop user, including devices that appear after rc finishes.
+[[service]]
+name = "dev-perms"
+exec = ["/bin/sh", "/etc/kelp/dev-perms.sh"]
 "#
     .to_string()
 }
@@ -835,6 +841,51 @@ fn chown_path(path: &Path, uid: u32, gid: u32) -> Result<(), String> {
             path.display(),
             io::Error::last_os_error()
         ));
+    }
+    Ok(())
+}
+
+fn chown_tree(path: &Path, uid: u32, gid: u32) -> Result<(), String> {
+    let meta = fs::symlink_metadata(path)
+        .map_err(|e| format!("cannot stat {}: {e}", path.display()))?;
+    if meta.file_type().is_dir() {
+        let entries = fs::read_dir(path)
+            .map_err(|e| format!("cannot read {}: {e}", path.display()))?;
+        for entry in entries {
+            let entry = entry.map_err(|e| format!("cannot read {}: {e}", path.display()))?;
+            chown_tree(&entry.path(), uid, gid)?;
+        }
+    }
+    chown_path(path, uid, gid)
+}
+
+/// Copy a skeleton entry into a new home, preserving directory structure and
+/// permission bits (notably the executable IceWM startup script and hidden
+/// `.icewm`/`.config` directories). Symlinks and special files are skipped.
+fn copy_skel_tree(src: &Path, dest: &Path) -> Result<(), String> {
+    let meta = fs::symlink_metadata(src)
+        .map_err(|e| format!("cannot stat {}: {e}", src.display()))?;
+    let file_type = meta.file_type();
+    if file_type.is_dir() {
+        fs::create_dir_all(dest)
+            .map_err(|e| format!("cannot create {}: {e}", dest.display()))?;
+        let mode = meta.permissions().mode() & 0o777;
+        fs::set_permissions(dest, fs::Permissions::from_mode(mode))
+            .map_err(|e| format!("cannot chmod {}: {e}", dest.display()))?;
+        let mut entries: Vec<_> = fs::read_dir(src)
+            .map_err(|e| format!("cannot read {}: {e}", src.display()))?
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(|e| format!("cannot read {}: {e}", src.display()))?;
+        entries.sort_by_key(|entry| entry.file_name());
+        for entry in entries {
+            copy_skel_tree(&entry.path(), &dest.join(entry.file_name()))?;
+        }
+    } else if file_type.is_file() {
+        fs::copy(src, dest)
+            .map_err(|e| format!("cannot copy {} to {}: {e}", src.display(), dest.display()))?;
+        let mode = meta.permissions().mode() & 0o777;
+        fs::set_permissions(dest, fs::Permissions::from_mode(mode))
+            .map_err(|e| format!("cannot chmod {}: {e}", dest.display()))?;
     }
     Ok(())
 }
@@ -874,36 +925,30 @@ fn configure_accounts(root: &Path, opts: &Options) -> Result<(), String> {
             &format!("{user}:x:{FIRST_USER_UID}:"),
         );
 
-        let home = root.join("home").join(user);
-        fs::create_dir_all(&home)
-            .map_err(|e| format!("cannot create {}: {e}", home.display()))?;
-        let skel = root.join("etc/skel");
-        if let Ok(entries) = fs::read_dir(&skel) {
-            for entry in entries.flatten() {
-                let src = entry.path();
-                let Ok(ft) = entry.file_type() else { continue };
-                if !ft.is_file() {
-                    continue;
-                }
-                let dest = home.join(entry.file_name());
-                fs::copy(&src, &dest)
-                    .map_err(|e| format!("cannot copy {} to {}: {e}", src.display(), dest.display()))?;
-                if let Ok(meta) = fs::metadata(&src) {
-                    let mode = meta.permissions().mode() & 0o777;
-                    let _ = fs::set_permissions(&dest, fs::Permissions::from_mode(mode));
-                }
-                chown_path(&dest, FIRST_USER_UID, FIRST_USER_UID)?;
-            }
-        }
-        fs::set_permissions(&home, fs::Permissions::from_mode(0o700))
-            .map_err(|e| format!("cannot chmod {}: {e}", home.display()))?;
-        chown_path(&home, FIRST_USER_UID, FIRST_USER_UID)?;
         let home_parent = root.join("home");
-        if let Err(e) = fs::create_dir_all(&home_parent) {
-            return Err(format!("cannot create {}: {e}", home_parent.display()));
-        }
+        fs::create_dir_all(&home_parent)
+            .map_err(|e| format!("cannot create {}: {e}", home_parent.display()))?;
         fs::set_permissions(&home_parent, fs::Permissions::from_mode(0o755))
             .map_err(|e| format!("cannot chmod {}: {e}", home_parent.display()))?;
+        let home = home_parent.join(user);
+        fs::create_dir_all(&home)
+            .map_err(|e| format!("cannot create {}: {e}", home.display()))?;
+        fs::set_permissions(&home, fs::Permissions::from_mode(0o700))
+            .map_err(|e| format!("cannot chmod {}: {e}", home.display()))?;
+        let skel = root.join("etc/skel");
+        if skel.is_dir() {
+            let mut entries: Vec<_> = fs::read_dir(&skel)
+                .map_err(|e| format!("cannot read {}: {e}", skel.display()))?
+                .collect::<Result<Vec<_>, _>>()
+                .map_err(|e| format!("cannot read {}: {e}", skel.display()))?;
+            entries.sort_by_key(|entry| entry.file_name());
+            for entry in entries {
+                let src = entry.path();
+                let dest = home.join(entry.file_name());
+                copy_skel_tree(&src, &dest)?;
+            }
+        }
+        chown_tree(&home, FIRST_USER_UID, FIRST_USER_UID)?;
     }
 
     let shadow = update_shadow(
@@ -1065,13 +1110,64 @@ mod tests {
     }
 
     #[test]
+    fn skel_copy_preserves_hidden_directories_and_modes() {
+        let unique = format!(
+            "kelp-skel-test-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        );
+        let base = std::env::temp_dir().join(unique);
+        let skel = base.join("skel");
+        let home = base.join("home");
+        let startup = skel.join(".icewm/startup");
+        let underterm = skel.join(".config/underterm/config");
+        fs::create_dir_all(startup.parent().unwrap()).unwrap();
+        fs::create_dir_all(underterm.parent().unwrap()).unwrap();
+        fs::create_dir_all(&home).unwrap();
+        fs::write(&startup, "#!/bin/sh\n").unwrap();
+        fs::set_permissions(&startup, fs::Permissions::from_mode(0o755)).unwrap();
+        fs::write(&underterm, "font=DejaVu\n").unwrap();
+        fs::set_permissions(&underterm, fs::Permissions::from_mode(0o640)).unwrap();
+
+        for entry in fs::read_dir(&skel).unwrap() {
+            let entry = entry.unwrap();
+            copy_skel_tree(&entry.path(), &home.join(entry.file_name())).unwrap();
+        }
+
+        let copied_startup = home.join(".icewm/startup");
+        let copied_underterm = home.join(".config/underterm/config");
+        assert_eq!(fs::read_to_string(&copied_startup).unwrap(), "#!/bin/sh\n");
+        assert_eq!(
+            fs::metadata(&copied_startup).unwrap().permissions().mode() & 0o777,
+            0o755
+        );
+        assert_eq!(
+            fs::read_to_string(&copied_underterm).unwrap(),
+            "font=DejaVu\n"
+        );
+        assert_eq!(
+            fs::metadata(&copied_underterm)
+                .unwrap()
+                .permissions()
+                .mode()
+                & 0o777,
+            0o640
+        );
+        fs::remove_dir_all(&base).unwrap();
+    }
+
+    #[test]
     fn login_services_replace_passwordless_shells() {
         let cfg = login_services_toml();
         assert!(cfg.contains("exec = [\"/sbin/getty\", \"38400\", \"tty1\", \"linux\"]"));
         assert!(cfg.contains("exec /sbin/getty 115200 ttyS0 vt100"));
         assert!(cfg.contains("/etc/kelp/net.sh"));
+        assert!(cfg.contains("/etc/kelp/dev-perms.sh"));
         assert!(!cfg.contains("-n"));
         assert!(!cfg.contains("-l"));
-        assert_eq!(cfg.matches("[[service]]").count(), 3);
+        assert_eq!(cfg.matches("[[service]]").count(), 4);
     }
 }

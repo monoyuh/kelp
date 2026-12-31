@@ -166,11 +166,8 @@ fi
 
 # No udev runs here, so devtmpfs leaves device nodes root-only (0600).
 # Allow the desktop user to open the framebuffer/DRM, VT, evdev and ALSA
-# devices that Xorg, Firefox and the session need.
-for dev in /dev/fb0 /dev/tty0 /dev/dri/card* /dev/dri/render* \
-           /dev/input/event* /dev/snd/*; do
-    [ -e "$dev" ] && chmod 0666 "$dev" 2>/dev/null || true
-done
-for dev in /dev/tty[0-9]*; do
-    [ -e "$dev" ] && chmod 0666 "$dev" 2>/dev/null || true
-done
+# devices that Xorg, Firefox and the session need. The same helper also
+# runs as a supervised service to catch late or hotplugged devices.
+if [ -x /etc/kelp/dev-perms.sh ]; then
+    /etc/kelp/dev-perms.sh --once 2>/dev/null || true
+fi

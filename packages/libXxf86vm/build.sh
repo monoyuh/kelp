@@ -11,7 +11,8 @@ cd "$SRC"
 
 # configure requires xproto, x11 >= 1.6, xextproto, xext and
 # xf86vidmodeproto; all protocol files come from xorgproto.
-stage_deps_prefix "$WORK/libXxf86vm-deps" xorgproto libX11 libXext
+stage_deps_prefix "$WORK/libXxf86vm-deps" zlib xorgproto xtrans libXau libXdmcp \
+    xcb-proto libxcb expat libpng freetype fontconfig libX11 libXext
 
 ./configure \
     --host="$TARGET" \
