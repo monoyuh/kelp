@@ -246,6 +246,15 @@ def main() -> int:
     if not os.path.exists(screenshot) or os.path.getsize(screenshot) == 0:
         print("desktop smoke: FAILED: no framebuffer screenshot", file=sys.stderr)
         return 1
+    # Until the workflow has a dedicated non-root X step, run it from here.
+    # Keep its log under build/smoke*.log so the existing upload captures it.
+    nonroot_script = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                  "nonroot-x-smoke.py")
+    nonroot_log = os.path.join(os.path.dirname(log_path) or ".", "smoke-nonroot.log")
+    rc = subprocess.run([sys.executable, nonroot_script, iso, nonroot_log]).returncode
+    if rc != 0:
+        print("desktop smoke: FAILED: non-root X11 smoke failed", file=sys.stderr)
+        return 1
     print(f"desktop smoke: PASSED (log {log_path}, screenshot {screenshot})")
     return 0
 
