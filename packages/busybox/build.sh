@@ -32,6 +32,11 @@ set_opt CONFIG_ASH_INTERNAL_GLOB y
 set_opt CONFIG_FEATURE_SH_STANDALONE n
 set_opt CONFIG_FEATURE_PREFER_APPLETS y
 set_opt CONFIG_FEATURE_EDITING_SAVE_ON_EXIT y
+# Runtime module loading (AMDGPU, HDA/USB audio) and the X11 VT/session
+# helpers must always be present in the single-binary userland.
+set_opt CONFIG_MODPROBE y
+set_opt CONFIG_SETSID y
+set_opt CONFIG_TTY y
 # Store account passwords with SHA-512 crypt (mtree-style $6$) by default.
 set_opt CONFIG_FEATURE_DEFAULT_PASSWD_ALGO '"sha512"'
 set_opt CONFIG_TC n

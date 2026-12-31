@@ -9,11 +9,10 @@ PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 export PATH
 
 fix_devices() {
-    for dev in /dev/fb0 /dev/tty0 /dev/dri/card* /dev/dri/render* \
-               /dev/input/event* /dev/snd/* /dev/tty[0-9]*; do
-        [ -e "$dev" ] || continue
-        chmod 0666 "$dev" 2>/dev/null || true
-    done
+    # One chmod per pass instead of one per node: unmatched globs are harmless
+    # with the error output suppressed, and the polling service stays cheap.
+    chmod 0666 /dev/fb0 /dev/tty0 /dev/dri/card* /dev/dri/render* \
+        /dev/input/event* /dev/snd/* /dev/tty[0-9]* 2>/dev/null || true
 }
 
 if [ "${1:-}" = "--once" ]; then

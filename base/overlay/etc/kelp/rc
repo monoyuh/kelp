@@ -164,6 +164,13 @@ if has_amd_gpu && command -v modprobe >/dev/null 2>&1; then
     done
 fi
 
+# Audio is ALSA-only with no udev to autoload PCI/USB sound modules. Probe
+# them best-effort now so /dev/snd exists before dev-perms runs below.
+if command -v modprobe >/dev/null 2>&1; then
+    modprobe snd_hda_intel 2>/dev/null || true
+    modprobe snd_usb_audio 2>/dev/null || true
+fi
+
 # No udev runs here, so devtmpfs leaves device nodes root-only (0600).
 # Allow the desktop user to open the framebuffer/DRM, VT, evdev and ALSA
 # devices that Xorg, Firefox and the session need. The same helper also
