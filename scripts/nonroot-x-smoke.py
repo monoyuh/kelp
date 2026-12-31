@@ -78,8 +78,8 @@ def main() -> int:
             "grep -q '^tester:' /etc/passwd || echo 'tester:x:1000:1000:Kelp User:/home/tester:/bin/sh' >> /etc/passwd\n"
             "grep -q '^tester:' /etc/group || echo 'tester:x:1000:' >> /etc/group\n"
             "grep -q '^tester:' /etc/shadow || echo 'tester:*:20000:0:99999:7:::' >> /etc/shadow\n"
-            "su tester -c 'id; ls -l \"$HOME/.icewm/startup\" \"$HOME/.config/underterm/config\"'\n"
-            "setsid sh -c 'exec </dev/tty2 >/tmp/tester-x.log 2>&1; exec su tester -c \"cd /home/tester; exec /usr/bin/kelp-startx\"' &\n"
+            "su tester -c 'HOME=/home/tester; export HOME; id; ls -l \"$HOME/.icewm/startup\" \"$HOME/.config/underterm/config\"'\n"
+            "setsid sh -c 'exec </dev/tty2 >/tmp/tester-x.log 2>&1; exec su tester -c \"HOME=/home/tester; export HOME; cd /home/tester; exec /usr/bin/kelp-startx\"' &\n"
             "echo __NR_STARTED__\n"
         )
         if not pump(b"__NR_STARTED__", time.time() + 30):
@@ -101,7 +101,7 @@ def main() -> int:
             "echo ---errors---\n"
             "grep -E '^\\(EE\\)|Fatal server error' /home/tester/.local/state/xorg/Xorg.0.log 2>/dev/null\n"
             "echo ---glx---\n"
-            "su tester -c 'DISPLAY=:0 XAUTHORITY=/home/tester/.Xauthority /usr/bin/glxcheck' 2>&1\n"
+            "su tester -c 'HOME=/home/tester; export HOME; DISPLAY=:0 XAUTHORITY=/home/tester/.Xauthority /usr/bin/glxcheck' 2>&1\n"
             "echo __NR_DONE__\n"
         )
         if not pump(b"__NR_DONE__", time.time() + 30):
@@ -146,7 +146,10 @@ def main() -> int:
     if "X.Org X Server" not in "\n".join(xorg_log):
         print("nonroot-x smoke: FAILED: non-root Xorg log missing", file=sys.stderr)
         fail = True
-    bad = [line for line in xorg_log
+    # Xorg prefixes log lines with "[  123.456] "; strip that before matching.
+    plain_log = [re.sub(r"^\[\s*\d+(?:\.\d+)?\]\s*", "", line)
+                 for line in xorg_log]
+    bad = [line for line in plain_log
            if line.startswith("Fatal server error")
            or line.startswith("(EE)")]
     if bad:

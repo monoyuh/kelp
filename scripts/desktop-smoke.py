@@ -141,7 +141,7 @@ def main() -> int:
             "cat /tmp/.xinitrc.log 2>/dev/null\n"
             "ls -la /tmp/.X11-unix 2>&1\n"
             "ls -l /var/log/Xorg.*.log 2>&1\n"
-            "grep -E '^\\(EE\\)|Fatal server error' /var/log/Xorg.0.log 2>/dev/null\n"
+            "grep -E '^(\\[[^]]*\\] )?\\(EE\\)|Fatal server error' /var/log/Xorg.0.log 2>/dev/null\n"
             "grep -E 'modesetting|fbdev|Using config file' /var/log/Xorg.0.log 2>/dev/null | head -8\n"
             "for p in /proc/[0-9]*; do printf '%s ' \"${p##*/}\"; tr '\\0' ' ' < \"$p/cmdline\" 2>/dev/null; echo; done | grep -E 'Xorg|icewm|underterm|startx|xinit' | grep -v grep\n"
             "echo ---glx---\n"
@@ -194,7 +194,10 @@ def main() -> int:
             print("---- serial log (tail) ----", file=sys.stderr)
             print(text[-6000:], file=sys.stderr)
             return 1
-    bad = [line for line in session.splitlines()
+    # Xorg prefixes log lines with "[  123.456] "; strip that before matching.
+    plain_session = [re.sub(r"^\[\s*\d+(?:\.\d+)?\]\s*", "", line)
+                     for line in session.splitlines()]
+    bad = [line for line in plain_session
            if line.startswith("(EE)") or line.startswith("Fatal server error")]
     if bad:
         print("desktop smoke: FAILED: Xorg reported errors:", file=sys.stderr)

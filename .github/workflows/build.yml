@@ -27,7 +27,7 @@ jobs:
 
       - name: Shell and Python syntax checks
         run: |
-          for f in toolchain/build.sh scripts/*.sh packages/*/build.sh config/kernel/gen-config.sh base/overlay/etc/kelp/rc base/overlay/etc/kelp/net.sh; do
+          for f in toolchain/build.sh scripts/*.sh packages/*/build.sh config/kernel/gen-config.sh base/overlay/etc/kelp/rc base/overlay/etc/kelp/net.sh base/overlay/etc/kelp/dev-perms.sh; do
             bash -n "$f"
           done
           python3 -m py_compile scripts/*.py
@@ -193,6 +193,10 @@ jobs:
         continue-on-error: true
         run: ./scripts/desktop-smoke.py kelp-*-x86_64.iso build/desktop-smoke.log build/desktop-smoke.ppm
 
+      - name: Smoke boot X11 as a non-root user (BIOS, QEMU)
+        continue-on-error: true
+        run: ./scripts/nonroot-x-smoke.py kelp-*-x86_64.iso build/nonroot-x.log
+
       - name: Upload smoke logs
         if: always()
         uses: actions/upload-artifact@v4
@@ -202,6 +206,7 @@ jobs:
             build/smoke*.log
             build/install-test.log
             build/desktop-smoke.log
+            build/nonroot-x.log
           if-no-files-found: ignore
 
       - name: Upload live ISO

@@ -206,7 +206,7 @@ def main() -> int:
         "grep '^tester:' /etc/shadow | cut -d: -f1,2 | cut -c1-24\n"
         "ls -ld /home/tester\n"
         "su tester -c 'id -u'\n"
-        "su tester -c 'test -x \"$HOME/.icewm/startup\" && test -f \"$HOME/.config/underterm/config\" && stat -c \"%u:%g %a %n\" \"$HOME/.icewm/startup\" \"$HOME/.config/underterm/config\" && echo __SKEL_OK__'\n"
+        "su tester -c 'HOME=/home/tester; export HOME; test -x \"$HOME/.icewm/startup\" && test -f \"$HOME/.config/underterm/config\" && stat -c \"%u:%g %a %n\" \"$HOME/.icewm/startup\" \"$HOME/.config/underterm/config\" && echo __SKEL_OK__'\n"
         "cat /proc/swaps\n"
         "ls /boot\n"
         "[ -f /boot/limine.conf ] && echo __BOOT_MOUNTED__\n"
