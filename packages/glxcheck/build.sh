@@ -24,7 +24,9 @@ done
     || { echo "glxcheck: staged Mesa is missing libGL.so/libGL.so.1" >&2; exit 1; }
 
 mkdir -p "$WORK/build-glxcheck"
-"$TOOLCHAIN/bin/$TARGET-gcc" $CFLAGS \
+# Link with g++: staged Mesa's Gallium DRI pulls libstdc++/libgcc_s from the
+# cross toolchain, and using the C++ driver ensures they are found/linked.
+"$TOOLCHAIN/bin/$TARGET-g++" $CFLAGS \
     -I"$DEPS/usr/include" \
     "$ROOT/packages/glxcheck/glxcheck.c" \
     -o "$WORK/build-glxcheck/glxcheck" \
