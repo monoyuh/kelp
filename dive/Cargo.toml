@@ -1,6 +1,6 @@
 [package]
 name = "dive"
-version = "0.3.0"
+version = "0.3.1"
 edition = "2021"
 description = "Kelp Linux package manager — fast binary package installs from signed-by-hash .prg archives"
 license = "GPL-3.0-or-later"
