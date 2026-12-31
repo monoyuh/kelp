@@ -168,6 +168,13 @@ fn mount_pseudo_filesystems() {
     // not reservations: an idle system still uses only what it stores.
     mount_fs("tmpfs", "/run", "tmpfs", 0, "mode=0755,size=64M");
     mount_fs("tmpfs", "/tmp", "tmpfs", 0, "mode=1777,size=1G");
+    // Non-root Xorg needs the root-owned sticky socket directory; xtrans
+    // cannot create it safely as an unprivileged user.
+    let _ = fs::create_dir_all("/tmp/.X11-unix");
+    let x11_unix = cstr("/tmp/.X11-unix");
+    unsafe {
+        libc::chmod(x11_unix.as_ptr(), 0o1777);
+    }
     mount_fs("tmpfs", "/dev/shm", "tmpfs", 0, "mode=1777,size=50%");
     mount_fs("cgroup2", "/sys/fs/cgroup", "cgroup2", 0, "");
 }

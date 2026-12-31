@@ -166,7 +166,8 @@ def main() -> int:
                  for line in xorg_log]
     bad = [line for line in plain_log
            if line.startswith("Fatal server error")
-           or line.startswith("(EE)")]
+           or line.startswith("(EE)")
+           or "_XSERVTransmkdir: ERROR" in line]
     if bad:
         print("nonroot-x smoke: FAILED: Xorg reported errors:", file=sys.stderr)
         for line in bad[:20]:
