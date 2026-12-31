@@ -10,7 +10,7 @@
 
 use std::ffi::CString;
 use std::fs;
-use std::os::unix::process::{CommandExt, ExitStatusExt};
+use std::os::unix::process::ExitStatusExt;
 use std::path::Path;
 use std::process::{Child, Command, ExitStatus, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -401,10 +401,10 @@ impl Service {
     fn spawn(&mut self, console: &Option<fs::File>) {
         let mut cmd = Command::new(&self.spec.exec[0]);
         cmd.args(&self.spec.exec[1..]);
-        // Put each service in its own process group so shutdown can signal
-        // grandchildren (shells, Xorg, Firefox helpers) as well as the direct
-        // child, instead of leaving them running while PID 1 exits.
-        cmd.process_group(0);
+        // Do not put the child into its own process group: getty calls
+        // setsid(), which fails with EPERM when the caller is already a
+        // process-group leader. Shutdown signals every remaining process
+        // with kill(-1, ...) after terminating direct service children.
         cmd.stdin(Stdio::null());
         cmd.env("PATH", "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin");
         cmd.env("HOME", "/root");
@@ -537,10 +537,8 @@ fn shutdown(services: &mut [Service]) -> ! {
     eprintln!("kelp-init: shutting down ({verb})");
     for svc in services.iter() {
         if let Some(child) = &svc.child {
-            // Negative pid targets the service's whole process group.
-            let pgid = child.id() as libc::pid_t;
             unsafe {
-                libc::kill(-pgid, libc::SIGTERM);
+                libc::kill(child.id() as libc::pid_t, libc::SIGTERM);
             }
         }
     }
@@ -569,10 +567,6 @@ fn shutdown(services: &mut [Service]) -> ! {
     }
     for svc in services.iter_mut() {
         if let Some(child) = svc.child.as_mut() {
-            let pgid = child.id() as libc::pid_t;
-            unsafe {
-                libc::kill(-pgid, libc::SIGKILL);
-            }
             let _ = child.kill();
             let _ = child.wait();
         }
