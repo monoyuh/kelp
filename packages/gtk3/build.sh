@@ -19,7 +19,8 @@ stage_deps_prefix "$DEPS" zlib libpng pcre2 libffi glib expat pixman \
     xorgproto xtrans libXau libXdmcp xcb-proto libxcb libX11 libXext libXrender \
     libXfixes libXcursor libXrandr libXinerama libXcomposite libXdamage libXi \
     libICE libSM freetype fontconfig harfbuzz fribidi cairo gdk-pixbuf \
-    libxml2 dbus libXtst at-spi2-core libepoxy pango
+    libxml2 dbus libXtst at-spi2-core libepoxy pango \
+    libdrm libXxf86vm mesa
 
 # The build host may not ship gdk-pixbuf-pixdata, and the host tool cannot run
 # the freshly cross-built Kelp binary. Embed the theme PNGs as plain PNG

@@ -20,7 +20,8 @@ DEPS_PKGS=(zlib libpng pcre2 libffi sqlite expat freetype fontconfig harfbuzz
     pixman xorgproto xtrans libXau libXdmcp xcb-proto libxcb libX11 libXext
     libXrender libXfixes libXcursor libXrandr libXinerama libXcomposite
     libXdamage libXi libICE libSM libXt libXtst alsa-lib dbus libxml2 glib
-    gdk-pixbuf cairo fribidi pango at-spi2-core libepoxy gtk3 nspr nss)
+    gdk-pixbuf cairo fribidi pango at-spi2-core libepoxy gtk3 nspr nss
+    libdrm libXxf86vm mesa)
 # The Firefox workflow checks out the published pkg-repo branch and points
 # KELP_REPO_DIR at it, so the browser does not rebuild its whole dependency
 # stack. In a full package build the same trees are already in build/work/stage.
