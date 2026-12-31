@@ -89,7 +89,8 @@ smoke-tested in QEMU.
 
 - ALSA is the only audio stack in the base image; PipeWire, WirePlumber and
   PulseAudio are not shipped.
-- Flatpak is not shipped.
+- Flatpak is not shipped in the live ISO or default install; the opt-in
+  `flatpak` package stack is documented in [flatpak.md](flatpak.md).
 - No D-Bus daemon is started by the IceWM/underterm desktop; libdbus-1 is
   present only for GTK3/ATK linkage.
 - `firefox` remains opt-in: `dive add firefox` once published.

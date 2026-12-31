@@ -30,7 +30,11 @@ ALL_PACKAGES=(glibc gcc-runtime busybox limine linux-firmware-amdgpu dive \
     xauth xkbcomp xkeyboard-config xorg-server \
     libXtst libxml2 gdk-pixbuf fribidi cairo pango at-spi2-core gtk3 \
     nspr nss alsa-lib \
-    xf86-input-evdev xf86-video-fbdev xinit kelp-desktop)
+    xf86-input-evdev xf86-video-fbdev xinit kelp-desktop \
+    \
+    xz zstd libcap libseccomp libarchive curl json-glib libfyaml libxmlb \
+    appstream libgpg-error libassuan gpgme fuse3 bubblewrap xdg-dbus-proxy \
+    libostree flatpak)
 if [ "$#" -gt 0 ]; then
     packages=("$@")
 else

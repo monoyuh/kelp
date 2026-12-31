@@ -112,6 +112,7 @@ Published in the repository, kept out of the base image so wired/offline install
 | `libnl` | netlink libraries used by the nl80211 driver |
 | `openssl` | `libssl`/`libcrypto` shared libraries and the `openssl` CLI |
 | `ca-certificates` | Mozilla root CA bundle (`/etc/ssl/certs/ca-certificates.crt`, `/etc/ssl/cert.pem`) |
+| `flatpak` | opt-in Flatpak CLI/library and sandbox helpers (`bubblewrap`, `xdg-dbus-proxy`, `fuse3`, libostree/AppStream); not in the live ISO or default session. See [docs/flatpak.md](docs/flatpak.md) |
 
 Install optional packages with `dive add wpa_supplicant`. No `vim`, `zlib`, `e2fsprogs`, `dosfstools`, `htop`, `tmux`, `less`, `python3`, `make`, `pkg-config`, `pciutils`, `usbutils`, `parted`, `iproute2`, `iwd`, `dhcpcd`, `openssh` or `git` by default: BusyBox already covers `vi`, `less`, `ip`, `mkfs.vfat`/`mke2fs`, `fdisk` and `wget`.
 
@@ -237,6 +238,7 @@ ROADMAP.md        what comes after the base system
 - [Kernel tuning](docs/kernel-tuning.md) — BORE/-O3 patches, config knobs and runtime sysctls
 - [0.6 X11 plan](docs/x11-stack.md) — X11 dependency order, underterm/IceWM milestones
 - [Firefox dependency plan](docs/firefox-stack.md) — GTK3/NSS/ICU layers for the 0.6 browser
+- [Flatpak stack](docs/flatpak.md) — optional Flatpak, libostree, bubblewrap and runtime caveats
 - [Switching from Alpine](docs/from-alpine.md) — command map and design differences
 - [Roadmap](ROADMAP.md) — from solid base to X11/IceWM desktop and Wine/Steam
 
