@@ -120,7 +120,8 @@ and far below the RAM budget. No KDE/Qt desktop stack, no Wayland requirement.
       dependency recipes exist.
 - [ ] Icon/theme basics and a menu wired to installed `.desktop` entries;
       no display manager required — start the session from the tty with
-      `startx` via a small Rust launcher, `startx` fallback available.
+      `kelp-startx` via a small Rust launcher, with raw `xinit`/`startx`
+      remaining the fallback for manual configs.
 - [ ] Audio: ALSA userspace (`alsa-lib` + `alsa-utils`) first, then
       `pipewire` + `wireplumber` optional; HDA/USB audio modules loaded via
       modprobe on installed boot.

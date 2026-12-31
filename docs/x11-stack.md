@@ -226,8 +226,10 @@ deferred.
    `-Dsha1=libcrypto`, `libpciaccess` for `xf86Pci.h`/modesetting/fbdev, and
    `libxcvt`/`libdrm`/`pixman`/`libXfont2`/`libxkbfile`/`xkbcomp`/
    `xkeyboard-config` all precede it.
-3. Enable `underterm` and `icewm`, test `startx` from the tty in QEMU, then
-   add the 0.6 session launcher and default `~/.icewm` configuration.
+3. Enable `underterm` and `icewm`, test `kelp-startx` from the tty in QEMU
+   (bare `startx` skips the generated evdev input config and breaks input
+   without udev), then add the 0.6 session launcher and default `~/.icewm`
+   configuration.
 
 The whole 0.6 chain is now enabled in `ALL_PACKAGES` (CI validates it) and
 `kelp-desktop` is baked into the live ISO; the installed base remains the

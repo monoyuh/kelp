@@ -82,6 +82,8 @@ kelp-install --config install.conf /dev/sda
 
 `--root-password` stores a SHA-512 crypt hash in `/etc/shadow` (mode 0600) and switches the installed console getty from the live passwordless shell to a real `/bin/login` prompt. `--user NAME` additionally creates UID/GID 1000, `/home/NAME`, and a copy of `/etc/skel`. Use `-` to read a password from stdin instead of the argument list. `--config FILE` reads a simple `key=value` file (`disk`, `hostname`, `efi_size`, `root_password`, `user`, `user_password`, `yes`); command-line flags override it. Without `--root-password` the installed console remains a passwordless root shell, same as the live ISO.
 
+The live image, and therefore an installed copy, includes the X11/IceWM desktop (`kelp-desktop`). Launch it from the console with `kelp-startx`, **not** bare `startx`: Xorg is built without udev, and only `kelp-startx` generates the per-session evdev keyboard/pointer configuration from sysfs and sets up the modesetting/fbdev device config. Running bare `startx` starts Xorg without that input configuration, so the mouse and keyboard may not work. On a minimal install without the desktop packages, install it first with `dive add kelp-desktop`.
+
 ## Packages
 
 A `.prg` package is a zstd-compressed tar archive of files relative to `/`, produced reproducibly (sorted entries, fixed mtime, root ownership). Repositories are static: `index.json` (format 1) plus one archive per package under `x86_64/`.
