@@ -9,6 +9,7 @@ falls back to TCG.
 Usage: install-test.py ISO WORKDIR [bios|uefi] [LOG]
 """
 import os
+import re
 import select
 import shutil
 import subprocess
@@ -105,7 +106,18 @@ def main() -> int:
         )
         output = bytearray()
 
+        def reached(until):
+            if until.startswith(b"__"):
+                # Shell input is echoed by the serial tty; require __MARKERS__
+                # to be complete output lines so the echoed command cannot
+                # satisfy the wait before it has run.
+                return re.search(rb"(?m)^" + re.escape(until) + rb"\r?$",
+                                 bytes(output)) is not None
+            return until in output
+
         def pump(until, timeout):
+            if until is not None and reached(until):
+                return True
             deadline = time.time() + timeout
             while time.time() < deadline:
                 ready, _, _ = select.select([proc.stdout], [], [], 0.2)
@@ -114,11 +126,11 @@ def main() -> int:
                     if not chunk:
                         break
                     output.extend(chunk)
-                    if until is not None and until in output:
+                    if until is not None and reached(until):
                         return True
                 elif proc.poll() is not None:
                     break
-            return until is not None and until in output
+            return until is not None and reached(until)
 
         def send(text):
             proc.stdin.write(text.encode())
@@ -178,7 +190,9 @@ def main() -> int:
     if not ok:
         return fail(f"live install: {err}", out, log_path)
     text = out.decode(errors="replace")
-    if "__INSTALL_RC=0__" not in text or "Installed Kelp Linux to /dev/vda" not in text:
+    lines = [line.rstrip("\r") for line in text.splitlines()]
+    if "__INSTALL_RC=0__" not in lines \
+            or "Installed Kelp Linux to /dev/vda" not in text:
         return fail("installer reported failure", out, log_path)
     print("install-test: install completed")
 
@@ -212,6 +226,10 @@ def main() -> int:
         "[ -f /boot/limine.conf ] && echo __BOOT_MOUNTED__\n"
         "dive list\n"
         "kelp-install --version\n"
+        "ls /lib/firmware/amdgpu/polaris10_mc.bin && echo __AMDGPU_FIRMWARE__\n"
+        "find /usr/lib/modules/$(uname -r) -name 'amdgpu.ko*' | grep -q . && echo __AMDGPU_MODULE__\n"
+        "grep -q 'amdgpu.ko' /lib/modules/$(uname -r)/modules.dep 2>/dev/null && echo __AMDGPU_DEPMOD__\n"
+        "test -x /usr/bin/Xorg && test -x /usr/bin/kelp-startx && test -x /usr/bin/glxcheck && echo __X11_DESKTOP__\n"
         "echo __TEST_DONE__\n"
     )
     ok, out, err = run_vm(boot_extra, check_script, 180, 90, login=("root", "testroot"))
@@ -235,6 +253,10 @@ def main() -> int:
         ("1000:1000 644 /home/tester/.config/underterm/config", "user underterm config copied"),
         ("__BOOT_MOUNTED__", "/boot mounted with limine.conf"),
         ("kelp-install ", "installer version"),
+        ("__AMDGPU_FIRMWARE__", "AMDGPU Polaris firmware installed"),
+        ("__AMDGPU_MODULE__", "AMDGPU kernel module installed"),
+        ("__AMDGPU_DEPMOD__", "AMDGPU module in /lib/modules modules.dep"),
+        ("__X11_DESKTOP__", "Xorg/kelp-startx/glxcheck installed"),
     ]
     if not relaxed:
         checks.extend(
@@ -244,8 +266,12 @@ def main() -> int:
                 ("-kelp", "kernel release suffix"),
             ]
         )
+    out_lines = [line.rstrip("\r") for line in text.splitlines()]
     for needle, label in checks:
-        if needle not in text:
+        found = needle in out_lines if (
+            needle.startswith("__") and needle.endswith("__")
+        ) else needle in text
+        if not found:
             return fail(f"missing {label} ({needle!r})", out, log_path)
     print(f"install-test: {mode} PASSED (kvm={kvm})")
     return 0

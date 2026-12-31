@@ -9,6 +9,7 @@ commands into that shell, and asserts on their output.
 Usage: smoke-test.py ISO [LOG] [--uefi]
 """
 import os
+import re
 import select
 import subprocess
 import sys
@@ -85,21 +86,32 @@ def main() -> int:
     )
     output = bytearray()
 
+    def marker_seen(until):
+        # The serial tty echoes typed commands, so require __MARKERS__ to be
+        # complete output lines of their own.
+        if not until.startswith(b"__"):
+            return until in output
+        return re.search(rb"(?m)^" + re.escape(until) + rb"\r?$",
+                         bytes(output)) is not None
+
     def pump(until, deadline):
         """Read serial output until `until` appears or the deadline passes."""
+        def done():
+            return until is None or marker_seen(until)
+
         while time.time() < deadline:
             remaining = max(0.0, deadline - time.time())
             ready, _, _ = select.select([proc.stdout], [], [], min(0.2, remaining))
             if ready:
                 chunk = os.read(proc.stdout.fileno(), 4096)
                 if not chunk:
-                    return False
+                    return done()
                 output.extend(chunk)
-                if until is not None and until in output:
+                if done():
                     return True
             elif proc.poll() is not None:
-                return until is not None and until in output
-        return until is not None and until in output
+                return done()
+        return done()
 
     def send(text):
         proc.stdin.write(text.encode())
@@ -131,7 +143,7 @@ def main() -> int:
         "printf 'split_lock_mitigate='; cat /proc/sys/kernel/split_lock_mitigate\n"
         "printf 'dev-perms='; stat -c '%a' /dev/tty0; \n"
         "printf 'dri-perms=%s\\n' \"$(stat -c %a /dev/dri/card0 2>/dev/null)\"\n"
-        "i=0; while [ $i -lt 50 ] && [ \"$(stat -c %a /dev/input/event0 2>/dev/null)\" != 666 ]; do sleep 0.1; i=$((i+1)); done; [ -e /dev/input/event0 ] && printf 'input-perms=%s\\n' \"$(stat -c %a /dev/input/event0)\"\n"
+        "i=0; while [ $i -lt 30 ] && [ \"$(stat -c %a /dev/input/event0 2>/dev/null)\" != 666 ]; do sleep 1; i=$((i+1)); done; [ -e /dev/input/event0 ] && printf 'input-perms=%s\\n' \"$(stat -c %a /dev/input/event0)\"\n"
         "free -m\n"
         "echo __SMOKE_DONE__\n"
     )

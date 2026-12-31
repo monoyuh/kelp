@@ -4,8 +4,8 @@
 # Xorg is built without udev, so input devices are described explicitly.
 # This wrapper generates an evdev input config from sysfs in a per-user
 # writable directory and passes it to Xorg with -configdir, uses the
-# modesetting driver with /dev/dri/card0 when a DRM card exists (simpledrm or
-# the built-in QEMU DRM drivers), and falls back to the fbdev driver
+# modesetting driver on the amdgpu DRM card (or the first DRM card, such as
+# simpledrm or the built-in QEMU drivers), and falls back to the fbdev driver
 # otherwise. KELP_XORG_CONFIG overrides the chosen main config file.
 set -eu
 
@@ -149,9 +149,15 @@ EOF_INPUT
 }
 
 input_config=""
+safe_confdir=0
 if (umask 077; mkdir -p "$CONFDIR") 2>/dev/null && [ -d "$CONFDIR" ] \
     && [ ! -L "$CONFDIR" ] && [ -w "$CONFDIR" ] \
     && [ "$(stat -c %u "$CONFDIR" 2>/dev/null || echo "$uid")" = "$uid" ]; then
+    safe_confdir=1
+    chmod 0700 "$CONFDIR" 2>/dev/null || true
+    # Drop configs from an earlier session before generating fresh ones.
+    rm -f "$CONFDIR/10-kelp-input.conf" "$CONFDIR/20-kelp-modesetting.conf" \
+        2>/dev/null || true
     if (umask 077; generate_inputs); then
         input_config="$CONFDIR/10-kelp-input.conf"
     fi
@@ -178,17 +184,22 @@ for card in /dev/dri/card[0-9]*; do
         esac
     fi
 done
+xorg_config=""
+configdir=""
 if [ -n "${KELP_XORG_CONFIG:-}" ]; then
     xorg_config="$KELP_XORG_CONFIG"
 elif [ -n "$drm_card" ]; then
     xorg_config=/usr/share/kelp/xorg-modesetting.conf
     # On systems where simpledrm/bochs already own card0, amdgpu may be card1.
     # Materialize a per-session copy pointing modesetting at the chosen card.
-    if [ -d "$CONFDIR" ] && [ -w "$CONFDIR" ] && [ ! -L "$CONFDIR" ]; then
+    # It is read through -configdir; do not pass it with -config as well or
+    # Xorg parses the same file twice.
+    if [ "$safe_confdir" -eq 1 ]; then
         if sed "s|/dev/dri/card0|$drm_card|" "$xorg_config" \
             > "$CONFDIR/20-kelp-modesetting.conf" 2>/dev/null; then
             chmod 0644 "$CONFDIR/20-kelp-modesetting.conf" 2>/dev/null || true
-            xorg_config="$CONFDIR/20-kelp-modesetting.conf"
+            xorg_config=""
+            configdir="$CONFDIR"
         else
             rm -f "$CONFDIR/20-kelp-modesetting.conf"
         fi
@@ -196,8 +207,13 @@ elif [ -n "$drm_card" ]; then
 else
     xorg_config=/usr/share/kelp/xorg-fbdev.conf
 fi
-set -- "$@" -config "$xorg_config"
-if [ -n "$input_config" ]; then
-    set -- "$@" -configdir "$CONFDIR"
+if [ "$safe_confdir" -eq 1 ] && [ -n "$input_config" ]; then
+    configdir="$CONFDIR"
+fi
+if [ -n "$xorg_config" ]; then
+    set -- "$@" -config "$xorg_config"
+fi
+if [ -n "$configdir" ]; then
+    set -- "$@" -configdir "$configdir"
 fi
 exec /usr/bin/startx "$@"

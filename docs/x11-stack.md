@@ -173,7 +173,7 @@ The kernel builds **`amdgpu` as a module** (`CONFIG_DRM_AMDGPU=m`,
 `CONFIG_DRM_NOUVEAU` stay disabled. Built-in probing would run before the
 root filesystem and `/lib/firmware/amdgpu` are available on installed systems
 that have no initramfs, so `/etc/kelp/rc` detects an AMD PCI display device
-(`vendor 0x1002`, class `0x03*`), runs `modprobe amdgpu`, waits up to five
+(`vendor 0x1002`, class `0x03*`), runs `modprobe amdgpu`, waits up to 15
 seconds for the amdgpu-bound `/dev/dri/card*` node (which may not be card0
 when simpledrm or bochs already owns card0), and then chmods
 DRM/render/VT/input/ALSA/fbdev nodes; every step is best-effort and never

@@ -48,7 +48,9 @@ def main() -> int:
     def marker_seen(until):
         # Shell input is echoed back on the serial line, so a substring test
         # would match the echoed `echo __DESK_DONE__` command before it runs.
-        # Require the marker to be a complete output line of its own.
+        # Require __MARKERS__ to be complete output lines of their own.
+        if not until.startswith(b"__"):
+            return until in out
         return re.search(rb"(?m)^" + re.escape(until) + rb"\r?$", bytes(out)) is not None
 
     def pump(until, deadline):
@@ -134,7 +136,16 @@ def main() -> int:
         )
         if not pump(b"__DESK_STARTED__", time.time() + 30):
             return finish(1, "could not launch kelp-startx")
-        time.sleep(15)
+        send(
+            "i=0\n"
+            "while [ \"$i\" -lt 45 ]; do\n"
+            "  if [ -S /tmp/.X11-unix/X0 ] && cat /proc/[0-9]*/comm 2>/dev/null | grep -q '^icewm$' && cat /proc/[0-9]*/comm 2>/dev/null | grep -q '^underterm'; then break; fi\n"
+            "  sleep 1; i=$((i+1))\n"
+            "done\n"
+            "echo __DESK_READY__\n"
+        )
+        if not pump(b"__DESK_READY__", time.time() + 60):
+            return finish(1, "X11 desktop did not become ready")
         send(
             "echo __DESK_CHECK__\n"
             "cat /tmp/kelp-startx.log\n"
@@ -143,7 +154,9 @@ def main() -> int:
             "ls -l /var/log/Xorg.*.log 2>&1\n"
             "grep -E '^(\\[[^]]*\\] )?\\(EE\\)|Fatal server error' /var/log/Xorg.0.log 2>/dev/null\n"
             "grep -E 'modesetting|fbdev|Using config file' /var/log/Xorg.0.log 2>/dev/null | head -8\n"
-            "for p in /proc/[0-9]*; do printf '%s ' \"${p##*/}\"; tr '\\0' ' ' < \"$p/cmdline\" 2>/dev/null; echo; done | grep -E 'Xorg|icewm|underterm|startx|xinit' | grep -v grep\n"
+            "echo ---procs---\n"
+            # startx execs /usr/bin/X (a symlink to Xorg), so the server's comm is X.
+            "for p in /proc/[0-9]*; do echo \"${p##*/} $(stat -c %u \"$p\" 2>/dev/null) $(cat \"$p/comm\" 2>/dev/null)\"; done | grep -E ' (X|Xorg|icewm|underterm|startx|xinit)' | grep -v grep\n"
             "echo ---glx---\n"
             "DISPLAY=:0 XAUTHORITY=/root/.Xauthority /usr/bin/glxcheck 2>&1\n"
             "echo __DESK_DONE__\n"
@@ -183,8 +196,6 @@ def main() -> int:
         ("/usr/bin/icewm", "IceWM installed"),
         ("/usr/bin/underterm", "underterm installed"),
         ("/tmp/.X11-unix/X0", "X display :0 socket"),
-        ("icewm", "icewm process"),
-        ("underterm", "underterm process"),
         ("crw-rw-rw-", "device node permissions relaxed"),
         ("glxcheck: OK", "GLX context and render succeeded"),
     ]
@@ -206,6 +217,32 @@ def main() -> int:
         print("---- serial log (tail) ----", file=sys.stderr)
         print(text[-6000:], file=sys.stderr)
         return 1
+    # Parse the process table instead of matching substrings anywhere in the
+    # echoed shell session, which would otherwise pass on the command text.
+    try:
+        pbegin = lines.index("---procs---", start)
+        pend = lines.index("---glx---", pbegin)
+        proc_lines = lines[pbegin + 1:pend]
+    except ValueError:
+        proc_lines = []
+    found = {"Xorg": False, "icewm": False, "underterm": False}
+    for line in proc_lines:
+        parts = line.split(None, 2)
+        if len(parts) < 3 or not parts[0].isdigit() or parts[1] != "0":
+            continue
+        comm = parts[2].strip()
+        if comm == "X" or comm.startswith("Xorg"):
+            found["Xorg"] = True
+        if comm == "icewm":
+            found["icewm"] = True
+        if comm.startswith("underterm"):
+            found["underterm"] = True
+    for name, ok in found.items():
+        if not ok:
+            print(f"desktop smoke: FAILED: {name} not running as root", file=sys.stderr)
+            print("---- serial log (tail) ----", file=sys.stderr)
+            print(text[-6000:], file=sys.stderr)
+            return 1
     if not os.path.exists(screenshot) or os.path.getsize(screenshot) == 0:
         print("desktop smoke: FAILED: no framebuffer screenshot", file=sys.stderr)
         return 1

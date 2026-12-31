@@ -30,7 +30,10 @@ log "Installing the base system into the live root with dive"
 for path in bin/busybox bin/sh sbin/init init usr/bin/dive \
             usr/bin/kelp-install usr/bin/limine usr/share/limine/BOOTX64.EFI \
             lib64/ld-linux-x86-64.so.2 etc/kelp/services.toml \
-            etc/kelp/rc boot/vmlinuz-linux; do
+            etc/kelp/rc boot/vmlinuz-linux \
+            lib/firmware/amdgpu/polaris10_mc.bin \
+            usr/bin/Xorg usr/bin/startx usr/bin/kelp-startx usr/bin/glxcheck \
+            usr/bin/icewm usr/bin/underterm usr/bin/fastfetch; do
     [ -e "$ROOTFS/$path" ] || [ -L "$ROOTFS/$path" ] || die "rootfs is missing /$path"
 done
 [ -e "$ROOTFS/lib64/libc.so.6" ] || [ -e "$ROOTFS/usr/lib/libc.so.6" ] \

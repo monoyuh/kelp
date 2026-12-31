@@ -223,6 +223,13 @@ enable CONFIG_SERIO
 enable CONFIG_SERIO_I8042
 enable CONFIG_INPUT_KEYBOARD
 enable CONFIG_KEYBOARD_ATKBD
+# PS/2 touchpads are common on laptops and there is no udev to autoload the
+# module, so build psmouse and its touchpad protocol handlers in.
+enable CONFIG_MOUSE_PS2
+enable CONFIG_MOUSE_PS2_ALPS
+enable CONFIG_MOUSE_PS2_SYNAPTICS
+enable CONFIG_MOUSE_PS2_ELANTECH
+enable CONFIG_MOUSE_PS2_TRACKPOINT
 enable CONFIG_SATA_AHCI
 enable CONFIG_BLK_DEV_NVME
 

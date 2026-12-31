@@ -40,6 +40,8 @@ def main() -> int:
     out = bytearray()
 
     def marker_seen(until):
+        if not until.startswith(b"__"):
+            return until in out
         return re.search(rb"(?m)^" + re.escape(until) + rb"\r?$", bytes(out)) is not None
 
     def pump(until, deadline):
@@ -85,7 +87,18 @@ def main() -> int:
         if not pump(b"__NR_STARTED__", time.time() + 30):
             print("nonroot-x smoke: FAILED: could not launch kelp-startx", file=sys.stderr)
             return 1
-        time.sleep(15)
+        send(
+            "i=0\n"
+            "while [ \"$i\" -lt 45 ]; do\n"
+            "  if [ -S /tmp/.X11-unix/X0 ] && cat /proc/[0-9]*/comm 2>/dev/null | grep -q '^icewm$' && cat /proc/[0-9]*/comm 2>/dev/null | grep -q '^underterm'; then break; fi\n"
+            "  sleep 1; i=$((i+1))\n"
+            "done\n"
+            "echo __NR_READY__\n"
+        )
+        if not pump(b"__NR_READY__", time.time() + 60):
+            print("nonroot-x smoke: FAILED: X11 session did not become ready",
+                  file=sys.stderr)
+            return 1
         send(
             "echo __NR_CHECK__\n"
             "echo ---startx-log---\n"
@@ -97,9 +110,10 @@ def main() -> int:
             "echo ---xauth---\n"
             "ls -la /home/tester/.Xauthority 2>&1\n"
             "echo ---procs---\n"
-            "for p in /proc/[0-9]*; do echo \"${p##*/} $(stat -c %u \"$p\" 2>/dev/null) $(tr '\\0' ' ' < \"$p/cmdline\" 2>/dev/null)\"; done | grep -E 'Xorg|icewm|underterm|startx|xinit' | grep -v grep\n"
+            # startx execs /usr/bin/X (a symlink to Xorg), so the server's comm is X.
+            "for p in /proc/[0-9]*; do echo \"${p##*/} $(stat -c %u \"$p\" 2>/dev/null) $(cat \"$p/comm\" 2>/dev/null)\"; done | grep -E ' (X|Xorg|icewm|underterm|startx|xinit)' | grep -v grep\n"
             "echo ---errors---\n"
-            "grep -E '^\\(EE\\)|Fatal server error' /home/tester/.local/state/xorg/Xorg.0.log 2>/dev/null\n"
+            "grep -E '^(\\[[^]]*\\] )?\\(EE\\)|Fatal server error' /home/tester/.local/state/xorg/Xorg.0.log 2>/dev/null\n"
             "echo ---glx---\n"
             "su tester -c 'HOME=/home/tester; export HOME; DISPLAY=:0 XAUTHORITY=/home/tester/.Xauthority /usr/bin/glxcheck' 2>&1\n"
             "echo __NR_DONE__\n"
@@ -160,14 +174,24 @@ def main() -> int:
     if "glxcheck: OK" not in session:
         print("nonroot-x smoke: FAILED: non-root GLX check failed", file=sys.stderr)
         fail = True
+    try:
+        pbegin = lines.index("---procs---", begin)
+        pend = lines.index("---errors---", pbegin)
+        proc_lines = lines[pbegin + 1:pend]
+    except ValueError:
+        proc_lines = []
     found = {"Xorg": False, "icewm": False, "underterm": False}
-    for line in lines[begin + 1:done]:
+    for line in proc_lines:
         parts = line.split(None, 2)
         if len(parts) < 3 or not parts[0].isdigit() or parts[1] != "1000":
             continue
-        for name in found:
-            if name in parts[2]:
-                found[name] = True
+        comm = parts[2].strip()
+        if comm == "X" or comm.startswith("Xorg"):
+            found["Xorg"] = True
+        if comm == "icewm":
+            found["icewm"] = True
+        if comm.startswith("underterm"):
+            found["underterm"] = True
     for name, ok in found.items():
         if not ok:
             print(f"nonroot-x smoke: FAILED: {name} not running as uid 1000",
