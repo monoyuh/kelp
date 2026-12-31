@@ -130,7 +130,8 @@ def main() -> int:
             "echo __DESK_BEGIN__\n"
             "ls -l /dev/fb0 /dev/dri 2>&1\n"
             "ls -l /dev/input 2>&1\n"
-            "command -v Xorg startx xinit icewm icewm-session underterm fastfetch kelp-startx\n"
+            # BusyBox ash's command -v only reports its first argument.
+            "for c in Xorg startx xinit icewm icewm-session underterm fastfetch kelp-startx; do printf '%s: ' \"$c\"; command -v \"$c\" || echo MISSING; done\n"
             "(sh -c 'exec </dev/tty1 >/tmp/kelp-startx.log 2>&1; exec /usr/bin/kelp-startx') &\n"
             "echo __DESK_STARTED__\n"
         )
@@ -139,7 +140,8 @@ def main() -> int:
         send(
             "i=0\n"
             "while [ \"$i\" -lt 45 ]; do\n"
-            "  if [ -S /tmp/.X11-unix/X0 ] && cat /proc/[0-9]*/comm 2>/dev/null | grep -q '^icewm$' && cat /proc/[0-9]*/comm 2>/dev/null | grep -q '^underterm'; then break; fi\n"
+            # underterm sets its process name (comm) to undtrm via prctl.
+            "  if [ -S /tmp/.X11-unix/X0 ] && cat /proc/[0-9]*/comm 2>/dev/null | grep -q '^icewm$' && cat /proc/[0-9]*/comm 2>/dev/null | grep -qE '^(undtrm|underterm)'; then break; fi\n"
             "  sleep 1; i=$((i+1))\n"
             "done\n"
             "echo __DESK_READY__\n"
@@ -156,7 +158,7 @@ def main() -> int:
             "grep -E 'modesetting|fbdev|Using config file' /var/log/Xorg.0.log 2>/dev/null | head -8\n"
             "echo ---procs---\n"
             # startx execs /usr/bin/X (a symlink to Xorg), so the server's comm is X.
-            "for p in /proc/[0-9]*; do echo \"${p##*/} $(stat -c %u \"$p\" 2>/dev/null) $(cat \"$p/comm\" 2>/dev/null)\"; done | grep -E ' (X|Xorg|icewm|underterm|startx|xinit)' | grep -v grep\n"
+            "for p in /proc/[0-9]*; do echo \"${p##*/} $(stat -c %u \"$p\" 2>/dev/null) $(cat \"$p/comm\" 2>/dev/null)\"; done | grep -E ' (X|Xorg|icewm|undtrm|underterm|startx|xinit)' | grep -v grep\n"
             "echo ---glx---\n"
             "DISPLAY=:0 XAUTHORITY=/root/.Xauthority /usr/bin/glxcheck 2>&1\n"
             "echo __DESK_DONE__\n"
@@ -235,7 +237,7 @@ def main() -> int:
             found["Xorg"] = True
         if comm == "icewm":
             found["icewm"] = True
-        if comm.startswith("underterm"):
+        if comm == "undtrm" or comm.startswith("underterm"):
             found["underterm"] = True
     for name, ok in found.items():
         if not ok:

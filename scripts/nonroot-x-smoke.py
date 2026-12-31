@@ -90,7 +90,8 @@ def main() -> int:
         send(
             "i=0\n"
             "while [ \"$i\" -lt 45 ]; do\n"
-            "  if [ -S /tmp/.X11-unix/X0 ] && cat /proc/[0-9]*/comm 2>/dev/null | grep -q '^icewm$' && cat /proc/[0-9]*/comm 2>/dev/null | grep -q '^underterm'; then break; fi\n"
+            # underterm sets its process name (comm) to undtrm via prctl.
+            "  if [ -S /tmp/.X11-unix/X0 ] && cat /proc/[0-9]*/comm 2>/dev/null | grep -q '^icewm$' && cat /proc/[0-9]*/comm 2>/dev/null | grep -qE '^(undtrm|underterm)'; then break; fi\n"
             "  sleep 1; i=$((i+1))\n"
             "done\n"
             "echo __NR_READY__\n"
@@ -111,7 +112,7 @@ def main() -> int:
             "ls -la /home/tester/.Xauthority 2>&1\n"
             "echo ---procs---\n"
             # startx execs /usr/bin/X (a symlink to Xorg), so the server's comm is X.
-            "for p in /proc/[0-9]*; do echo \"${p##*/} $(stat -c %u \"$p\" 2>/dev/null) $(cat \"$p/comm\" 2>/dev/null)\"; done | grep -E ' (X|Xorg|icewm|underterm|startx|xinit)' | grep -v grep\n"
+            "for p in /proc/[0-9]*; do echo \"${p##*/} $(stat -c %u \"$p\" 2>/dev/null) $(cat \"$p/comm\" 2>/dev/null)\"; done | grep -E ' (X|Xorg|icewm|undtrm|underterm|startx|xinit)' | grep -v grep\n"
             "echo ---errors---\n"
             "grep -E '^(\\[[^]]*\\] )?\\(EE\\)|Fatal server error' /home/tester/.local/state/xorg/Xorg.0.log 2>/dev/null\n"
             "echo ---glx---\n"
@@ -190,7 +191,7 @@ def main() -> int:
             found["Xorg"] = True
         if comm == "icewm":
             found["icewm"] = True
-        if comm.startswith("underterm"):
+        if comm == "undtrm" or comm.startswith("underterm"):
             found["underterm"] = True
     for name, ok in found.items():
         if not ok:

@@ -82,7 +82,9 @@ Staged with pinned checksums under `packages/` and enabled in
   `dgaproc.h`/`xf86xv.h` and calls the server DGA helpers; installs
   `/usr/bin/Xorg`, the `/usr/bin/X` symlink,
   `/usr/lib/xorg/modules/drivers/modesetting_drv.so`,
-  `libglamoregl.so`, `extensions/libglx.so` and `/var/lib/xkb`) and
+  `libglamoregl.so`, `extensions/libglx.so` and `/var/lib/xkb`; the GLX
+  AIGLX DRI driver search path is pinned to `/usr/lib/dri` rather than the
+  cross-build dependency prefix recorded in `dri.pc`) and
   `xf86-video-fbdev` (0.5.1, `/dev/fb0` fallback).
 - **session defaults**: `kelp-desktop` (file-only overlay, in `ALL_PACKAGES`
   and the live ISO): `/usr/bin/kelp-startx` generates evdev input sections

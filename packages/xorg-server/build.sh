@@ -46,6 +46,14 @@ cpu = 'x86_64'
 endian = 'little'
 EOF_INI
 
+# Mesa's dri.pc dridriverdir resolves inside the staged dependency prefix when
+# cross-compiling, but the installed system keeps DRI drivers in /usr/lib/dri.
+# Pin the GLX AIGLX driver path so Xorg does not try to dlopen a build path.
+sed -i "s|dri_dep.get_variable(pkgconfig : 'dridriverdir')|'/usr/lib/dri'|" \
+    "$SRC/include/meson.build"
+grep -q "DRI_DRIVER_PATH', '/usr/lib/dri'" "$SRC/include/meson.build" \
+    || die "xorg-server: failed to pin DRI_DRIVER_PATH to /usr/lib/dri"
+
 BUILDDIR="$WORK/build-xorg-server"
 rm -rf "$BUILDDIR"
 meson setup "$BUILDDIR" "$SRC" \
@@ -113,4 +121,9 @@ for f in usr/bin/Xorg usr/bin/X usr/lib/xorg/modules/drivers/modesetting_drv.so 
         || { echo "xorg-server: missing $f" >&2; exit 1; }
 done
 [ -L "$STAGE/usr/bin/X" ] || { echo "xorg-server: /usr/bin/X is not a symlink" >&2; exit 1; }
+if grep -aFq "$WORK/xorg-server-deps" \
+    "$STAGE/usr/lib/xorg/modules/extensions/libglx.so"; then
+    echo "xorg-server: build-time dependency path leaked into libglx.so" >&2
+    exit 1
+fi
 echo "xorg-server: staged $XORG_SERVER_VERSION (glamor/GLX/DRI)"
