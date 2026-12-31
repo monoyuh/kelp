@@ -121,9 +121,11 @@ for f in usr/bin/Xorg usr/bin/X usr/lib/xorg/modules/drivers/modesetting_drv.so 
         || { echo "xorg-server: missing $f" >&2; exit 1; }
 done
 [ -L "$STAGE/usr/bin/X" ] || { echo "xorg-server: /usr/bin/X is not a symlink" >&2; exit 1; }
-if grep -aFq "$WORK/xorg-server-deps" \
-    "$STAGE/usr/lib/xorg/modules/extensions/libglx.so"; then
-    echo "xorg-server: build-time dependency path leaked into libglx.so" >&2
+libglx="$STAGE/usr/lib/xorg/modules/extensions/libglx.so"
+if grep -aFq "$DEPS/usr/lib/dri" "$libglx"; then
+    echo "xorg-server: build-time DRI path leaked into libglx.so" >&2
     exit 1
 fi
+grep -aFq '/usr/lib/dri' "$libglx" \
+    || { echo "xorg-server: libglx.so is missing the pinned DRI path" >&2; exit 1; }
 echo "xorg-server: staged $XORG_SERVER_VERSION (glamor/GLX/DRI)"
