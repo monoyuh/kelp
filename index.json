@@ -1,7 +1,7 @@
 {
   "format": 1,
   "arch": "x86_64",
-  "generated": "2026-12-30T15:42:39Z",
+  "generated": "2026-12-31T07:08:30Z",
   "packages": [
     {
       "name": "alsa-lib",
@@ -46,7 +46,7 @@
       ],
       "installed_size": 1426896,
       "package_size": 754591,
-      "sha256": "665de80b270a14353b7bd6c09d45cc57c82533de264f10179089e47b82fda6d8",
+      "sha256": "00b020d9262599a13ebd1c40a7f746985f13d01085971791fbd241ab7d62c200",
       "path": "x86_64/busybox-1.38.0.prg"
     },
     {
@@ -158,8 +158,8 @@
         "glibc"
       ],
       "installed_size": 2281899,
-      "package_size": 725479,
-      "sha256": "a5533e9d9c79379a46bd64076910508000080e6bdd78f61de175927848e823b7",
+      "package_size": 725463,
+      "sha256": "c90f4c24e64bef1b87ca3293431928aec44df74763a3ff1a3f4bc641f070f306",
       "path": "x86_64/fastfetch-2.73.1.prg"
     },
     {
@@ -323,6 +323,21 @@
       "path": "x86_64/glibc-2.44.prg"
     },
     {
+      "name": "glxcheck",
+      "version": "0.3.0",
+      "description": "Tiny GLX client that verifies Mesa/GLX rendering (used by smoke tests)",
+      "license": "MIT",
+      "depends": [
+        "glibc",
+        "libX11",
+        "mesa"
+      ],
+      "installed_size": 14608,
+      "package_size": 3222,
+      "sha256": "a325b7a769c631deee80c12ccad0368c15ac7c9d02c3f1ff7be515e446aa1cdd",
+      "path": "x86_64/glxcheck-0.3.0.prg"
+    },
+    {
       "name": "gtk3",
       "version": "3.24.43",
       "description": "GTK+ 3 toolkit (X11 backend only, no Wayland/CUPS/colord/tracker/introspection)",
@@ -351,8 +366,8 @@
         "freetype"
       ],
       "installed_size": 41881661,
-      "package_size": 8230475,
-      "sha256": "222eb4e232393e0de80f7fa44dc42d96ed5221e1e6105642c49752047fc85a9d",
+      "package_size": 8230311,
+      "sha256": "19dc6b3bd5c531cce03938a6ed432f92132296469b6252ec0a545050b63c2640",
       "path": "x86_64/gtk3-3.24.43.prg"
     },
     {
@@ -432,11 +447,12 @@
         "kelp-init",
         "kelp-install",
         "limine",
-        "nano"
+        "nano",
+        "linux-firmware-amdgpu"
       ],
-      "installed_size": 10059,
-      "package_size": 4958,
-      "sha256": "e6fd547a195fdb22417f4f3831066972941fd615b21046c01f6acc31d255f68c",
+      "installed_size": 13556,
+      "package_size": 6224,
+      "sha256": "dc659bf8f88e0641ddc048e63ed623e79fff181e5489ec0da8bde34495849c79",
       "path": "x86_64/kelp-base-0.3.0.prg"
     },
     {
@@ -455,11 +471,12 @@
         "icewm",
         "underterm",
         "dejavu-fonts",
-        "xkeyboard-config"
+        "xkeyboard-config",
+        "glxcheck"
       ],
-      "installed_size": 11664,
-      "package_size": 3581,
-      "sha256": "f8dbc23fdd8e7bbf19efa535c200b62c7f02e172852777fa0e991221286f72bb",
+      "installed_size": 13146,
+      "package_size": 4008,
+      "sha256": "8ed0af715713b3d5c859b06d63cc11ade932d6a0d16cb6365b07ab7e50fbd1b5",
       "path": "x86_64/kelp-desktop-0.3.0.prg"
     },
     {
@@ -471,9 +488,9 @@
         "glibc",
         "gcc-runtime"
       ],
-      "installed_size": 620896,
-      "package_size": 273925,
-      "sha256": "ffbdaff72abc436010f41c60da70401aeb4ad913c043e267fb5ee716620df225",
+      "installed_size": 622736,
+      "package_size": 274720,
+      "sha256": "bfffc93aec4be71cf61739cf51ee956504de576c4450c44ef70abcaf47a2600f",
       "path": "x86_64/kelp-init-0.3.0.prg"
     },
     {
@@ -487,9 +504,9 @@
         "busybox",
         "limine"
       ],
-      "installed_size": 467440,
-      "package_size": 208289,
-      "sha256": "87922b90866f266bb5f8acc7a7412418043012caade93a9c8fafeefa0949d27d",
+      "installed_size": 488192,
+      "package_size": 210622,
+      "sha256": "a420365ccccf08b04450dd993168c8598df42c12926e74d3e6ac458e23b902de",
       "path": "x86_64/kelp-install-0.3.0.prg"
     },
     {
@@ -497,10 +514,12 @@
       "version": "6.18.71",
       "description": "Linux 6.18.71 kernel and modules (x86-64, PREEMPT_DYNAMIC, ntsync, zram/zstd)",
       "license": "GPL-2.0-only",
-      "depends": [],
-      "installed_size": 15289844,
-      "package_size": 11662846,
-      "sha256": "2fed936c51812743fde3e45e63a13b8a852473d56c4ac67ed55b0e237146aa18",
+      "depends": [
+        "linux-firmware-amdgpu"
+      ],
+      "installed_size": 34860694,
+      "package_size": 15213757,
+      "sha256": "56dfdb3341474903c3388e179dc0a22dd72d8bcef2b0e14e1e0e94505e8cd87c",
       "path": "x86_64/kernel-6.18.71.prg"
     },
     {
@@ -807,9 +826,26 @@
       "path": "x86_64/libXtst-1.2.6.prg"
     },
     {
+      "name": "libXxf86vm",
+      "version": "1.1.7",
+      "description": "XFree86 Video Mode Extension client library (libXxf86vm)",
+      "license": "MIT",
+      "depends": [
+        "glibc",
+        "libxcb",
+        "xorgproto",
+        "libX11",
+        "libXext"
+      ],
+      "installed_size": 34766,
+      "package_size": 10522,
+      "sha256": "1163c6ac3f9f4989acd7e56206f6d7461699dbf55ab620375fa06fb6fe40077c",
+      "path": "x86_64/libXxf86vm-1.1.7.prg"
+    },
+    {
       "name": "libdrm",
       "version": "2.4.134",
-      "description": "Direct Rendering Manager userspace library (libdrm, headers)",
+      "description": "Direct Rendering Manager userspace library (libdrm + libdrm_amdgpu, headers)",
       "license": "MIT",
       "depends": [
         "glibc"
@@ -820,17 +856,32 @@
       "path": "x86_64/libdrm-2.4.134.prg"
     },
     {
+      "name": "libelf",
+      "version": "0.197",
+      "description": "ELF object file access library (elfutils libelf)",
+      "license": "LGPL-3.0-or-later GPL-2.0-or-later",
+      "depends": [
+        "glibc",
+        "zlib"
+      ],
+      "installed_size": 197601,
+      "package_size": 67947,
+      "sha256": "93576e347b746673a20f47a2082cbd7ea0ab5c6595e1789aada846f062bb48aa",
+      "path": "x86_64/libelf-0.197.prg"
+    },
+    {
       "name": "libepoxy",
       "version": "1.5.10",
-      "description": "OpenGL function loader library (libepoxy, X11-only build for GTK3)",
+      "description": "OpenGL/EGL function loader library (libepoxy, X11/GLX/EGL for GTK3 and Xorg glamor)",
       "license": "MIT",
       "depends": [
         "glibc",
-        "libX11"
+        "libX11",
+        "mesa"
       ],
-      "installed_size": 2705847,
-      "package_size": 319398,
-      "sha256": "0e1232faec767b6543403866908fa68d06def19f4b2400139829412a0807445a",
+      "installed_size": 2850690,
+      "package_size": 339592,
+      "sha256": "709af1bcaf0c20f8ca17e447df491f8d27c03594aa760ae9ce10b10d38a032ff",
       "path": "x86_64/libepoxy-1.5.10.prg"
     },
     {
@@ -972,6 +1023,20 @@
       "path": "x86_64/libxml2-2.15.4.prg"
     },
     {
+      "name": "libxshmfence",
+      "version": "1.3.3",
+      "description": "X shared memory fence library (libxshmfence)",
+      "license": "MIT",
+      "depends": [
+        "glibc",
+        "xorgproto"
+      ],
+      "installed_size": 16401,
+      "package_size": 3617,
+      "sha256": "70f1202de1d66baa7142f6067208f7f015f58548ecefd3e9a7a1c4c455205273",
+      "path": "x86_64/libxshmfence-1.3.3.prg"
+    },
+    {
       "name": "limine",
       "version": "12.12.0",
       "description": "Limine bootloader: host tool, BIOS/UEFI images for the live ISO and disk installs",
@@ -983,6 +1048,42 @@
       "package_size": 933217,
       "sha256": "b67f8632c6af61b04d62224308fec7cfbc4e0281708d6269df3c341365b0d5b8",
       "path": "x86_64/limine-12.12.0.prg"
+    },
+    {
+      "name": "linux-firmware-amdgpu",
+      "version": "20261224",
+      "description": "AMDGPU Polaris 10/11/12 firmware blobs for the amdgpu kernel driver",
+      "license": "Redistributable firmware (see upstream linux-firmware licenses)",
+      "depends": [],
+      "installed_size": 6709560,
+      "package_size": 539586,
+      "sha256": "ecd8a99b4d19f23ead692ac8d203e934ec9840d2e2077af86e123d7dd28d79aa",
+      "path": "x86_64/linux-firmware-amdgpu-20261224.prg"
+    },
+    {
+      "name": "mesa",
+      "version": "26.3.3",
+      "description": "Mesa 3D graphics stack (radeonsi/ACO and softpipe, X11 GLX/EGL/GBM, no libglvnd)",
+      "license": "MIT",
+      "depends": [
+        "glibc",
+        "gcc-runtime",
+        "zlib",
+        "expat",
+        "libdrm",
+        "libelf",
+        "libX11",
+        "libXext",
+        "libXfixes",
+        "libXxf86vm",
+        "libxshmfence",
+        "xorgproto",
+        "libxcb"
+      ],
+      "installed_size": 34230549,
+      "package_size": 7599829,
+      "sha256": "b9819b5c16642a105ad7f0da0ee68920b077e400e67980c6be970e4bf607975e",
+      "path": "x86_64/mesa-26.3.3.prg"
     },
     {
       "name": "mtdev",
@@ -1033,8 +1134,8 @@
         "glibc"
       ],
       "installed_size": 892538,
-      "package_size": 208549,
-      "sha256": "bb6ad8255f3a2396c9324a9df0921532e4e9b9de0e760ff1cb5952840bab3558",
+      "package_size": 208591,
+      "sha256": "c2f31739c809152aec63b68f81069eaed72fa887380943ef4b1f86c7dc524605",
       "path": "x86_64/nspr-4.41.prg"
     },
     {
@@ -1062,8 +1163,8 @@
         "glibc"
       ],
       "installed_size": 11143681,
-      "package_size": 3175291,
-      "sha256": "31342f1988dc8dd18b099ba0ad71c6ca7c916c1162218343fe06bdb58a078738",
+      "package_size": 3175280,
+      "sha256": "fe28a32126c2108842c51435d56e2eba60b46a8fc154063a841f3803b0d4639f",
       "path": "x86_64/openssl-3.5.10.prg"
     },
     {
@@ -1188,7 +1289,7 @@
       "depends": [],
       "installed_size": 1075415,
       "package_size": 127451,
-      "sha256": "1233de998ad1df316b350a9235fdae3f86e07bc0c5350a560815ca3aca2f6f57",
+      "sha256": "725c028f6f9af86e11e9b065e6647c504910ea0bb924a1069850bea6e1be7b4d",
       "path": "x86_64/xcb-proto-1.17.0.prg"
     },
     {
@@ -1268,7 +1369,7 @@
     {
       "name": "xorg-server",
       "version": "26.1.0",
-      "description": "X.Org X Server (Xorg with modesetting, fbdev and evdev support)",
+      "description": "X.Org X Server (Xorg with glamor, GLX/DRI, modesetting and fbdev support)",
       "license": "MIT",
       "depends": [
         "glibc",
@@ -1284,15 +1385,20 @@
         "freetype",
         "fontconfig",
         "libdrm",
+        "libelf",
+        "libxshmfence",
+        "libXxf86vm",
+        "mesa",
+        "libepoxy",
         "pixman",
         "libxcvt",
         "openssl",
         "xkbcomp",
         "xkeyboard-config"
       ],
-      "installed_size": 4366477,
-      "package_size": 1555029,
-      "sha256": "598cf54aed5a99f1433153715722a292c020325f09f734f7d503269ac66f79f5",
+      "installed_size": 5113221,
+      "package_size": 1787906,
+      "sha256": "4021e8c8343e4ee5a0f241d4e589b2c30b3a39ce76946113f78b6fe2e3c9a49d",
       "path": "x86_64/xorg-server-26.1.0.prg"
     },
     {
