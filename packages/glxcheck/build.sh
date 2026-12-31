@@ -24,11 +24,15 @@ done
     || { echo "glxcheck: staged Mesa is missing libGL.so/libGL.so.1" >&2; exit 1; }
 
 mkdir -p "$WORK/build-glxcheck"
-# Link with g++: staged Mesa's Gallium DRI pulls libstdc++/libgcc_s from the
-# cross toolchain, and using the C++ driver ensures they are found/linked.
-"$TOOLCHAIN/bin/$TARGET-g++" $CFLAGS \
+# Compile as C, then link with g++: staged Mesa's Gallium DRI pulls
+# libstdc++/libgcc_s from the cross toolchain, and the C++ driver ensures they
+# are found and linked without compiling the C source as C++.
+"$TOOLCHAIN/bin/$TARGET-gcc" $CFLAGS \
     -I"$DEPS/usr/include" \
-    "$ROOT/packages/glxcheck/glxcheck.c" \
+    -c "$ROOT/packages/glxcheck/glxcheck.c" \
+    -o "$WORK/build-glxcheck/glxcheck.o"
+"$TOOLCHAIN/bin/$TARGET-g++" \
+    "$WORK/build-glxcheck/glxcheck.o" \
     -o "$WORK/build-glxcheck/glxcheck" \
     -L"$DEPS/usr/lib" $LDFLAGS \
     -Wl,-rpath-link,"$DEPS/usr/lib" \
