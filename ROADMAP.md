@@ -1,12 +1,12 @@
 # Kelp Linux roadmap
 
-Kelp 0.3.0 is the reboot: a from-scratch base system with a Rust package
-manager, Rust init, glibc-only userland and a CI-built binary repository. The
-roadmap below takes it from the current base system and IceWM desktop to a
+Kelp 0.4.0 is the current release line: a from-scratch glibc base with a Rust
+package manager, init and installer, a CI-built binary repository, and a
+minimal X11/IceWM desktop. The roadmap below takes it from this base to a
 daily-driver system that can replace an Alpine or Arch install for gaming and
 general use.
 
-## 0.3.x — solid base (current)
+## 0.3.x — solid base
 
 - [x] glibc toolchain built from source in CI and cached (binutils 2.47, GCC
       16.2, glibc 2.44) with x86-64-v3 defaults, no PIE/SSP, `-O3` userland.
@@ -66,7 +66,21 @@ general use.
 - [x] CI install test (`scripts/install-test.py`): install to a sparse disk in
       QEMU from the live ISO, reboot, log in over serial and run `dive`.
 - [x] Persistent `pkg-repo` snapshots and release ISOs attached to GitHub
-      releases (tags `v*`; v0.3.0 published).
+      releases (tags `v*`; v0.3.0 published, v0.4.0 release in progress).
+- [x] Graphical installer front end (`kelp-install-gui`, Xlib/Xft only) that
+      writes a temporary mode-0600 config and runs `kelp-install`; the serial
+      `kelp-install` CLI remains canonical. Installer guards refuse `/dev/sdb`
+      and `/dev/sdc` and round-trip quoted/escaped passwords safely.
+- [x] Performance scripts in the base image: `kelp-perf` profiles
+      (`performance`, `balanced`, `powersave`), `kelp-zram` (start/stop/
+      status/resize) and `kelp-bench`; `/etc/kelp/perf.conf` defaults to
+      `performance` and `/etc/kelp/rc` invokes both helpers at boot.
+- [x] KelpAurora IceWM rice: flat deep-emerald theme with no wallpaper/image
+      dependency, lean taskbar with monitor applets off, Kelp menu and key
+      bindings.
+- [x] Live ISO closure trimmed: header-only `xorgproto`/`xcb-proto`/`xtrans`
+      and all opt-in packages (Flatpak, launchers, Firefox, Doom, Wi-Fi) stay
+      out of the live rootfs and are asserted against in CI.
 - [ ] Self-hosted Rust toolchain: build rustc/cargo with our toolchain so
       Rust binaries no longer depend on the runner's glibc (currently built
       with Ubuntu's rustc against glibc 2.39 and run against 2.44, which is
@@ -123,10 +137,10 @@ and far below the RAM budget. No KDE/Qt desktop stack, no Wayland requirement.
       startup-notification) built and published, outside the default session.
 - [x] ALSA-only userspace (`alsa-lib`) and HDA/USB audio modules probed by
       `/etc/kelp/rc`; no PulseAudio/PipeWire in the base image.
-- [ ] Remaining 0.6 polish: Intel/NVIDIA GPU drivers, hardware video
+- [ ] Remaining desktop polish: Intel/NVIDIA GPU drivers, hardware video
       acceleration (VA-API), Vulkan/RADV, a dynamic `.desktop` menu wired to
       installed entries, clipboard/screenshot tools, optional `keyd`/`kmonad`,
-      and a measured idle-RAM/performance pass.
+      and a measured idle-RAM/performance pass on real hardware.
 
 ## 0.7 — gaming and compatibility (why glibc)
 

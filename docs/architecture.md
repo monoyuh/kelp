@@ -200,7 +200,7 @@ ISO.
   search/info/sync/clean/history/existence-only verify, and simulated
   crash-recovery rollback for install/upgrade/remove), 8 tests for
   `kelp-init`'s TOML parser, fstab/options handling, one-shot service logic
-  and signal mapping, and 14 tests for `kelp-install` (GPT encoding/CRCs,
+  and signal mapping, and 16 tests for `kelp-install` (GPT encoding/CRCs,
   partition naming, hostname/user validation, config parsing, fstab/Limine
   config, shadow updates, skeleton copying and login service config).
   Version handling lives in `dive/src/version.rs` (dpkg-style comparison with

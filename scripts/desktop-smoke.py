@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Boot the Kelp live ISO in QEMU and verify the 0.6 X11 desktop starts.
+"""Boot the Kelp live ISO in QEMU and verify the X11/IceWM desktop starts.
 
 Starts `kelp-startx` on tty1 from the serial shell, waits for Xorg/IceWM and
 the underterm startup terminal, then checks Xorg log for fatal errors and
@@ -131,7 +131,8 @@ def main() -> int:
             "ls -l /dev/fb0 /dev/dri 2>&1\n"
             "ls -l /dev/input 2>&1\n"
             # BusyBox ash's command -v only reports its first argument.
-            "for c in Xorg startx xinit icewm icewm-session underterm fastfetch kelp-startx; do printf '%s: ' \"$c\"; command -v \"$c\" || echo MISSING; done\n"
+            "for c in Xorg startx xinit icewm icewm-session underterm fastfetch kelp-startx kelp-install-gui kelp-perf kelp-zram kelp-bench; do printf '%s: ' \"$c\"; command -v \"$c\" || echo MISSING; done\n"
+            "for c in flatpak firefox dmenu rofi; do command -v \"$c\" >/dev/null 2>&1 && echo '__OPT''IONAL_PRESENT__' \"$c\"; done\n"
             "(sh -c 'exec </dev/tty1 >/tmp/kelp-startx.log 2>&1; exec /usr/bin/kelp-startx') &\n"
             "echo __DESK_STARTED__\n"
         )
@@ -152,6 +153,8 @@ def main() -> int:
             "echo __DESK_CHECK__\n"
             "cat /tmp/kelp-startx.log\n"
             "cat /tmp/.xinitrc.log 2>/dev/null\n"
+            "ls -l /usr/share/icewm/themes/KelpAurora/default.theme /root/.icewm/theme /root/.icewm/keys /root/.icewm/preferences /root/.icewm/menu 2>&1\n"
+            "test -s /usr/share/icewm/themes/KelpAurora/default.theme && grep -q KelpAurora /root/.icewm/theme && echo __AURORA_PRESENT__\n"
             "ls -la /tmp/.X11-unix 2>&1\n"
             "ls -l /var/log/Xorg.*.log 2>&1\n"
             "grep -E '^(\\[[^]]*\\] )?\\(EE\\)|Fatal server error' /var/log/Xorg.0.log 2>/dev/null\n"
@@ -197,13 +200,27 @@ def main() -> int:
         ("/usr/bin/Xorg", "Xorg installed"),
         ("/usr/bin/icewm", "IceWM installed"),
         ("/usr/bin/underterm", "underterm installed"),
+        ("/usr/bin/kelp-install-gui", "GUI installer installed"),
+        ("/usr/bin/kelp-perf", "kelp-perf installed"),
+        ("/usr/bin/kelp-zram", "kelp-zram installed"),
+        ("/usr/bin/kelp-bench", "kelp-bench installed"),
+        ("__AURORA_PRESENT__", "KelpAurora theme installed and selected"),
+        ("__DESK_READY__", "desktop session became ready"),
         ("/tmp/.X11-unix/X0", "X display :0 socket"),
         ("crw-rw-rw-", "device node permissions relaxed"),
         ("glxcheck: OK", "GLX context and render succeeded"),
     ]
+    session_lines = {line.strip() for line in session.splitlines()}
     for needle, label in checks:
-        if needle not in session:
+        found = needle in session_lines if needle.startswith("__") else needle in session
+        if not found:
             print(f"desktop smoke: FAILED: missing {label} ({needle!r})", file=sys.stderr)
+            print("---- serial log (tail) ----", file=sys.stderr)
+            print(text[-6000:], file=sys.stderr)
+            return 1
+    for line in session.splitlines():
+        if line.startswith("__OPTIONAL_PRESENT__"):
+            print(f"desktop smoke: FAILED: optional package present ({line})", file=sys.stderr)
             print("---- serial log (tail) ----", file=sys.stderr)
             print(text[-6000:], file=sys.stderr)
             return 1

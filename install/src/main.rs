@@ -229,7 +229,10 @@ fn parse_args() -> Result<Options, String> {
 
 /// Parse a `key=value` installer config file. Lines starting with `#` and
 /// blank lines are ignored; comments must be on their own line so passwords
-/// can contain `#`.
+/// can contain `#`. Surrounding whitespace is ignored for unquoted values;
+/// single-quoted values are literal, while double-quoted values decode `\\`
+/// and `\"` escapes so any password can round-trip (the GUI installer writes
+/// passwords as escaped double-quoted values).
 fn parse_config_text(text: &str) -> Result<RawOptions, String> {
     let mut out = RawOptions::default();
     for (idx, line) in text.lines().enumerate() {
@@ -241,27 +244,48 @@ fn parse_config_text(text: &str) -> Result<RawOptions, String> {
             .split_once('=')
             .ok_or_else(|| format!("config line {}: expected key=value", idx + 1))?;
         let key = key.trim();
-        let value = value.trim();
-        let value = if value.len() >= 2
-            && ((value.starts_with('"') && value.ends_with('"'))
-                || (value.starts_with('\'') && value.ends_with('\'')))
-        {
-            &value[1..value.len() - 1]
-        } else {
-            value
-        };
+        let value = parse_config_value(value);
         match key {
-            "disk" => out.disk = Some(PathBuf::from(value)),
-            "hostname" => out.hostname = Some(value.to_string()),
-            "efi_size" => out.efi_mib = Some(parse_efi_size(value)?),
-            "root_password" => out.root_password = Some(value.to_string()),
-            "user" => out.user = Some(value.to_string()),
-            "user_password" => out.user_password = Some(value.to_string()),
-            "yes" => out.yes = Some(parse_bool(value)?),
+            "disk" => out.disk = Some(PathBuf::from(&value)),
+            "hostname" => out.hostname = Some(value),
+            "efi_size" => out.efi_mib = Some(parse_efi_size(&value)?),
+            "root_password" => out.root_password = Some(value),
+            "user" => out.user = Some(value),
+            "user_password" => out.user_password = Some(value),
+            "yes" => out.yes = Some(parse_bool(&value)?),
             _ => return Err(format!("config line {}: unknown key '{key}'", idx + 1)),
         }
     }
     Ok(out)
+}
+
+fn parse_config_value(raw: &str) -> String {
+    let value = raw.trim();
+    if value.len() >= 2 && value.starts_with('"') && value.ends_with('"') {
+        let inner = &value[1..value.len() - 1];
+        let mut out = String::with_capacity(inner.len());
+        let mut chars = inner.chars();
+        while let Some(c) = chars.next() {
+            if c == '\\' {
+                match chars.next() {
+                    Some('\\') => out.push('\\'),
+                    Some('"') => out.push('"'),
+                    Some(other) => {
+                        out.push('\\');
+                        out.push(other);
+                    }
+                    None => out.push('\\'),
+                }
+            } else {
+                out.push(c);
+            }
+        }
+        out
+    } else if value.len() >= 2 && value.starts_with('\'') && value.ends_with('\'') {
+        value[1..value.len() - 1].to_string()
+    } else {
+        value.to_string()
+    }
 }
 
 fn parse_bool(value: &str) -> Result<bool, String> {
@@ -334,6 +358,12 @@ fn parse_efi_size(value: &str) -> Result<u64, String> {
     Ok(mib)
 }
 
+/// The installer must never write to these disks. The check is by resolved
+/// kernel block-device name so a symlink pointing at them is refused too.
+fn is_protected_disk(name: &str) -> bool {
+    matches!(name, "sdb" | "sdc")
+}
+
 fn validate_hostname(name: &str) -> Result<(), String> {
     if name.is_empty() || name.len() > 63 {
         return Err("hostname must be 1-63 characters".into());
@@ -373,6 +403,12 @@ fn install(opts: &Options) -> Result<(), String> {
         .and_then(|n| n.to_str())
         .ok_or("target disk path has no name")?
         .to_string();
+    if is_protected_disk(&disk_name) {
+        return Err(format!(
+            "refusing to touch protected disk {}: /dev/sdb and /dev/sdc are never installer targets",
+            disk_path.display()
+        ));
+    }
     if Path::new(&format!("/sys/class/block/{disk_name}/partition")).exists() {
         return Err(format!(
             "{} is a partition, not a whole disk (pass e.g. /dev/sda or /dev/nvme0n1)",
@@ -1073,6 +1109,35 @@ mod tests {
         assert!(parse_config_text("unknown=1\n").unwrap_err().contains("unknown key"));
         assert!(parse_config_text("efi_size=12\n").is_err());
         assert!(parse_config_text("yes=maybe\n").is_err());
+    }
+
+    #[test]
+    fn parses_quoted_and_escaped_config_values() {
+        let cfg = parse_config_text(
+            "root_password=\"  lead \\\"quote\\\" and \\\\ slash  \"\n\
+             user_password='keep\\this literally'\n\
+             hostname=kelp\n",
+        )
+        .unwrap();
+        assert_eq!(
+            cfg.root_password.as_deref(),
+            Some("  lead \"quote\" and \\ slash  ")
+        );
+        assert_eq!(cfg.user_password.as_deref(), Some("keep\\this literally"));
+        // A quoted token with an unknown escape keeps the backslash.
+        assert_eq!(parse_config_value("\"a\\nb\""), "a\\nb");
+        // Unquoted values keep the original trimmed behavior.
+        assert_eq!(parse_config_value("  plain value  "), "plain value");
+    }
+
+    #[test]
+    fn protected_disks_are_never_install_targets() {
+        assert!(is_protected_disk("sdb"));
+        assert!(is_protected_disk("sdc"));
+        assert!(!is_protected_disk("sda"));
+        assert!(!is_protected_disk("sdd"));
+        assert!(!is_protected_disk("vda"));
+        assert!(!is_protected_disk("nvme0n1"));
     }
 
     #[test]

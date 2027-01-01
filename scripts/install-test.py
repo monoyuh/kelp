@@ -221,11 +221,23 @@ def main() -> int:
         "ls -ld /home/tester\n"
         "su tester -c 'id -u'\n"
         "su tester -c 'HOME=/home/tester; export HOME; test -x \"$HOME/.icewm/startup\" && test -f \"$HOME/.config/underterm/config\" && stat -c \"%u:%g %a %n\" \"$HOME/.icewm/startup\" \"$HOME/.config/underterm/config\" && echo __SKEL_OK__'\n"
+        "su tester -c 'HOME=/home/tester; export HOME; test -f \"$HOME/.icewm/theme\" && test -f \"$HOME/.icewm/keys\" && test -f \"$HOME/.icewm/preferences\" && test -f \"$HOME/.icewm/menu\" && grep -q KelpAurora \"$HOME/.icewm/theme\" && echo __RICE_OK__'\n"
         "cat /proc/swaps\n"
         "ls /boot\n"
         "[ -f /boot/limine.conf ] && echo __BOOT_MOUNTED__\n"
         "dive list\n"
         "kelp-install --version\n"
+        "kelp-install-gui --version\n"
+        "kelp-perf status\n"
+        "kelp-zram status\n"
+        "printf 'swappiness='; cat /proc/sys/vm/swappiness\n"
+        "printf 'thp='; cat /sys/kernel/mm/transparent_hugepage/enabled\n"
+        "printf 'split_lock_mitigate='; cat /proc/sys/kernel/split_lock_mitigate\n"
+        "test -x /usr/bin/kelp-perf && test -x /usr/bin/kelp-zram && test -x /usr/bin/kelp-bench && test -x /usr/bin/kelp-install-gui && echo __TOOLS_OK__\n"
+        "test -s /usr/share/icewm/themes/KelpAurora/default.theme && test -s /root/.icewm/theme && test -s /root/.icewm/keys && echo __ROOT_RICE_OK__\n"
+        "dive list > /tmp/dive-list.txt\n"
+        "for p in flatpak firefox dmenu rofi xorgproto xcb-proto xtrans; do grep -q \"^$p \" /tmp/dive-list.txt && echo '__BAD_''PACKAGE__' \"$p\"; done\n"
+        "for c in flatpak firefox dmenu rofi; do command -v \"$c\" >/dev/null 2>&1 && echo '__OPT''IONAL_PRESENT__' \"$c\"; done\n"
         "ls /lib/firmware/amdgpu/polaris10_mc.bin && echo __AMDGPU_FIRMWARE__\n"
         "find /usr/lib/modules/$(uname -r) -name 'amdgpu.ko*' | grep -q . && echo __AMDGPU_MODULE__\n"
         "grep -q 'amdgpu.ko' /lib/modules/$(uname -r)/modules.dep 2>/dev/null && echo __AMDGPU_DEPMOD__\n"
@@ -251,8 +263,18 @@ def main() -> int:
         ("__SKEL_OK__", "skeleton copied recursively into user home"),
         ("1000:1000 755 /home/tester/.icewm/startup", "user IceWM startup copied and executable"),
         ("1000:1000 644 /home/tester/.config/underterm/config", "user underterm config copied"),
+        ("__RICE_OK__", "KelpAurora rice copied into user home"),
         ("__BOOT_MOUNTED__", "/boot mounted with limine.conf"),
         ("kelp-install ", "installer version"),
+        ("kelp-install-gui 0.4.0", "GUI installer version"),
+        ("Kelp performance profile: performance", "installed performance profile"),
+        ("swappiness      : 100", "performance swappiness status"),
+        ("swappiness=100", "installed swappiness=100"),
+        ("thp=[always]", "installed transparent hugepages always"),
+        ("split_lock_mitigate=0", "installed split-lock mitigation disabled"),
+        ("Kelp zram swap", "installed zram status"),
+        ("__TOOLS_OK__", "perf/zram/bench/GUI tools installed"),
+        ("__ROOT_RICE_OK__", "root KelpAurora rice installed"),
         ("__AMDGPU_FIRMWARE__", "AMDGPU Polaris firmware installed"),
         ("__AMDGPU_MODULE__", "AMDGPU kernel module installed"),
         ("__AMDGPU_DEPMOD__", "AMDGPU module in /lib/modules modules.dep"),
@@ -262,6 +284,7 @@ def main() -> int:
         checks.extend(
             [
                 ("/dev/zram0", "zram swap active"),
+                ("swap            : active", "zram status active"),
                 ("kelp-base", "installed package list"),
                 ("-kelp", "kernel release suffix"),
             ]
@@ -273,6 +296,11 @@ def main() -> int:
         ) else needle in text
         if not found:
             return fail(f"missing {label} ({needle!r})", out, log_path)
+    for line in out_lines:
+        if line.startswith("__BAD_PACKAGE__"):
+            return fail(f"forbidden dev/optional package installed ({line})", out, log_path)
+        if line.startswith("__OPTIONAL_PRESENT__"):
+            return fail(f"optional package binary present ({line})", out, log_path)
     print(f"install-test: {mode} PASSED (kvm={kvm})")
     return 0
 

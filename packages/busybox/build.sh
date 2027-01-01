@@ -58,10 +58,13 @@ rm -f "$STAGE/sbin/init" "$STAGE/linuxrc"
     find "$STAGE" -maxdepth 2 | head -20 >&2
     exit 1
 }
-# The no-udev boot path and X11 session wrappers depend on these applets; a
-# defconfig mismatch must fail the package build instead of producing an ISO
-# that cannot load amdgpu or start an X session.
-for applet in modprobe setsid tty; do
+# The no-udev boot path, zram/perf helpers and X11 session wrappers depend on
+# these applets; a defconfig mismatch must fail the package build instead of
+# producing an ISO that cannot load amdgpu, configure swap or run the tuning
+# and engineering scripts.
+for applet in modprobe setsid tty \
+              mkswap swapon swapoff \
+              awk grep head tail sed dd nproc cat uname; do
     [ -n "$(find "$STAGE" -type l -name "$applet" -print -quit)" ] || {
         echo "busybox: required applet '$applet' is missing (check .config)" >&2
         exit 1

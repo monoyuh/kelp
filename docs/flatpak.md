@@ -24,8 +24,9 @@ dive add flatpak
 - `fuse3` (`libfuse3`, `/usr/bin/fusermount3`, `/usr/sbin/mount.fuse3`);
 - `libostree`, `appstream`, `libxmlb`, `libfyaml`, `json-glib`, `gpgme`,
   `libgpg-error`, `libassuan`, `libseccomp`, `libcap`, `libarchive`, `curl`,
-  `libxml2`, `xz`, `zstd`, `gdk-pixbuf`, `glib`, `libXau`/`xorgproto` and
-  the existing `xauth` helper.
+  `libxml2`, `xz`, `zstd`, `gdk-pixbuf`, `glib`, `libXau` and the existing
+  `xauth` helper. Header-only build packages such as `xorgproto` are staged
+  at build time but are not runtime dependencies and are not installed.
 
 The build is deliberately minimal and does not compile a second copy of
 bubblewrap, xdg-dbus-proxy or fusermount3 inside Flatpak.

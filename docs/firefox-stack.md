@@ -1,6 +1,6 @@
 # Firefox dependency stack
 
-Firefox ESR is the large desktop application for 0.6. It is **not** part of
+Firefox ESR is the large optional desktop application. It is **not** part of
 the default base install or the live ISO; the Firefox workflow publishes it
 to `pkg-repo` as an opt-in package. Kelp stays glibc-only and
 source-built: no distro browsers, no bundled Rust/Cargo downloads, and no

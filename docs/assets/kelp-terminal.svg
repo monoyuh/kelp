@@ -24,7 +24,7 @@
   <g font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'DejaVu Sans Mono', monospace" font-size="14.5">
     <text x="36" y="88" fill="#5ee2a8">root@kelp:~# <tspan fill="#e7f7f0">cat /etc/os-release</tspan></text>
     <text x="36" y="115" fill="#b9d8cb">NAME="Kelp Linux"</text>
-    <text x="36" y="142" fill="#b9d8cb">PRETTY_NAME="Kelp Linux 0.3.0"</text>
+    <text x="36" y="142" fill="#b9d8cb">PRETTY_NAME="Kelp Linux 0.4.0"</text>
     <text x="36" y="169" fill="#b9d8cb">ID=kelp</text>
 
     <text x="36" y="205" fill="#5ee2a8">root@kelp:~# <tspan fill="#e7f7f0">uname -r</tspan></text>
@@ -34,12 +34,12 @@
     <text x="36" y="295" fill="#7fbfa8">NAME          VERSION       STATUS</text>
     <text x="36" y="320" fill="#b9d8cb">glibc         2.44          installed</text>
     <text x="36" y="345" fill="#b9d8cb">busybox       1.38.0        installed</text>
-    <text x="36" y="370" fill="#b9d8cb">dive          0.3.0         installed</text>
-    <text x="36" y="395" fill="#b9d8cb">kelp-base     0.3.0         installed</text>
+    <text x="36" y="370" fill="#b9d8cb">dive          0.3.1         installed</text>
+    <text x="36" y="395" fill="#b9d8cb">kelp-base     0.4.0         installed</text>
     <text x="36" y="420" fill="#e7f7f0">nano          9.4           installed</text>
 
     <text x="560" y="268" fill="#5ee2a8">root@kelp:~# <tspan fill="#e7f7f0">kelp-install --version</tspan></text>
-    <text x="560" y="295" fill="#b9d8cb">kelp-install 0.3.0</text>
+    <text x="560" y="295" fill="#b9d8cb">kelp-install 0.4.0</text>
     <text x="560" y="330" fill="#5ee2a8">root@kelp:~# <tspan fill="#9be8c3">_</tspan></text>
   </g>
 </svg>

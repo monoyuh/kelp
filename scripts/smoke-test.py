@@ -133,6 +133,11 @@ def main() -> int:
         "uname -r\n"
         "dive --version\n"
         "kelp-install --version\n"
+        "kelp-install-gui --version\n"
+        "kelp-perf status\n"
+        "kelp-zram status\n"
+        "for c in kelp-perf kelp-zram kelp-bench kelp-install-gui; do printf '%s: ' \"$c\"; command -v \"$c\" || echo MISSING; done\n"
+        "for c in flatpak firefox dmenu rofi; do command -v \"$c\" >/dev/null 2>&1 && echo '__OPT''IONAL_PRESENT__' \"$c\"; done\n"
         "dive list\n"
         "cat /proc/swaps\n"
         "i=0; while [ $i -lt 30 ] && ! ip -4 addr show dev eth0 2>/dev/null | grep -q '10\\.0\\.2\\.15'; do sleep 1; i=$((i+1)); done\n"
@@ -182,6 +187,15 @@ def main() -> int:
         ("-kelp", "kernel release suffix"),
         ("dive ", "dive --version"),
         ("kelp-install ", "kelp-install --version"),
+        ("kelp-install-gui 0.4.0", "kelp-install-gui --version"),
+        ("Kelp performance profile: performance", "performance boot profile"),
+        ("swappiness      : 100", "performance swappiness"),
+        ("Kelp zram swap", "kelp-zram status"),
+        ("swap            : active", "zram status active"),
+        ("/usr/bin/kelp-perf", "kelp-perf installed"),
+        ("/usr/bin/kelp-zram", "kelp-zram installed"),
+        ("/usr/bin/kelp-bench", "kelp-bench installed"),
+        ("/usr/bin/kelp-install-gui", "kelp-install-gui installed"),
         ("glibc", "glibc installed"),
         ("busybox", "busybox installed"),
         ("kelp-init", "kelp-init installed"),
@@ -201,6 +215,9 @@ def main() -> int:
         haystack = text if label == "init boot complete" else session
         if needle not in haystack:
             return fail(f"missing {label} ({needle!r}) in smoke output", output)
+    for line in session.splitlines():
+        if line.startswith("__OPTIONAL_PRESENT__"):
+            return fail(f"optional package present in live image ({line})", output)
 
     # Report the memory picture for the record (512M machine, live tmpfs rootfs).
     for line in lines[begin + 1 : done]:

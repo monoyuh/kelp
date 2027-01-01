@@ -1,0 +1,171 @@
+#!/bin/sh
+# Kelp zram swap manager.
+#
+# Reads /etc/kelp/zram.conf and manages the compressed swap device created at
+# boot. /etc/kelp/rc calls `kelp-zram start`; users can inspect or resize it.
+#
+#   kelp-zram status
+#   kelp-zram start [SIZE_MB]
+#   kelp-zram stop
+#   kelp-zram resize SIZE_MB
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+export PATH
+
+CONF=/etc/kelp/zram.conf
+KELP_ZRAM=1
+KELP_ZRAM_PERCENT=50
+KELP_ZRAM_MAX_MB=4096
+if [ -r "$CONF" ]; then
+    # shellcheck disable=SC1090
+    . "$CONF" 2>/dev/null || true
+fi
+
+usage() {
+    cat <<'EOF'
+Usage: kelp-zram status
+       kelp-zram start [SIZE_MB]
+       kelp-zram stop
+       kelp-zram resize SIZE_MB
+
+Configuration lives in /etc/kelp/zram.conf (KELP_ZRAM, KELP_ZRAM_PERCENT,
+KELP_ZRAM_MAX_MB).
+EOF
+}
+
+ensure_module() {
+    if [ ! -e /sys/block/zram0 ] && command -v modprobe >/dev/null 2>&1; then
+        modprobe zram 2>/dev/null || true
+    fi
+    [ -e /sys/block/zram0 ]
+}
+
+active() {
+    grep -q '^/dev/zram0 ' /proc/swaps 2>/dev/null
+}
+
+calc_size_mb() {
+    total_kb=0
+    while read -r key value _; do
+        if [ "$key" = "MemTotal:" ]; then
+            total_kb=$value
+            break
+        fi
+    done < /proc/meminfo
+    [ "${total_kb:-0}" -gt 0 ] 2>/dev/null || return 1
+    percent=${KELP_ZRAM_PERCENT:-50}
+    max_mb=${KELP_ZRAM_MAX_MB:-4096}
+    size_mb=$(( total_kb * percent / 100 / 1024 ))
+    [ "$size_mb" -gt "$max_mb" ] && size_mb=$max_mb
+    [ "$size_mb" -lt 32 ] && size_mb=32
+    printf '%s\n' "$size_mb"
+}
+
+current_size_mb() {
+    if [ -r /sys/block/zram0/disksize ]; then
+        bytes=$(cat /sys/block/zram0/disksize 2>/dev/null || echo 0)
+        echo $(( bytes / 1024 / 1024 ))
+    else
+        echo 0
+    fi
+}
+
+set_algorithm() {
+    [ -w /sys/block/zram0/comp_algorithm ] || return 0
+    echo zstd > /sys/block/zram0/comp_algorithm 2>/dev/null \
+        || echo lz4 > /sys/block/zram0/comp_algorithm 2>/dev/null \
+        || true
+}
+
+start() {
+    requested="${1:-}"
+    if [ "${KELP_ZRAM:-1}" != "1" ]; then
+        return 0
+    fi
+    active && return 0
+    ensure_module || return 0
+    if [ -n "$requested" ]; then
+        size_mb="$requested"
+    else
+        size_mb="$(calc_size_mb || true)"
+    fi
+    case "$size_mb" in
+        ''|*[!0-9]*)
+            echo "kelp-zram: invalid size '$size_mb' MiB" >&2
+            return 2
+            ;;
+    esac
+    [ "$size_mb" -ge 16 ] || {
+        echo "kelp-zram: size must be at least 16 MiB" >&2
+        return 2
+    }
+
+    # Reset an inactive device with stale size/contents before configuring it.
+    if [ -w /sys/block/zram0/reset ]; then
+        echo 1 > /sys/block/zram0/reset 2>/dev/null || true
+    fi
+    set_algorithm
+    if echo "${size_mb}M" > /sys/block/zram0/disksize 2>/dev/null; then
+        if mkswap /dev/zram0 >/dev/null 2>&1 && swapon -p 100 /dev/zram0 2>/dev/null; then
+            printf 'kelp: enabled %s MiB zram swap\n' "$size_mb" > /dev/console 2>/dev/null || true
+            return 0
+        fi
+    fi
+    return 0
+}
+
+stop() {
+    if active; then
+        swapoff /dev/zram0 2>/dev/null || true
+    fi
+    if [ -w /sys/block/zram0/reset ]; then
+        echo 1 > /sys/block/zram0/reset 2>/dev/null || true
+    fi
+}
+
+status() {
+    echo "Kelp zram swap"
+    if [ "${KELP_ZRAM:-1}" = "1" ]; then
+        echo "  config          : enabled (${KELP_ZRAM_PERCENT:-50}% of RAM, max ${KELP_ZRAM_MAX_MB:-4096} MiB)"
+    else
+        echo "  config          : disabled"
+    fi
+    if [ -e /sys/block/zram0 ]; then
+        printf '  disksize        : %s MiB\n' "$(current_size_mb)"
+        printf '  algorithm       : %s\n' "$(cat /sys/block/zram0/comp_algorithm 2>/dev/null || echo n/a)"
+        if active; then
+            echo "  swap            : active"
+            awk '$1 == "/dev/zram0" { printf "  used            : %s KB\n", $3 }' /proc/swaps 2>/dev/null
+        else
+            echo "  swap            : inactive"
+        fi
+    else
+        echo "  device          : /sys/block/zram0 not present"
+    fi
+}
+
+case "${1:-status}" in
+    status)
+        status
+        ;;
+    -h|--help)
+        usage
+        ;;
+    start)
+        [ "$(id -u)" -eq 0 ] || { echo "kelp-zram: start requires root" >&2; exit 1; }
+        start "${2:-}"
+        ;;
+    stop)
+        [ "$(id -u)" -eq 0 ] || { echo "kelp-zram: stop requires root" >&2; exit 1; }
+        stop
+        ;;
+    resize)
+        [ "$(id -u)" -eq 0 ] || { echo "kelp-zram: resize requires root" >&2; exit 1; }
+        [ -n "${2:-}" ] || { echo "kelp-zram: resize needs SIZE_MB" >&2; exit 2; }
+        stop
+        start "$2"
+        ;;
+    *)
+        usage >&2
+        exit 2
+        ;;
+esac

@@ -1,0 +1,111 @@
+# Kelp Aurora — flat deep-emerald IceWM theme.
+# No pixmaps: IceWM draws the frame, taskbar and menus from these colours,
+# keeping the session tiny in RAM and fast on software-rendered GPUs.
+ThemeDescription="Kelp Aurora — flat deep-emerald theme"
+ThemeAuthor="Kelp Linux"
+Look=flat
+
+TitleBarHeight=24
+TitleBarJustify=50
+TitleButtonsLeft="s"
+TitleButtonsRight="xmi"
+TitleButtonsSupported="sxmihrd"
+ShowMenuButtonIcon=0
+
+BorderSizeX=2
+BorderSizeY=2
+CornerSizeX=0
+CornerSizeY=0
+DlgBorderSizeX=2
+DlgBorderSizeY=2
+
+# Window frame and title bar
+ColorNormalBorder="rgb:10/2c/22"
+ColorActiveBorder="rgb:2e/cf/8b"
+ColorNormalTitleBar="rgb:0b/1e/18"
+ColorActiveTitleBar="rgb:11/3a/2c"
+ColorNormalTitleBarText="rgb:b9/d8/cb"
+ColorActiveTitleBarText="rgb:f2/ff/f9"
+ColorNormalTitleBarShadow="rgb:05/10/0c"
+ColorActiveTitleBarShadow="rgb:07/1c/14"
+ColorNormalTitleButton="rgb:14/2e/25"
+ColorNormalTitleButtonText="rgb:b9/d8/cb"
+ColorNormalButton="rgb:14/2e/25"
+ColorNormalButtonText="rgb:d6/f2/e8"
+ColorActiveButton="rgb:1f/6b/50"
+ColorActiveButtonText="rgb:ff/ff/ff"
+
+# Menus
+ColorNormalMenu="rgb:09/1a/15"
+ColorActiveMenuItem="rgb:1f/6b/50"
+ColorNormalMenuItemText="rgb:d6/f2/e8"
+ColorActiveMenuItemText="rgb:ff/ff/ff"
+ColorDisabledMenuItemText="rgb:5c/7a/6f"
+ColorDisabledMenuItemShadow="rgb:04/0e/0a"
+
+# Dialogs and input controls
+ColorDialog="rgb:0b/1e/18"
+ColorLabel="rgb:0b/1e/18"
+ColorLabelText="rgb:d6/f2/e8"
+ColorInput="rgb:07/14/10"
+ColorInputText="rgb:e6/f7/f1"
+ColorInputSelection="rgb:2e/cf/8b"
+ColorInputSelectionText="rgb:04/14/0e"
+ColorListBox="rgb:0b/1e/18"
+ColorListBoxText="rgb:d6/f2/e8"
+ColorListBoxSelection="rgb:1f/6b/50"
+ColorListBoxSelectionText="rgb:ff/ff/ff"
+ColorScrollBar="rgb:0c/22/1a"
+ColorScrollBarSlider="rgb:1f/6b/50"
+ColorScrollBarButton="rgb:14/2e/25"
+ColorScrollBarButtonArrow="rgb:9d/f4/ce"
+ColorScrollBarInactiveArrow="rgb:5c/7a/6f"
+
+# Move/resize and quick switch
+ColorMoveSizeStatus="rgb:0b/1e/18"
+ColorMoveSizeStatusText="rgb:5e/e2/a8"
+ColorQuickSwitch="rgb:0b/1e/18"
+ColorQuickSwitchBorder="rgb:2e/cf/8b"
+ColorQuickSwitchText="rgb:e2/ff/f3"
+ColorQuickSwitchActive="rgb:1f/6b/50"
+
+# Taskbar and clock
+ColorDefaultTaskBar="rgb:07/14/10"
+ColorNormalTaskBarApp="rgb:0c/22/1a"
+ColorNormalTaskBarAppText="rgb:cb/e8/dd"
+ColorActiveTaskBarApp="rgb:17/52/3d"
+ColorActiveTaskBarAppText="rgb:ff/ff/ff"
+ColorMinimizedTaskBarApp="rgb:0a/1a/15"
+ColorMinimizedTaskBarAppText="rgb:7f/a0/93"
+ColorInvisibleTaskBarApp="rgb:0a/1a/15"
+ColorInvisibleTaskBarAppText="rgb:6f/8f/82"
+ColorToolButton="rgb:0c/22/1a"
+ColorToolButtonText="rgb:cb/e8/dd"
+ColorClock="rgb:07/14/10"
+ColorClockText="rgb:5e/e2/a8"
+ColorNormalWorkspaceButton="rgb:0c/22/1a"
+ColorNormalWorkspaceButtonText="rgb:b9/d8/cb"
+ColorActiveWorkspaceButton="rgb:17/52/3d"
+ColorActiveWorkspaceButtonText="rgb:ff/ff/ff"
+
+# Tooltips and monitors
+ColorToolTip="rgb:0b/1e/18"
+ColorToolTipText="rgb:e2/ff/f3"
+ColorCPUStatusUser="rgb:2e/cf/8b"
+ColorCPUStatusSystem="rgb:5e/ea/d4"
+ColorCPUStatusNice="rgb:17/a2/71"
+ColorCPUStatusIdle="rgb:0b/1e/18"
+ColorCPUStatusIoWait="rgb:5e/e2/a8"
+ColorCPUStatusInterrupts="rgb:f4/ff/fb"
+ColorMEMStatusFree="rgb:0b/1e/18"
+ColorMEMStatusCached="rgb:2d/d4/bf"
+ColorMEMStatusUser="rgb:2e/cf/8b"
+ColorMEMStatusBuffers="rgb:17/a2/71"
+ColorNetSend="rgb:9d/f4/ce"
+ColorNetReceive="rgb:2e/cf/8b"
+ColorNetIdle="rgb:0b/1e/18"
+
+# Desktop background (solid colour keeps RAM use low; no wallpaper decoder).
+DesktopBackgroundCenter=0
+DesktopBackgroundScaled=0
+DesktopBackgroundColor="rgb:07/14/0f"

@@ -4,8 +4,15 @@
 set -euo pipefail
 
 cp -a "$ROOT/base/overlay/." "$STAGE/"
-chmod 0755 "$STAGE/etc/kelp/rc" "$STAGE/etc/kelp/net.sh" \
-    "$STAGE/etc/kelp/dev-perms.sh" 2>/dev/null || true
+for f in etc/kelp/rc etc/kelp/net.sh etc/kelp/dev-perms.sh \
+         usr/bin/kelp-perf usr/bin/kelp-zram usr/bin/kelp-bench; do
+    [ -f "$STAGE/$f" ] || { echo "kelp-base: missing $f" >&2; exit 1; }
+    chmod 0755 "$STAGE/$f"
+done
+for f in etc/kelp/perf.conf etc/kelp/zram.conf; do
+    [ -f "$STAGE/$f" ] || { echo "kelp-base: missing $f" >&2; exit 1; }
+    chmod 0644 "$STAGE/$f"
+done
 chmod 0600 "$STAGE/etc/shadow" 2>/dev/null || true
 # Stamp the release version into the files that mention it.
 for f in "$STAGE/etc/os-release" "$STAGE/etc/issue" "$STAGE/etc/motd"; do

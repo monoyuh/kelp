@@ -1,0 +1,37 @@
+#!/bin/sh
+# Kelp quick benchmark: a fast, dependency-light smoke check of CPU, memory,
+# compressed swap and disk throughput using tools already in the live image.
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+export PATH
+
+TMP="${TMPDIR:-/tmp}/kelp-bench.$$"
+cleanup() {
+    rm -f "$TMP" 2>/dev/null || true
+}
+trap cleanup EXIT INT TERM
+
+echo "Kelp quick benchmark"
+echo "  host: $(cat /etc/hostname 2>/dev/null || echo kelp)  kernel: $(uname -r)  cpu: $(nproc 2>/dev/null || echo '?') cores"
+
+echo "[cpu] OpenSSL SHA-256, 1 second:"
+if command -v openssl >/dev/null 2>&1; then
+    openssl speed -seconds 1 -evp sha256 2>/dev/null | tail -n 3 | sed 's/^/  /'
+else
+    echo "  openssl not installed"
+fi
+
+echo "[memory] zero-copy throughput (512 MiB):"
+dd if=/dev/zero of=/dev/null bs=1M count=512 2>&1 | tail -n 1 | sed 's/^/  /'
+
+echo "[disk] sequential write (128 MiB, fsync):"
+dd if=/dev/zero of="$TMP" bs=1M count=128 conv=fdatasync 2>&1 | tail -n 1 | sed 's/^/  /'
+
+echo "[disk] sequential read (128 MiB, cached):"
+dd if="$TMP" of=/dev/null bs=1M 2>&1 | tail -n 1 | sed 's/^/  /'
+cleanup
+
+echo "[memory] swap / zram:"
+awk 'NR == 1 || $1 ~ /zram/ { print "  " $0 }' /proc/swaps 2>/dev/null
+if [ -r /proc/loadavg ]; then
+    printf '  load average: %s\n' "$(cat /proc/loadavg)"
+fi

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Kelp 0.6 default session startup: open underterm with fastfetch, then leave
+# Kelp default session startup: open underterm with fastfetch, then leave
 # the shell interactive in that window. Commands in IceWM startup scripts are
 # run by icewm-session once the window manager is ready.
 underterm -e /bin/sh -c 'fastfetch; exec /bin/sh' &

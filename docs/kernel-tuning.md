@@ -76,42 +76,55 @@ flags turn off the mitigations the kernel left compiled in and remove the
 watchdog overhead. Serial consoles use `console=ttyS0,115200`; the live ISO
 also gets `rdinit=/sbin/init`.
 
-## Runtime tuning (`/etc/kelp/rc`)
+## Runtime tuning (`kelp-perf`, `kelp-zram`, `kelp-bench`)
 
-`/etc/kelp/rc` applies these best-effort CachyOS-style sysfs/sysctl knobs at
-boot (missing files are skipped so a trimmed kernel still boots):
+`/etc/kelp/rc` calls `/usr/bin/kelp-perf --boot`, which reads the profile from
+`/etc/kelp/perf.conf` (default: `performance`) and applies best-effort
+sysfs/sysctl settings. Missing files are skipped so a trimmed kernel still
+boots. Profiles can be switched at runtime with `kelp-perf balanced` or
+`kelp-perf powersave`; `kelp-perf status` prints the active profile and key
+values. The performance profile applies the conservative set below:
 
 | Knob | Value | Why |
 | --- | --- | --- |
 | `vm/swappiness` | `100` | prefer zram swap over evicting file cache |
 | `vm/page-cluster` | `0` | no swap readahead |
 | `vm/vfs_cache_pressure` | `50` | keep dentry/inode cache |
-| `vm/compaction_proactiveness` | `0` | avoid background compaction |
-| `vm/watermark_boost_factor` | `0` | no watermark boosting |
 | `transparent_hugepage/enabled` | `always` | THP even below 512 MB RAM (kernel default turns it off) |
 | `transparent_hugepage/defrag` | `madvise` | match CachyOS default |
 | `vm/dirty_ratio` | `10` | batch writeback |
 | `vm/dirty_background_ratio` | `5` | batch background writeback |
 | `vm/dirty_writeback_centisecs` | `1000` | flush dirty pages less often |
-| `kernel/sched_cfs_bandwidth_slice_us` | `3000` | shorter CFS bandwidth slice |
-| `kernel/split_lock_mitigate` | `0` | no split-lock trap overhead |
-| `kernel/sched_autogroup_enabled` | `1` | desktop responsiveness |
+| `vm/dirty_expire_centisecs` | `3000` | keep dirty data a little longer |
 | `vm/max_map_count` | `1048576` | room for games/modern JIT mappings |
-| `vm/zone_reclaim_mode` | `0` | avoid single-zone reclaim |
+| `kernel/split_lock_mitigate` | `0` | no split-lock trap overhead |
 | `kernel/sched_child_runs_first` | `1` | newly forked shell commands/apps start first |
-| `fs/inotify/max_user_watches` | `524288` | room for editors and browsers watching files |
-| `fs/inotify/max_user_instances` | `1024` | room for many desktop apps |
 | `net/core/default_qdisc` | `fq` | low-latency queueing (built in and default) |
 | `net/ipv4/tcp_congestion_control` | `bbr` | throughput/latency (built in and default) |
 | `net/ipv4/tcp_slow_start_after_idle` | `0` | keep the congestion window across idle pauses |
 | `net/ipv4/tcp_fastopen` | `3` | client + server TCP Fast Open where supported |
+| `net/core/somaxconn` | `4096` | accept queue headroom |
+| `net/core/netdev_max_backlog` | `5000` | packet backlog headroom |
 | CPU `scaling_governor` / EPP | `performance` | full clocks where firmware exposes it |
 | block `queue/scheduler` | `none` (non-rotational), `mq-deadline` (rotational) | cut I/O scheduling overhead; skipped for devices without an elevator |
+| block `read_ahead_kb` | `128` (SSD), `512` (HDD) | modest sequential readahead |
 
-zram swap (`zstd`, 50% of RAM capped at 4 GiB) is configured in the same
-script using `/etc/kelp/zram.conf` as an override. The kernel now carries the
-zstd zram backend explicitly; earlier 6.18 configs only had the default
-lzo-rle backend, so the script's `zstd` write silently fell back.
+The earlier oversized TCP buffers, inotify limits, watermark/compaction and
+queue micro-tuning knobs were dropped after review: they were redundant with
+the compiled-in defaults or too risky across kernels and storage devices.
+`balanced` lowers swappiness/writeback aggressiveness and uses `schedutil`,
+while `powersave` uses `powersave`/power EPP and `madvise` THP.
+
+zram swap (`zstd`, 50% of RAM capped at 4 GiB) is managed by
+`/usr/bin/kelp-zram` (called as `kelp-zram start` from `/etc/kelp/rc`) using
+`/etc/kelp/zram.conf` as an override. `kelp-zram status`, `resize SIZE_MB`
+and `stop` are available at runtime. The kernel carries the zstd zram backend
+explicitly; earlier 6.18 configs only had the default lzo-rle backend, so a
+plain `zstd` write silently fell back.
+
+`kelp-bench` runs a quick dependency-light CPU/memory/disk smoke benchmark
+using BusyBox `dd`, `awk`, `sed`, `tail` and OpenSSL (when present). It is
+also available from the IceWM menu and `Super+b`.
 
 `kelp-init` also bounds RAM-backed filesystems: `/run` 64 MiB, `/tmp` 1 GiB
 and `/dev/shm` 50% of RAM. The limits are ceilings, not reservations, so they

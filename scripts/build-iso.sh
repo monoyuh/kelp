@@ -30,16 +30,45 @@ log "Installing the base system into the live root with dive"
 for path in bin/busybox bin/sh sbin/init init usr/bin/dive \
             usr/bin/kelp-install usr/bin/limine usr/share/limine/BOOTX64.EFI \
             lib64/ld-linux-x86-64.so.2 etc/kelp/services.toml \
-            etc/kelp/rc boot/vmlinuz-linux \
+            etc/kelp/rc etc/kelp/perf.conf etc/kelp/zram.conf \
+            usr/bin/kelp-perf usr/bin/kelp-zram usr/bin/kelp-bench \
+            usr/bin/kelp-install-gui \
+            boot/vmlinuz-linux \
             lib/firmware/amdgpu/polaris10_mc.bin \
             usr/bin/Xorg usr/bin/startx usr/bin/kelp-startx usr/bin/glxcheck \
-            usr/bin/icewm usr/bin/underterm usr/bin/fastfetch; do
+            usr/bin/icewm usr/bin/underterm usr/bin/fastfetch \
+            usr/share/icewm/themes/KelpAurora/default.theme \
+            etc/skel/.icewm/preferences etc/skel/.icewm/menu \
+            etc/skel/.icewm/keys etc/skel/.icewm/theme \
+            root/.icewm/keys root/.icewm/theme; do
     [ -e "$ROOTFS/$path" ] || [ -L "$ROOTFS/$path" ] || die "rootfs is missing /$path"
+done
+for tool in kelp-perf kelp-zram kelp-bench kelp-startx kelp-install-gui; do
+    [ -x "$ROOTFS/usr/bin/$tool" ] || die "rootfs is missing executable /usr/bin/$tool"
 done
 [ -e "$ROOTFS/lib64/libc.so.6" ] || [ -e "$ROOTFS/usr/lib/libc.so.6" ] \
     || die "rootfs is missing libc.so.6"
+
+# Optional/launcher/Flatpak/Firefox and build-only header packages must never
+# leak into the live rootfs through dependency drift.
+INSTALLED="$("$DIVE" --root "$ROOTFS" list)"
+printf '%s\n' "$INSTALLED"
+pkg_installed() {
+    printf '%s\n' "$INSTALLED" | awk -v p="$1" '$1 == p { found = 1 } END { exit !found }'
+}
+for pkg in flatpak firefox dmenu rofi \
+           xorgproto xcb-proto xtrans \
+           wpa_supplicant ca-certificates libnl \
+           doomgeneric freedoom; do
+    if pkg_installed "$pkg"; then
+        die "live rootfs unexpectedly includes $pkg"
+    fi
+done
+for path in usr/bin/flatpak usr/bin/firefox usr/bin/dmenu usr/bin/rofi \
+            usr/share/xcb; do
+    [ ! -e "$ROOTFS/$path" ] || die "live rootfs unexpectedly contains /$path"
+done
 "$DIVE" --root "$ROOTFS" verify
-"$DIVE" --root "$ROOTFS" list
 # Do not ship the package download cache inside the live initramfs.
 "$DIVE" --root "$ROOTFS" --quiet clean
 

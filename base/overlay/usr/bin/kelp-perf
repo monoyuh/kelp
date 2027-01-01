@@ -1,0 +1,215 @@
+#!/bin/sh
+# Kelp performance profiles and live tuning.
+#
+# At boot /etc/kelp/rc runs `kelp-perf --boot`, which reads the profile from
+# /etc/kelp/perf.conf (performance by default). The same script can switch
+# profiles at runtime and print the active kernel/memory/IO/CPU settings.
+#
+#   kelp-perf [performance|balanced|powersave] [--no-persist]
+#   kelp-perf status
+#   kelp-perf --boot
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+export PATH
+
+CONF=/etc/kelp/perf.conf
+RUNTIME=/run/kelp-perf.profile
+
+usage() {
+    cat <<'EOF'
+Usage: kelp-perf [performance|balanced|powersave] [--no-persist]
+       kelp-perf status
+       kelp-perf --boot
+
+Profiles tune VM, scheduler, THP, network, block I/O and CPU frequency/EPP.
+  performance  desktop/gaming defaults (full speed, zram-friendly VM)
+  balanced     schedutil governor, lower writeback pressure
+  powersave    powersave governor, power EPP, madvise THP
+
+Without --no-persist, applying a profile also writes /etc/kelp/perf.conf.
+EOF
+}
+
+tune() {
+    # Best effort: a knob missing from a stripped kernel is skipped.
+    [ -w "$1" ] || return 0
+    printf '%s\n' "$2" > "$1" 2>/dev/null || true
+}
+
+configured_profile() {
+    p=""
+    if [ -r "$CONF" ]; then
+        # shellcheck disable=SC1090
+        . "$CONF" 2>/dev/null || true
+        p="${KELP_PERF_PROFILE:-}"
+    fi
+    case "$p" in
+        performance|balanced|powersave) printf '%s\n' "$p" ;;
+        *) printf 'performance\n' ;;
+    esac
+}
+
+save_profile() {
+    [ "$(id -u)" -eq 0 ] || return 0
+    mkdir -p "$(dirname "$CONF")" 2>/dev/null || true
+    {
+        printf '# Kelp boot performance profile: performance, balanced or powersave.\n'
+        printf '# Switch with: kelp-perf <profile>\n'
+        printf 'KELP_PERF_PROFILE=%s\n' "$1"
+    } > "$CONF" 2>/dev/null || true
+}
+
+write_profile() {
+    if [ -d /run ]; then
+        printf '%s\n' "$1" > "$RUNTIME" 2>/dev/null || true
+    fi
+}
+
+apply_profile() {
+    profile="$1"
+    case "$profile" in
+        performance)
+            swappiness=100; page_cluster=0; cache_pressure=50
+            dirty_ratio=10; dirty_bg=5
+            dirty_writeback=1000; dirty_expire=3000
+            thp_enabled=always; thp_defrag=madvise
+            governor=performance; epp=performance
+            turbo=0; boost=1
+            ssd_read_ahead=128; hdd_read_ahead=512
+            somaxconn=4096; backlog=5000
+            ;;
+        balanced)
+            swappiness=60; page_cluster=3; cache_pressure=100
+            dirty_ratio=20; dirty_bg=10
+            dirty_writeback=1500; dirty_expire=3000
+            thp_enabled=always; thp_defrag=madvise
+            governor=schedutil; epp=balance_performance
+            turbo=0; boost=1
+            ssd_read_ahead=128; hdd_read_ahead=512
+            somaxconn=4096; backlog=5000
+            ;;
+        powersave)
+            swappiness=10; page_cluster=3; cache_pressure=100
+            dirty_ratio=20; dirty_bg=10
+            dirty_writeback=3000; dirty_expire=6000
+            thp_enabled=madvise; thp_defrag=madvise
+            governor=powersave; epp=power
+            turbo=1; boost=0
+            ssd_read_ahead=64; hdd_read_ahead=256
+            somaxconn=1024; backlog=1000
+            ;;
+        *)
+            echo "kelp-perf: unknown profile '$profile' (use performance, balanced or powersave)" >&2
+            return 2
+            ;;
+    esac
+
+    # ------------------------------------------------------ VM and scheduler
+    # Keep this list small and conservative: only broadly safe knobs that
+    # are present on both the Kelp kernel and generic 6.18 builds. Best-effort
+    # tune() above skips anything missing from a stripped kernel.
+    tune /proc/sys/vm/swappiness "$swappiness"
+    tune /proc/sys/vm/page-cluster "$page_cluster"
+    tune /proc/sys/vm/vfs_cache_pressure "$cache_pressure"
+    tune /proc/sys/vm/dirty_ratio "$dirty_ratio"
+    tune /proc/sys/vm/dirty_background_ratio "$dirty_bg"
+    tune /proc/sys/vm/dirty_writeback_centisecs "$dirty_writeback"
+    tune /proc/sys/vm/dirty_expire_centisecs "$dirty_expire"
+    tune /proc/sys/vm/max_map_count 1048576
+    tune /proc/sys/kernel/split_lock_mitigate 0
+    tune /proc/sys/kernel/sched_child_runs_first 1
+    tune /sys/kernel/mm/transparent_hugepage/enabled "$thp_enabled"
+    tune /sys/kernel/mm/transparent_hugepage/defrag "$thp_defrag"
+
+    # ------------------------------------------------------------- networking
+    tune /proc/sys/net/core/default_qdisc fq
+    tune /proc/sys/net/ipv4/tcp_congestion_control bbr
+    tune /proc/sys/net/ipv4/tcp_slow_start_after_idle 0
+    tune /proc/sys/net/ipv4/tcp_fastopen 3
+    tune /proc/sys/net/core/somaxconn "$somaxconn"
+    tune /proc/sys/net/core/netdev_max_backlog "$backlog"
+
+    # --------------------------------------------------- CPU frequency / EPP
+    for gov in /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor; do
+        [ -w "$gov" ] || continue
+        printf '%s\n' "$governor" > "$gov" 2>/dev/null || true
+    done
+    for pref in /sys/devices/system/cpu/cpu*/cpufreq/energy_performance_preference; do
+        [ -w "$pref" ] || continue
+        printf '%s\n' "$epp" > "$pref" 2>/dev/null || true
+    done
+    tune /sys/devices/system/cpu/intel_pstate/no_turbo "$turbo"
+    tune /sys/devices/system/cpu/cpufreq/boost "$boost"
+
+    # --------------------------------------------------------------- block I/O
+    for queue in /sys/block/*/queue; do
+        [ -r "$queue/rotational" ] || continue
+        if [ "$(cat "$queue/rotational" 2>/dev/null || echo 1)" = "0" ]; then
+            tune "$queue/scheduler" none
+            tune "$queue/read_ahead_kb" "$ssd_read_ahead"
+        else
+            tune "$queue/scheduler" mq-deadline
+            tune "$queue/read_ahead_kb" "$hdd_read_ahead"
+        fi
+    done
+
+    write_profile "$profile"
+    return 0
+}
+
+show_value() {
+    label="$1"; path="$2"
+    value=""
+    [ -r "$path" ] && value="$(cat "$path" 2>/dev/null || true)"
+    printf '  %-16s: %s\n' "$label" "${value:-n/a}"
+}
+
+show_status() {
+    profile="$(cat "$RUNTIME" 2>/dev/null || true)"
+    case "$profile" in
+        performance|balanced|powersave) ;;
+        *) profile="$(configured_profile)" ;;
+    esac
+    echo "Kelp performance profile: $profile"
+    show_value "cpu governor" /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor
+    show_value "energy perf" /sys/devices/system/cpu/cpu0/cpufreq/energy_performance_preference
+    show_value "swappiness" /proc/sys/vm/swappiness
+    show_value "thp enabled" /sys/kernel/mm/transparent_hugepage/enabled
+    show_value "thp defrag" /sys/kernel/mm/transparent_hugepage/defrag
+    show_value "io scheduler" /sys/block/$(ls /sys/block 2>/dev/null | grep -vE '^(loop|ram|zram)' | head -n 1)/queue/scheduler
+    show_value "tcp congestion" /proc/sys/net/ipv4/tcp_congestion_control
+    show_value "qdisc" /proc/sys/net/core/default_qdisc
+    swap="$(awk 'NR > 1 && $1 ~ /zram/ { printf "%s %s KB", $1, $3 }' /proc/swaps 2>/dev/null | head -n 1)"
+    printf '  %-16s: %s\n' "zram swap" "${swap:-inactive}"
+    echo "  persistent in /etc/kelp/perf.conf: $(configured_profile)"
+}
+
+case "${1:-status}" in
+    status)
+        show_status
+        ;;
+    -h|--help)
+        usage
+        ;;
+    --boot)
+        if [ "$(id -u)" -ne 0 ]; then
+            echo "kelp-perf: --boot must be run as root" >&2
+            exit 1
+        fi
+        apply_profile "$(configured_profile)"
+        ;;
+    performance|balanced|powersave)
+        if [ "$(id -u)" -ne 0 ]; then
+            echo "kelp-perf: applying a profile requires root" >&2
+            exit 1
+        fi
+        apply_profile "$1" || exit $?
+        if [ "${2:-}" != "--no-persist" ]; then
+            save_profile "$1"
+        fi
+        echo "kelp-perf: applied '$1' profile"
+        ;;
+    *)
+        usage >&2
+        exit 2
+        ;;
+esac

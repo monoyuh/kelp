@@ -1,4 +1,4 @@
-# X11 desktop stack (0.6)
+# X11 desktop stack
 
 The shipped desktop is a small X11 desktop: **IceWM**, **underterm** as the
 default terminal, no display manager, no KDE/Qt, no Wayland requirement.
@@ -86,8 +86,15 @@ Staged with pinned checksums under `packages/` and enabled in
   AIGLX DRI driver search path is pinned to `/usr/lib/dri` rather than the
   cross-build dependency prefix recorded in `dri.pc`) and
   `xf86-video-fbdev` (0.5.1, `/dev/fb0` fallback).
-- **session defaults**: `kelp-desktop` (file-only overlay, in `ALL_PACKAGES`
-  and the live ISO): `/usr/bin/kelp-startx` generates evdev input sections
+- **session defaults**: `kelp-desktop` (overlay plus the small
+  `/usr/bin/kelp-install-gui` binary, in `ALL_PACKAGES` and the live ISO):
+  the **KelpAurora** flat deep-emerald IceWM theme (a colours-only theme in
+  `/usr/share/icewm/themes/KelpAurora/default.theme` with no wallpaper or
+  image decoder dependency; taskbar monitor applets off, Kelp menu and keys)
+  and the optional graphical installer front end are installed for
+  `/etc/skel` and `/root`. `kelp-install-gui` links only Xlib/Xft/fontconfig/
+  freetype already in the live image, writes a temporary mode-0600 config and
+  runs the same `/usr/bin/kelp-install` CLI. `/usr/bin/kelp-startx` generates evdev input sections
   from sysfs in a per-user writable config directory and passes it with
   `-configdir` (Xorg is built without udev, so the first pointer/keyboard are
   marked `CorePointer`/`CoreKeyboard` and all evdev sections get
@@ -103,10 +110,12 @@ Staged with pinned checksums under `packages/` and enabled in
   user has none,
   and runs `/usr/bin/startx`; `/etc/X11/xinit/xinitrc` starts
   `icewm-session`, and IceWM's `startup` hook opens underterm running
-  `fastfetch` then leaves an interactive shell in that window. IceWM
-  prefs/menu and a DejaVu Mono underterm config are installed for
+  `fastfetch` then leaves an interactive shell in that window. The KelpAurora
+  theme, prefs/menu/keys and a DejaVu Mono underterm config are installed for
   `/etc/skel` and `/root`; the taskbar CPU/memory/network/mailbox monitors
   are off by default so the idle desktop does not poll `/proc` on a timer.
+  The base image's `kelp-perf`, `kelp-zram` and `kelp-bench` helpers are on
+  the IceWM menu and Super+p/Super+z/Super+b; Super+i opens the installer.
   Naming the DRM node explicitly matters because this Xorg has neither udev
   nor PCI access to auto-discover a GPU. The installer copies the whole
   `/etc/skel` tree (including `.icewm` and `.config/underterm`) into a new

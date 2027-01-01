@@ -1,0 +1,8 @@
+# Kelp Aurora keybindings. Valid key names come from X11/keysymdef.h
+# (without the XK_ prefix; XF86 keys use the XF86 prefix, e.g. XF86AudioMute).
+key "Super+Return"          underterm
+key "Alt+Ctrl+t"            underterm
+key "Super+i"               /usr/bin/kelp-install-gui
+key "Super+p"               underterm -e /bin/sh -c "kelp-perf status; exec /bin/sh"
+key "Super+b"               underterm -e /bin/sh -c "kelp-bench; exec /bin/sh"
+key "Super+z"               underterm -e /bin/sh -c "kelp-zram status; exec /bin/sh"
