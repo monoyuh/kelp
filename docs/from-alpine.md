@@ -82,9 +82,12 @@ KelpAurora theme, `underterm`, Mesa/GLX and AMDGPU Polaris firmware plus
 `kelp-perf` profiles, `kelp-zram` and `kelp-bench`; wired DHCP, `nano`, and
 optional `wpa_supplicant`/`libnl`/`ca-certificates` packages are available
 from the repository, along with opt-in Flatpak, `dmenu`/`rofi` launchers,
-Firefox ESR and Doom packages.
+Firefox ESR, Doom, the audio stack (PulseAudio/PipeWire/WirePlumber/pavucontrol)
+and tools (btop/afetch/hyfetch/cava/VSCodium) packages. The base image remains
+ALSA-only; the audio stack is opt-in and started manually (see
+[audio-stack.md](audio-stack.md) and [tools.md](tools.md)).
 Still missing: a network manager, Wi-Fi firmware and automatic wireless
-setup, PipeWire/PulseAudio, Vulkan/RADV, Wine and 32-bit multilib. See
+setup, Vulkan/RADV, Wine and 32-bit multilib. See
 [../ROADMAP.md](../ROADMAP.md); packages are added as recipes and built in CI
 like the base ones.
 

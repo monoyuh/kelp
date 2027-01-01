@@ -43,7 +43,7 @@ Kelp is a from-scratch rebuild — not Arch, not Alpine and not a respin of anyt
 | **Your own boot chain** | Our own glibc cross-toolchain, Linux 6.18 LTS kernel, hybrid BIOS/UEFI Limine ISO, direct `root=PARTUUID` boot without an initramfs on installed systems. |
 
 > [!NOTE]
-> **Status: v0.4.0, active development.** The base system, package manager, init, kernel, live ISO, binary repository, and the X11 + **IceWM** desktop with **underterm** as the default terminal work and are tested in CI. The live session uses the lean **KelpAurora** IceWM rice and includes `kelp-perf` profiles, `kelp-zram` swap management, `kelp-bench`, and the small `kelp-install-gui` front end; `kelp-install` remains experimental (no disk encryption — intentionally traded for speed). There is no network manager, Wi-Fi firmware, Wine, PulseAudio or PipeWire yet: wired DHCP runs automatically, zram swap is enabled at boot, `nano` is the default editor, and `wpa_supplicant` is an optional package. The binary repository also carries opt-in Flatpak, `dmenu`/`rofi` launcher, Firefox ESR 153.9.0esr and Doom packages; header-only build packages and opt-in packages are not shipped in the live ISO. See [ROADMAP.md](ROADMAP.md). Kelp is deliberately **speed-first**: build-time hardening, exploit mitigations and install-time hash checks are traded away for speed and minimal overhead.
+> **Status: v0.4.0, active development.** The base system, package manager, init, kernel, live ISO, binary repository, and the X11 + **IceWM** desktop with **underterm** as the default terminal work and are tested in CI. The live session uses the lean **KelpAurora** IceWM rice and includes `kelp-perf` profiles, `kelp-zram` swap management, `kelp-bench`, and the small `kelp-install-gui` front end; `kelp-install` remains experimental (no disk encryption — intentionally traded for speed). There is no network manager, Wi-Fi firmware or Wine yet, and the base/live image has no PulseAudio or PipeWire (both are available as opt-in packages): wired DHCP runs automatically, zram swap is enabled at boot, `nano` is the default editor, and `wpa_supplicant` is an optional package. The binary repository also carries opt-in Flatpak, `dmenu`/`rofi` launcher, Firefox ESR 153.9.0esr, Doom, audio-stack and tools packages; header-only build packages and opt-in packages are not shipped in the live ISO. See [ROADMAP.md](ROADMAP.md). Kelp is deliberately **speed-first**: build-time hardening, exploit mitigations and install-time hash checks are traded away for speed and minimal overhead.
 
 <div align="center">
 
@@ -134,10 +134,19 @@ Published in the repository, kept out of the base image so offline installs stay
 | `firefox` | source-built Firefox ESR 153.9.0esr (X11/GTK3, ALSA-only, no PulseAudio/PipeWire/Wayland/D-Bus session requirement); built and published by the separate Firefox workflow, opt-in via `dive add firefox` |
 | `freedoom` | Freedoom Phase 1 and Phase 2 WAD data (for `doomgeneric`) |
 | `doomgeneric` | Doom engine with a Linux VT/framebuffer backend; install `doomgeneric` + `freedoom` for the base console |
+| `pulseaudio` | opt-in PulseAudio 17.0 sound server and `libpulse` (ALSA backend, explicit card 0 in `/etc/pulse/default.pa`); not installed in the live image. See [docs/audio-stack.md](docs/audio-stack.md) |
+| `pipewire` | opt-in PipeWire 1.6.12 daemon, `pipewire-pulse` compatibility server and SPA ALSA plugin; started manually. See [docs/audio-stack.md](docs/audio-stack.md) |
+| `wireplumber` | opt-in WirePlumber 0.5.21 session/policy manager (with packaged Lua) for PipeWire. See [docs/audio-stack.md](docs/audio-stack.md) |
+| `pavucontrol` | opt-in GTK3/gtkmm volume mixer; needs a running PulseAudio server or the `pipewire-pulse` socket. See [docs/audio-stack.md](docs/audio-stack.md) |
+| `btop` | opt-in TUI resource monitor (GPU/ROCm probes disabled). See [docs/tools.md](docs/tools.md) |
+| `afetch` | opt-in small C99 system information tool. See [docs/tools.md](docs/tools.md) |
+| `hyfetch` | opt-in Rust fetch tool using packaged `fastfetch` as backend (no bash needed). See [docs/tools.md](docs/tools.md) |
+| `cava` | opt-in console audio spectrum visualizer (ALSA, PulseAudio and PipeWire inputs). See [docs/tools.md](docs/tools.md) |
+| `vscodium` | opt-in repackaged VSCodium 1.143.17232 Electron editor (`/usr/bin/codium`, English-only, `libudev-zero`/`libcups` shims). See [docs/tools.md](docs/tools.md) |
 
-All package recipes (including the dependency stacks for Flatpak, dmenu/rofi, Firefox and Doom) are built and published by CI; `dive` pulls their dependencies automatically.
+All package recipes (including the dependency stacks for Flatpak, dmenu/rofi, Firefox, Doom, the audio stack and the tools/VSCodium) are built and published by CI; `dive` pulls their dependencies automatically.
 
-Install optional packages with `dive add wpa_supplicant`. There is no `vim`, `e2fsprogs`, `dosfstools`, `htop`, `tmux`, `python3`, `make`, `pkg-config`, `pciutils`, `usbutils`, `parted`, `iproute2`, `iwd`, `dhcpcd`, `openssh` or `git` by default: BusyBox already covers `vi`, `less`, `ip`, `mkfs.vfat`/`mke2fs`, `fdisk` and `wget`. The live desktop dependency closure does include `zlib`, `glib`, `harfbuzz` and `openssl` (via the X11/Mesa stack); `libnl`, `ca-certificates`, Flatpak and the launchers are not installed by default.
+Install optional packages with `dive add wpa_supplicant`. There is no `vim`, `e2fsprogs`, `dosfstools`, `htop`, `tmux`, `python3`, `make`, `pkg-config`, `pciutils`, `usbutils`, `parted`, `iproute2`, `iwd`, `dhcpcd`, `openssh` or `git` by default: BusyBox already covers `vi`, `less`, `ip`, `mkfs.vfat`/`mke2fs`, `fdisk` and `wget`. The live desktop dependency closure does include `zlib`, `glib`, `harfbuzz` and `openssl` (via the X11/Mesa stack); `libnl`, `ca-certificates`, Flatpak, the launchers, the audio stack and the tools packages are not installed by default.
 
 ### Using `dive`
 
@@ -266,6 +275,8 @@ ROADMAP.md        what comes after the base system
 - [Firefox stack](docs/firefox-stack.md) — GTK3/NSS/ALSA layers and the Firefox ESR package workflow
 - [Flatpak stack](docs/flatpak.md) — optional Flatpak, libostree, bubblewrap and runtime caveats
 - [Desktop launchers](docs/launchers.md) — optional dmenu and rofi packages and IceWM/underterm usage
+- [Audio stack](docs/audio-stack.md) — optional PulseAudio, PipeWire, WirePlumber and pavucontrol packages
+- [Tools and visualizer](docs/tools.md) — optional btop, afetch, hyfetch, cava and VSCodium packages
 - [Switching from Alpine](docs/from-alpine.md) — command map and design differences
 - [Roadmap](ROADMAP.md) — from solid base to X11/IceWM desktop and Wine/Steam
 
