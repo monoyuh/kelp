@@ -7,3 +7,11 @@ export VISUAL=nano
 alias ls='ls --color=auto'
 alias ll='ls -l'
 alias grep='grep --color=auto'
+# Pick up snippets installed by optional packages (for example Flatpak's
+# /etc/profile.d/flatpak.sh). The base image ships no snippets.
+if [ -d /etc/profile.d ]; then
+    for _kelp_profile in /etc/profile.d/*.sh; do
+        [ -r "$_kelp_profile" ] && . "$_kelp_profile"
+    done
+    unset _kelp_profile
+fi

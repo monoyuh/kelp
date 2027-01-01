@@ -98,6 +98,11 @@ rm -rf "$STAGE/usr/share/doc" "$STAGE/usr/share/man" \
     "$STAGE/usr/share/gtk-doc" "$STAGE/usr/share/info" \
     "$STAGE/usr/share/locale"
 rm -f "$STAGE"/usr/lib/*.la
+# These optional helpers are Python scripts; Kelp does not ship python3.
+rm -f "$STAGE/usr/bin/flatpak-bisect" "$STAGE/usr/bin/flatpak-coredumpctl"
+for f in usr/bin/flatpak-bisect usr/bin/flatpak-coredumpctl; do
+    [ ! -e "$STAGE/$f" ] || { echo "flatpak: $f was not removed" >&2; exit 1; }
+done
 find "$STAGE/usr/lib" -maxdepth 1 -type f -name 'libflatpak.so.*' \
     -exec "$TOOLCHAIN/bin/$TARGET-strip" --strip-unneeded {} +
 "$TOOLCHAIN/bin/$TARGET-strip" "$STAGE/usr/bin/flatpak"
@@ -107,7 +112,7 @@ for tool in flatpak-validate-icon flatpak-oci-authenticator flatpak-portal \
     [ -x "$f" ] || { echo "flatpak: missing usr/libexec/$tool" >&2; exit 1; }
     "$TOOLCHAIN/bin/$TARGET-strip" "$f"
 done
-for f in usr/bin/flatpak usr/bin/flatpak-bisect usr/bin/flatpak-coredumpctl \
+for f in usr/bin/flatpak \
          usr/lib/libflatpak.so.0 usr/include/flatpak/flatpak.h \
          usr/lib/pkgconfig/flatpak.pc \
          usr/libexec/flatpak-portal usr/libexec/flatpak-session-helper \

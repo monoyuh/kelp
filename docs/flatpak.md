@@ -51,7 +51,7 @@ bubblewrap, xdg-dbus-proxy or fusermount3 inside Flatpak.
 | `bubblewrap` | 0.13.1 | `/usr/bin/bwrap` with libcap; no SELinux/tests/man/completions |
 | `xdg-dbus-proxy` | 0.1.9 | `/usr/bin/xdg-dbus-proxy`; tests/man off |
 | `libostree` | 2026.8 | shared library, headers, pkg-config; curl/GPGME/OpenSSL/libarchive; no soup/SELinux/Avahi/libmount/systemd/rofiles-fuse |
-| `flatpak` | 1.18.6 | CLI, `libflatpak`, portal/session/validator/OCI helpers, D-Bus metadata, triggers, profile scripts and completions |
+| `flatpak` | 1.18.6 | CLI, `libflatpak`, portal/session/validator/OCI helpers, D-Bus metadata, triggers, profile scripts and completions; the Python-based `flatpak-bisect`/`flatpak-coredumpctl` helpers are omitted because Kelp ships no Python |
 
 Flatpak is configured with `-Dsystem_bubblewrap=/usr/bin/bwrap`,
 `-Dsystem_dbus_proxy=/usr/bin/xdg-dbus-proxy`,
@@ -106,9 +106,12 @@ store:
 - **X11 and ALSA only.** Flatpak is configured with xauth support and the
   existing X11 stack, but there is no Wayland backend, D-Bus session bus,
   PulseAudio or PipeWire. Apps that require those facilities will not run
-  correctly. The Flatpak profile script and completions are installed under
-  `/etc/profile.d` and `/usr/share`, but the IceWM session remains
-  unchanged.
+  correctly. The Flatpak profile hook is installed as
+  `/etc/profile.d/flatpak.sh`, and Kelp's `/etc/profile` sources
+  `/etc/profile.d/*.sh`, so starting a new login shell (or sourcing the file
+  manually) adds flatpak export directories to `XDG_DATA_DIRS` for IceWM and
+  rofi menus. Completions are installed under `/usr/share`; the IceWM session
+  remains unchanged.
 
 These limits are intentional for the minimal Kelp base: the Flatpak stack
 is isolated behind `dive add flatpak` and never alters the default live ISO
