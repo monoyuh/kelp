@@ -1,7 +1,8 @@
-# Firefox dependency stack (0.6 desktop)
+# Firefox dependency stack
 
 Firefox ESR is the large desktop application for 0.6. It is **not** part of
-the default base install or the live ISO yet. Kelp stays glibc-only and
+the default base install or the live ISO; the Firefox workflow publishes it
+to `pkg-repo` as an opt-in package. Kelp stays glibc-only and
 source-built: no distro browsers, no bundled Rust/Cargo downloads, and no
 default PipeWire/Flatpak/D-Bus daemon requirement. The D-Bus library and
 daemon are built only so ATK/GTK3 can link; the default IceWM/underterm
@@ -22,7 +23,7 @@ the X11 server and `kelp-desktop`. `firefox` itself stays out of
 | `dbus` | 1.16.6 | meson; libdbus-1 + dbus-daemon; systemd, SELinux, AppArmor, libaudit, X11 autolaunch, docs, tools and tests off; no bus is started by default |
 | `harfbuzz` | 15.2.0 | meson; FreeType and GObject shims enabled (`hb-ft`, `hb-gobject`); Pango needs `harfbuzz-gobject >= 4.3`; ICU/Cairo/graphite/introspection off |
 | `gdk-pixbuf` | 2.44.8 | meson; PNG loader only (`builtin_loaders=png`), JPEG/TIFF/GIF/others/thumbnailer off; GLib + libpng |
-| `cairo` | 1.18.6 | meson; PNG/zlib/FreeType/Fontconfig/Xlib-Xrender + cairo-gobject; xcb, tee, spectre, symbol lookup, tests and docs off |
+| `cairo` | 1.18.6-1 | meson; PNG/zlib/FreeType/Fontconfig/Xlib-Xrender + cairo-gobject; xcb enabled and xlib-xcb disabled (for `rofi`); tee, spectre, symbol lookup, tests and docs off |
 | `fribidi` | 1.0.18 | meson; libfribidi.so.0 only, docs/tests/CLI off; hard Pango dependency |
 | `pango` | 1.56.4 | meson; Pango/PangoCairo/PangoFT2 with GLib, Cairo, FreeType, Fontconfig, HarfBuzz and FriBidi; introspection/docs/tests/examples/libthai/sysprof/xft off |
 | `libxml2` | 2.15.4 | meson; libxml2.so.16 + tools; docs/Python/ICU/readline/debug shell off; needed by at-spi2-core |
@@ -54,7 +55,7 @@ module + Polaris firmware from `linux-firmware-amdgpu` loaded by
 `libICE libSM libXpm libXft libfontenc libXt libXmu libxkbfile`
 `dejavu-fonts`.
 
-## Firefox package (staged, separate workflow)
+## Firefox package (separate workflow)
 
 `packages/firefox/build.sh` pins Firefox ESR `153.9.0esr`
 (`ddfc6ee6a3c1ee1af70630a09e1273325dfaec3de3ee42dd56e0c5397b04fd56`) and
@@ -81,9 +82,8 @@ separately from the base package run:
   without dropping the existing base packages.
 
 The base `build.yml` publish step uses the same merge helper, so rebuilding the
-base stack preserves the separately built Firefox package. The package is not
-added to the default ISO until the workflow succeeds and the browser has been
-smoke-tested in QEMU.
+base stack preserves the separately built Firefox package. The package is
+opt-in and is not added to the default ISO.
 
 ## Current defaults
 

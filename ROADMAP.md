@@ -16,8 +16,10 @@ that can replace an Alpine or Arch install for gaming and general use.
       services, respawn with backoff, orphan reaping, poweroff on signal.
 - [x] Linux 6.18 LTS kernel package (BORE scheduler, PREEMPT_DYNAMIC,
       HZ=1000, THP always, MGLRU, io_uring, FUSE passthrough, ntsync,
-      zram/zstd, EFI, virtio, common drivers as modules, `-O3`, mitigations
-      and KASLR disabled, CachyOS-style runtime VM/scheduler tuning).
+      zram/zstd, EFI, virtio; wired NIC, USB/PS2 input and AHCI/NVMe/USB
+      storage built in; HDA/USB audio and Wi-Fi as modules; `-O3`,
+      mitigations and KASLR disabled, CachyOS-style runtime VM/scheduler
+      tuning).
 - [x] Base packages: glibc, gcc-runtime, busybox, limine, dive,
       kelp-init, kelp-install, kernel, kelp-base.
 - [x] Live ISO (Limine hybrid BIOS/UEFI, zstd cpio initramfs) + QEMU smoke
@@ -57,7 +59,7 @@ that can replace an Alpine or Arch install for gaming and general use.
       `/etc/securetty`, `/etc/skel`, and getty switched to `/bin/login`.
 - [x] `--config FILE` scripted installer mode (`key=value`, CLI overrides).
 - [x] zram swap at boot (zstd, 50% RAM capped at 4 GiB, `/etc/kelp/zram.conf`).
-- [ ] Installer follow-ups: module loading (`modprobe`) checks for NIC/audio
+- [ ] Installer follow-ups: additional `modprobe` checks for NIC/Wi-Fi
       modules on installed boot, resize/grow root. Disk encryption is not
       planned: Kelp trades security for speed.
 - [x] CI install test (`scripts/install-test.py`): install to a sparse disk in
@@ -81,11 +83,13 @@ that can replace an Alpine or Arch install for gaming and general use.
       opt-in), `ncurses`, and `nano` (default editor, pulled in by
       `kelp-base`), then `kmod` to load Wi-Fi/audio modules on installed
       boot, and `curl` for HTTPS downloads with real certificate validation.
-      No `vim`, `zlib`, `e2fsprogs`, `dosfstools`, `htop`, `tmux`, `less`,
+      No `vim`, `e2fsprogs`, `dosfstools`, `htop`, `tmux`, `less`,
       `python3`, `make`, `pkg-config`, `pciutils`, `usbutils`, `parted`,
       `iproute2`, `iwd`, `dhcpcd`, `openssh` or `git` by default: BusyBox
       already covers `vi`, `less`, `ip`, `mkfs.vfat`/`mke2fs`, `fdisk` and
-      `wget`, and anything else is optional user-installed software.
+      `wget`, and anything else is optional user-installed software. The live
+      desktop dependency closure does pull in `zlib`, `glib`, `harfbuzz` and
+      `openssl`; base-only roots stay smaller.
 - [ ] Multi-user bits: `shadow` (passwd/useradd/chage), PAM optional, proper
       `/etc/skel`, default user creation at install.
 - [ ] Repository tooling: `dive repo-add` helper for local builds, delta or
@@ -98,37 +102,30 @@ that can replace an Alpine or Arch install for gaming and general use.
 Decision: the shipped desktop is **IceWM** on X11 — lightweight, familiar
 and far below the RAM budget. No KDE/Qt desktop stack, no Wayland requirement.
 
-- [ ] Mesa + DRM drivers (i915, amdgpu, nouveau) as packages; firmware blobs
-      (`linux-firmware` split by vendor, or on-demand) clearly separated from
-      the free base. Re-enable the kernel GPU drivers now that X11/Mesa are
-      coming.
-- [ ] X11 stack from source: `xorgproto`, `libXau`/`libXdmcp`/`libxcb`,
-      `libX11`/`libXext`/`libXft`/`libXrender`/`libXpm`, `xkbcommon`/`xkbdata`,
-      `xkbcomp`, `xorg-server` (modesetting + evdev + kbd drivers),
-      `libinput`/`libevdev`, `fontconfig` + DejaVu/Iosevka fonts,
-      `xinit`/`startx` helper.
-- [ ] **IceWM** package as the default session (plus a small default theme,
-      menu and `~/.icewm` prefs), **underterm** (`underterm-x11`, pin v1.8.0)
-      as the default terminal — MIT, CPU-drawn with no GPU requirement,
-      ~5–6 MB PSS idle, true colour, ligatures, kitty graphics and 100k
-      scrollback — packaged with the X11 stack once `pixman`, `freetype`,
-      `harfbuzz`, `imlib2`, `libpng` and `libxkbcommon` are in the repo;
-      `st`/`xterm` only as a fallback. Plus `xterm`-compatible clipboard
-      tooling and a minimal X11 screenshot tool as needed. Recipe is staged
-      in `packages/underterm/` (pinned v1.8.0, X11 build, `underterm`
-      symlink and terminfo) and stays out of `ALL_PACKAGES` until the X11
-      dependency recipes exist.
-- [ ] Icon/theme basics and a menu wired to installed `.desktop` entries;
-      no display manager required — start the session from the tty with
-      `kelp-startx` via a small Rust launcher, with raw `xinit`/`startx`
-      remaining the fallback for manual configs.
-- [ ] Audio: ALSA userspace (`alsa-lib` + `alsa-utils`) first, then
-      `pipewire` + `wireplumber` optional; HDA/USB audio modules loaded via
-      modprobe on installed boot.
-- [ ] Input: libinput, xkbcommon, keyd or kmonad optional.
-- [ ] Performance pass against the RAM/storage budget: idle target around
-      200 MB with IceWM, session/daemon model documented, zram swap enabled by
-      default on low-RAM machines.
+- [x] AMDGPU kernel module + Polaris firmware package, loaded by
+      `/etc/kelp/rc`; Mesa 26.3.3 with radeonsi/ACO plus softpipe fallback
+      and X11 GLX/EGL/GBM (no libglvnd, no Vulkan yet). Intel `i915` and
+      NVIDIA `nouveau` remain disabled.
+- [x] X11 stack from source: `xorgproto`, `libXau`/`libXdmcp`/`libxcb`,
+      `libX11`/`libXext`/`libXft`/`libXrender`/`libXpm`, `xkeyboard-config`,
+      `xkbcomp`, `xorg-server` (modesetting + evdev + fbdev drivers),
+      `libevdev`, `fontconfig` + DejaVu fonts, `xinit`/`startx` helper.
+- [x] **IceWM** as the default session (with default theme, menu and
+      `/etc/skel/.icewm` prefs), **underterm** as the default terminal
+      (`underterm-x11` v1.8.0, CPU-drawn, true colour, ligatures, kitty
+      graphics and scrollback), and `kelp-desktop` in `ALL_PACKAGES` and the
+      live ISO.
+- [x] Session entry point `kelp-startx` with per-session evdev input
+      configuration, DRM card selection/fallback to fbdev, and default
+      IceWM/underterm setup; bare `startx` skips the generated input config.
+- [x] Opt-in `dmenu` and `rofi` launchers (with xcb-util, libxkbcommon and
+      startup-notification) built and published, outside the default session.
+- [x] ALSA-only userspace (`alsa-lib`) and HDA/USB audio modules probed by
+      `/etc/kelp/rc`; no PulseAudio/PipeWire in the base image.
+- [ ] Remaining 0.6 polish: Intel/NVIDIA GPU drivers, hardware video
+      acceleration (VA-API), Vulkan/RADV, a dynamic `.desktop` menu wired to
+      installed entries, clipboard/screenshot tools, optional `keyd`/`kmonad`,
+      and a measured idle-RAM/performance pass.
 
 ## 0.7 — gaming and compatibility (why glibc)
 

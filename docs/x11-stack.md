@@ -1,12 +1,12 @@
-# 0.6 X11 desktop stack plan
+# X11 desktop stack (0.6)
 
-The 0.6 target is a small X11 desktop: **IceWM**, **underterm** as the
+The shipped desktop is a small X11 desktop: **IceWM**, **underterm** as the
 default terminal, no display manager, no KDE/Qt, no Wayland requirement.
-This note records the build order and package names so the recipes can be
-added without guessing dependencies. The 0.6 desktop chain is staged in
-`ALL_PACKAGES` for the desktop test ISO; the base install still only pulls
-`kelp-base` and `kernel` (the live image adds `fastfetch` and `kelp-desktop`,
-which pulls the X11/IceWM/underterm stack).
+This note records the build order and package names used to assemble it.
+The desktop chain is enabled in `ALL_PACKAGES` and baked into the live ISO via
+`kelp-desktop`; `kelp-install` copies the live rootfs, so installed systems
+also get the desktop. A bare root can still be assembled manually with
+`dive --root ... add kelp-base kernel`.
 
 ## Build-time helpers (CI only, not shipped)
 
@@ -137,7 +137,7 @@ writes its log under `~/.local/state/xorg/Xorg.0.log`.
 
 | Package | Build system | Notes |
 | --- | --- | --- |
-| `zlib` | autotools/configure | common compression dependency; already needed by future IMG/browser stack |
+| `zlib` | autotools/configure | common compression dependency; needed by the X11/Mesa and Firefox stacks |
 | `libpng` | autotools/CMake | zlib |
 | `expat` | autotools/CMake | fontconfig XML parser |
 | `freetype` | autotools/meson | zlib + libpng; disable optional brotli/bzip2 unless needed |
@@ -166,7 +166,7 @@ generation hook/startup step. `underterm` uses fontconfig names such as
 | `libxshmfence`, `libXxf86vm` | autotools | Mesa DRI3/GLX loader dependencies |
 | `mesa` | meson | 26.3.3; radeonsi (ACO, no LLVM) + softpipe, X11 GLX/EGL/GBM, no libglvnd, no Vulkan/RADV |
 | `xorg-server` | autotools/meson | modesetting + evdev/kbd drivers + glamor + GLX DRI + DRI2/DRI3, no udev; installs `/usr/bin/Xorg`; symlink/launcher provides `X` |
-| `xinit`/`startx` | autotools | `startx` helper or tiny Rust launcher in Kelp 0.6 |
+| `xinit`/`startx` | autotools | `startx` helper; the supported session entry point is `kelp-startx` |
 
 Xorg needs `/var/lib/xkb` or `/tmp` writable for compiled keymaps. The
 kernel enables QEMU's bochs and virtio-gpu DRM drivers plus simpledrm, so the
@@ -222,26 +222,22 @@ the AMDGPU/radeonsi stack above. Intel (`i915`) and NVIDIA (`nouveau`) GPU
 drivers, hardware video acceleration (VA-API) and Vulkan/RADV are still
 deferred.
 
-## Suggested first CI milestone
+## Implementation milestones
 
-1. Build and package `xorgproto` through `libxcb`/`libX11` and a minimal
+1. Built and enabled `xorgproto` through `libxcb`/`libX11` and the
    `freetype`/`fontconfig`/`libXft` chain.
-2. Build `libxcvt`, `libevdev`, `mtdev`, `xorg-server` 26.1 and
-   `xf86-input-evdev`/`xf86-video-fbdev`, then run a QEMU smoke boot.
-   Note that `xorg-server` needs `openssl` staged before it for
-   `-Dsha1=libcrypto`, `libpciaccess` for `xf86Pci.h`/modesetting/fbdev, and
+2. Built and enabled `libxcvt`, `libevdev`, `mtdev`, `xorg-server` 26.1 and
+   `xf86-input-evdev`/`xf86-video-fbdev`, and added a QEMU desktop smoke boot.
+   `xorg-server` needs `openssl` staged before it for `-Dsha1=libcrypto`,
+   `libpciaccess` for `xf86Pci.h`/modesetting/fbdev, and
    `libxcvt`/`libdrm`/`pixman`/`libXfont2`/`libxkbfile`/`xkbcomp`/
    `xkeyboard-config` all precede it.
-3. Enable `underterm` and `icewm`, test `kelp-startx` from the tty in QEMU
-   (bare `startx` skips the generated evdev input config and breaks input
-   without udev), then add the 0.6 session launcher and default `~/.icewm`
-   configuration.
+3. Enabled `underterm` and `icewm`, added `kelp-startx` (bare `startx` skips
+   the generated evdev input config and breaks input without udev), and
+   installed default IceWM/underterm configuration for `/etc/skel` and
+   `/root`.
 
-The whole 0.6 chain is now enabled in `ALL_PACKAGES` (CI validates it) and
-`kelp-desktop` is baked into the live ISO; `kelp-install` copies the live
-rootfs, so installed systems also get the desktop. A bare root can still be
-assembled manually with `dive --root ... add kelp-base kernel`, and the
-desktop can be reinstalled with `dive add kelp-desktop`.
+The desktop can be reinstalled on a running system with `dive add kelp-desktop`.
 
 ## Optional: Doom on the base console
 

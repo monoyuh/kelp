@@ -142,7 +142,7 @@ dive search                     # list available packages
 dive info nano                  # details for one package
 dive add wpa_supplicant         # install (dependencies resolved first)
 dive upgrade                    # upgrade everything installed (never downgrades)
-dive del hello                  # remove (refuses to break dependencies)
+dive del wpa_supplicant         # remove (refuses to break dependencies)
 dive list                       # installed packages
 dive files nano                 # files owned by a package
 dive verify                     # check installed files still exist (no hashing)
@@ -192,7 +192,7 @@ Traditional FHS, not merged-`/usr`: real `/bin`, `/sbin`, `/lib64`, `/usr/lib`. 
 
 ## Build it yourself
 
-Nothing is compiled on your machine unless you ask for it. For development, use the devcontainer (`.devcontainer/devcontainer.json`, works with Codespaces) or an Ubuntu 24.04/Debian host with Rust, `xorriso`, `cpio`, `zstd` and `qemu-system-x86`; a full package build also needs the host tools installed by [`.github/workflows/build.yml`](.github/workflows/build.yml) (pinned Meson 1.7.2 in a venv, `ninja`, `cmake`, `pkg-config`, `gperf`, `gettext`, `gyp`, `tcl`, GLib host tools, and the C toolchain packages).
+Nothing is compiled on your machine unless you ask for it. For development, use the devcontainer (`.devcontainer/devcontainer.json`, works with Codespaces) or an Ubuntu 24.04/Debian host with Rust, `xorriso`, `cpio`, `zstd` and `qemu-system-x86`; a full package build also needs the host packages installed by [`.github/workflows/build.yml`](.github/workflows/build.yml) (including `bc`, `flex`, `bison`, `libelf-dev`, `libssl-dev`, `kmod`, `xz-utils`, `bzip2`, `lzip`, `gcc`, `make`, `ccache`, `pkg-config`, `ncurses-bin`, `perl`, `cmake`, `gperf`, `gettext`, `gyp`, `tcl`, GLib host tools, and pinned Meson 1.7.2 with `mako`, `PyYAML` and `packaging` in a venv).
 
 ```sh
 ./toolchain/build.sh        # binutils, headers, GCC 1, glibc, GCC 2 -> build/toolchain

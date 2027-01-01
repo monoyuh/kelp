@@ -168,10 +168,11 @@ serving it.
 
 ### Mirroring the official `pkg-repo`
 
-The `pkg-repo` branch is replaced on every successful `main` build with the
-current `index.json` plus `x86_64/*.prg`. To run a read-only mirror, check
-out that branch periodically and serve the directory with any static file
-server:
+On every successful `main` build, the freshly built `index.json` plus
+`x86_64/*.prg` are merged into the `pkg-repo` branch: new entries overwrite
+same-name packages, while separately built packages such as Firefox are
+preserved. To run a read-only mirror, check out that branch periodically and
+serve the directory with any static file server:
 
 ```sh
 git clone --depth 1 --branch pkg-repo https://github.com/monoyuh/kelp.git kelp-mirror
