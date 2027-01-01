@@ -78,8 +78,9 @@ Notes:
   reserved for glibc's loader and libc. `/lib64/ld-linux-x86-64.so.2` is the
   interpreter.
 - `scripts/build-packages.sh` packs a runtime-only copy of `STAGE` after the
-  script returns (see "How packing works"); an empty build stage is an error,
-  and a package with no runtime files left after filtering is skipped.
+  script returns (see "How packing works"); an empty build stage is an error.
+  Header-only packages left with no runtime files fall back to packing the
+  full stage.
 - `STAGE` may contain headers, static libraries, pkg-config files and other
   build-time development files: later recipes see them through
   `stage_deps_prefix`, but they are filtered out of the `.prg`.
@@ -108,10 +109,11 @@ later recipes):
 
 Kelp has no compiler on target, so `.prg` packages ship runtime files only;
 licenses, docs, locales, terminfo, fonts and other runtime data are kept.
-`installed_size` in the index entry is computed from the filtered tree. A
-package with no runtime files at all (for example the header-only build
-dependencies `xorgproto` and `xtrans`) is not packed and simply logged as
-skipped.
+`installed_size` in the index entry is computed from the filtered tree. If
+filtering leaves no runtime files at all (the header-only build dependencies
+`xorgproto` and `xtrans`), the package is packed from the full unfiltered build
+stage with a log message instead, so `scripts/stage-repo.sh` consumers such as
+the Firefox workflow can still stage it from the published repository.
 
 ```
 build/repo/

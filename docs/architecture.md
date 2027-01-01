@@ -97,10 +97,11 @@ Packages ship runtime files only: `scripts/build-packages.sh` packs a
 filtered copy of each staged tree (`build/work/pack/<pkg>`) with headers,
 static libraries, libtool archives, pkg-config/CMake/aclocal metadata,
 GIR/Vala files and `/usr/lib` startup/object files removed. The full stage in
-`build/work/stage/<pkg>` is left untouched for later recipes, and build-only
-packages with no remaining runtime files (such as `xorgproto` and `xtrans`)
-are skipped instead of being published. Installed size in the index reflects
-the filtered runtime tree.
+`build/work/stage/<pkg>` is left untouched for later recipes. Header-only
+packages left with no runtime files (such as `xorgproto` and `xtrans`) are
+packed from the full build stage instead, keeping them available to
+`stage-repo.sh` consumers like the Firefox workflow. Installed size in the
+index reflects whichever tree was packed.
 
 Extraction rules in `dive`:
 

@@ -24,8 +24,8 @@ later recipes link against earlier `$WORK/stage/<pkg>` trees):
 
 | Package | Upstream role | Build system | Notes |
 | --- | --- | --- | --- |
-| `xorgproto` | X11 protocol headers | autotools/meson | headers only, installs into `/usr/include/X11`; `--enable-legacy` keeps `XKBgeom.h` for libX11 and all protocol `.pc` files; build-only, filtered out of runtime packages so no `.prg` is published |
-| `xtrans` | X transport headers | autotools | header/script package needed by Xlib/xcb; build-only, no runtime `.prg` |
+| `xorgproto` | X11 protocol headers | autotools/meson | headers only, installs into `/usr/include/X11`; `--enable-legacy` keeps `XKBgeom.h` for libX11 and all protocol `.pc` files; build-only, packed from the full stage (not runtime-filtered) for build-time consumers |
+| `xtrans` | X transport headers | autotools | header/script package needed by Xlib/xcb; build-only, packed from the full stage (not runtime-filtered) |
 | `libXau` | X authorization | autotools | needed by libxcb/libX11 |
 | `libXdmcp` | display manager control protocol | autotools | needed by libxcb/libX11 |
 | `xcbproto` | XML protocol descriptions | autotools/meson | installs `/usr/share/xcb`; libxcb build uses it |

@@ -100,7 +100,7 @@ kelp-install-gui               # X11 front end (also from the IceWM menu)
 
 A `.prg` package is a zstd-compressed tar archive of files relative to `/`, produced reproducibly (sorted entries, fixed mtime, root ownership). Repositories are static: `index.json` (format 1) plus one archive per package under `x86_64/`.
 
-Packages ship runtime files only: since Kelp has no compiler on target, `scripts/build-packages.sh` strips headers, static libraries, libtool archives, pkg-config metadata, startup/object files and similar build-time development files from a copy of each staged tree before packing (the full tree stays in `build/work/stage` for later recipes). Build-only packages whose runtime tree is empty, such as `xorgproto` and `xtrans`, are not published as `.prg`.
+Packages ship runtime files only: since Kelp has no compiler on target, `scripts/build-packages.sh` strips headers, static libraries, libtool archives, pkg-config metadata, startup/object files and similar build-time development files from a copy of each staged tree before packing (the full tree stays in `build/work/stage` for later recipes). Header-only build packages whose filtered runtime tree would be empty, such as `xorgproto` and `xtrans`, fall back to packing the full build stage (headers and pkg-config files) so build-time consumers such as the Firefox workflow can still stage them from the repository.
 
 ### Core packages
 
@@ -120,7 +120,7 @@ Packages ship runtime files only: since Kelp has no compiler on target, `scripts
 | `ncurses` | `libncursesw` runtime and common terminfo entries |
 | `fastfetch` | system information tool (minimal build with Kelp logo); included in the live image |
 
-The live ISO installs `kelp-base`, `kernel`, `fastfetch` and `kelp-desktop`. `kelp-desktop` pulls in Xorg 26.1, `xf86-input-evdev`, `xf86-video-fbdev`, `xinit`, IceWM 4.2.0 with the KelpAurora theme, underterm 1.8.0, DejaVu fonts, `xkeyboard-config`, `glxcheck`, `kelp-install-gui`, Mesa 26.3.3 (radeonsi/ACO plus softpipe fallback, X11 GLX/EGL/GBM, no libglvnd or Vulkan) and their runtime X11/Mesa dependency tree (zlib, glib, harfbuzz, openssl, X libraries, etc.). Header-only build packages (`xorgproto`, `xcb-proto`, `xtrans`) and opt-in packages are never installed into the live rootfs; `xorgproto` and `xtrans` are build-only and produce no runtime `.prg` at all.
+The live ISO installs `kelp-base`, `kernel`, `fastfetch` and `kelp-desktop`. `kelp-desktop` pulls in Xorg 26.1, `xf86-input-evdev`, `xf86-video-fbdev`, `xinit`, IceWM 4.2.0 with the KelpAurora theme, underterm 1.8.0, DejaVu fonts, `xkeyboard-config`, `glxcheck`, `kelp-install-gui`, Mesa 26.3.3 (radeonsi/ACO plus softpipe fallback, X11 GLX/EGL/GBM, no libglvnd or Vulkan) and their runtime X11/Mesa dependency tree (zlib, glib, harfbuzz, openssl, X libraries, etc.). Header-only build packages (`xorgproto`, `xcb-proto`, `xtrans`) and opt-in packages are never installed into the live rootfs; `xorgproto` and `xtrans` are build-only and keep publishing their full staged headers for build-time consumers.
 
 ### Optional packages
 

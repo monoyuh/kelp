@@ -121,11 +121,13 @@ for pkg in "${packages[@]}"; do
     pack_stage="$WORK/pack/$pkg"
     prepare_runtime_stage "$stage" "$pack_stage"
     # Header-only build dependencies such as xorgproto and xtrans have no
-    # runtime payload at all, so there is nothing to publish for them. Check
-    # for files/symlinks because empty directories may be left by filtering.
+    # runtime payload once filtered. Fall back to the full build stage so
+    # they keep being published and consumers such as the Firefox workflow
+    # can stage them from pkg-repo via stage-repo.sh. Check for files/symlinks
+    # because removing usr/include can leave empty directories behind.
     if [ -z "$(find "$pack_stage" \( -type f -o -type l \) -print -quit)" ]; then
-        log "Skipping $pkg $PKG_VERSION: build-only package, no runtime files"
-        continue
+        log "$pkg: header-only package, packing full build stage for stage-repo consumers"
+        pack_stage="$stage"
     fi
     bash "$ROOT/scripts/pack-package.sh" \
         "$pkg" "$PKG_VERSION" "${PKG_DESCRIPTION:-}" "${PKG_LICENSE:-}" \
