@@ -1,7 +1,7 @@
 {
   "format": 1,
   "arch": "x86_64",
-  "generated": "2026-12-31T07:08:30Z",
+  "generated": "2027-01-01T05:24:27Z",
   "packages": [
     {
       "name": "alsa-lib",
@@ -13,8 +13,27 @@
       ],
       "installed_size": 2131665,
       "package_size": 616220,
-      "sha256": "10ca7752b1706abba4355b88598ae143bd7a51347d07d9ee34cdf9a46a58d238",
+      "sha256": "24a8e454e8c80730937a9a93f0eab8fd276773ff0b51ec5261fa7312d368dfd6",
       "path": "x86_64/alsa-lib-1.2.16.1.prg"
+    },
+    {
+      "name": "appstream",
+      "version": "1.2.4",
+      "description": "AppStream metadata library and appstreamcli",
+      "license": "LGPL-2.1-or-later",
+      "depends": [
+        "glibc",
+        "glib",
+        "curl",
+        "libxml2",
+        "libfyaml",
+        "libxmlb",
+        "zstd"
+      ],
+      "installed_size": 1182316,
+      "package_size": 352484,
+      "sha256": "fb1a89609bd2e9d1f6743113728f682320b4399efcfd30f657c1b2183cd7724b",
+      "path": "x86_64/appstream-1.2.4.prg"
     },
     {
       "name": "at-spi2-core",
@@ -32,9 +51,23 @@
         "libXtst"
       ],
       "installed_size": 2428416,
-      "package_size": 487568,
-      "sha256": "681a1982624a969bb756c10d2e51b0cb5a1a582a22bef961fd14a4f83e17374a",
+      "package_size": 487502,
+      "sha256": "6d3c8dce59364f51d81c8301f7519e9d36088159acd76f44d76535a65ad36307",
       "path": "x86_64/at-spi2-core-2.62.2.prg"
+    },
+    {
+      "name": "bubblewrap",
+      "version": "0.13.1",
+      "description": "bubblewrap unprivileged sandbox helper (bwrap)",
+      "license": "LGPL-2.1-or-later",
+      "depends": [
+        "glibc",
+        "libcap"
+      ],
+      "installed_size": 85160,
+      "package_size": 32826,
+      "sha256": "7612b5982d58fed294a4fe957ed71a90812d64cec941f0d03702fbd931f7cb7f",
+      "path": "x86_64/bubblewrap-0.13.1.prg"
     },
     {
       "name": "busybox",
@@ -45,8 +78,8 @@
         "glibc"
       ],
       "installed_size": 1426896,
-      "package_size": 754591,
-      "sha256": "00b020d9262599a13ebd1c40a7f746985f13d01085971791fbd241ab7d62c200",
+      "package_size": 754592,
+      "sha256": "4f3026fd3406fd752a1a2936ab49ac5b83a6413ac11510fb259d3a9c6b626eea",
       "path": "x86_64/busybox-1.38.0.prg"
     },
     {
@@ -62,8 +95,8 @@
     },
     {
       "name": "cairo",
-      "version": "1.18.6",
-      "description": "2D graphics library (PNG, FreeType, Fontconfig, Xlib and GObject backends)",
+      "version": "1.18.6-1",
+      "description": "2D graphics library (PNG, FreeType, Fontconfig, Xlib, XCB and GObject backends)",
       "license": "LGPL-2.1-only OR MPL-1.1",
       "depends": [
         "glibc",
@@ -72,15 +105,32 @@
         "freetype",
         "fontconfig",
         "pixman",
+        "libxcb",
         "libX11",
         "libXext",
         "libXrender",
         "glib"
       ],
-      "installed_size": 2155720,
-      "package_size": 811685,
-      "sha256": "e4b12dd1f132089fff00302f79a5f31e015ae9de7bd9bcf15334a21f68f01720",
-      "path": "x86_64/cairo-1.18.6.prg"
+      "installed_size": 2254901,
+      "package_size": 852055,
+      "sha256": "e713dd193e2057eacfaafc6d750c67e9d3628bbc04415da48e2cf55ee38b9859",
+      "path": "x86_64/cairo-1.18.6-1.prg"
+    },
+    {
+      "name": "curl",
+      "version": "8.24.0",
+      "description": "libcurl HTTP/TLS transfer library (shared lib, headers, pkg-config)",
+      "license": "curl",
+      "depends": [
+        "glibc",
+        "zlib",
+        "openssl",
+        "ca-certificates"
+      ],
+      "installed_size": 1126131,
+      "package_size": 412424,
+      "sha256": "718cf48a76ecf71af96d08618aba332234fcde7c5b62713c072ff284b3d209c6",
+      "path": "x86_64/curl-8.24.0.prg"
     },
     {
       "name": "dbus",
@@ -92,8 +142,8 @@
         "expat"
       ],
       "installed_size": 862281,
-      "package_size": 283087,
-      "sha256": "8bf329136bcec180d1a7f1b86d074c2356e35f3d4c8465bdd58a10ac61ba6d38",
+      "package_size": 283086,
+      "sha256": "cf4625635458b7f65b62eeefab0d42fc432ee906b38a6bb73f778c4c616facbf",
       "path": "x86_64/dbus-1.16.6.prg"
     },
     {
@@ -111,17 +161,34 @@
     },
     {
       "name": "dive",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "description": "dive \u2014 Kelp package manager (fast binary .prg installs)",
       "license": "GPL-3.0-or-later",
       "depends": [
         "glibc",
         "gcc-runtime"
       ],
-      "installed_size": 2804296,
-      "package_size": 1190080,
-      "sha256": "01bd02eead89f52f7ab9ac395b378a74c402845fb6bd04550bd4999773b42fe7",
-      "path": "x86_64/dive-0.3.0.prg"
+      "installed_size": 2807416,
+      "package_size": 1190910,
+      "sha256": "188760291dbde89f135397d758219bc42ddd093281312ca4a706d038448a30f1",
+      "path": "x86_64/dive-0.3.1.prg"
+    },
+    {
+      "name": "dmenu",
+      "version": "5.4",
+      "description": "Dynamic menu for X11 (dmenu) with stest helper",
+      "license": "MIT",
+      "depends": [
+        "glibc",
+        "libX11",
+        "libXinerama",
+        "libXft",
+        "fontconfig"
+      ],
+      "installed_size": 55152,
+      "package_size": 15740,
+      "sha256": "e50ff574fa35fff3290fb83d3d54e5626666588b2aa839d71b022c4c9d9511ee",
+      "path": "x86_64/dmenu-5.4.prg"
     },
     {
       "name": "doomgeneric",
@@ -133,7 +200,7 @@
       ],
       "installed_size": 549709,
       "package_size": 222856,
-      "sha256": "c21c56fa0c5396078090f8f1cb171773aa52a160a8db3113b18cb57b5ab534f4",
+      "sha256": "b41eebd7aa40daa6b342e1c45379b5a78af004022050c12e4c67ca9b03a3aef2",
       "path": "x86_64/doomgeneric-e257a095.prg"
     },
     {
@@ -146,7 +213,7 @@
       ],
       "installed_size": 322810,
       "package_size": 108465,
-      "sha256": "19c901e7bf4059c48dc848e37b2ff1fa4cf2062fc28042ad65aa46bb2d3fb333",
+      "sha256": "cd2a15a06ec0d8c591e915660d3928cd2b1c77f404c4773fb9e469b6404f51c1",
       "path": "x86_64/expat-2.11.0.prg"
     },
     {
@@ -158,8 +225,8 @@
         "glibc"
       ],
       "installed_size": 2281899,
-      "package_size": 725463,
-      "sha256": "c90f4c24e64bef1b87ca3293431928aec44df74763a3ff1a3f4bc641f070f306",
+      "package_size": 725456,
+      "sha256": "4cb1964153453dabc0d9272a31f85d62218a5b21fec1e387402401fc40ed6d6d",
       "path": "x86_64/fastfetch-2.73.1.prg"
     },
     {
@@ -213,6 +280,37 @@
       "path": "x86_64/firefox-153.9.0esr.prg"
     },
     {
+      "name": "flatpak",
+      "version": "1.18.6",
+      "description": "Flatpak application sandboxing framework (flatpak CLI, libflatpak, helpers)",
+      "license": "LGPL-2.1-or-later",
+      "depends": [
+        "glibc",
+        "glib",
+        "gdk-pixbuf",
+        "libcap",
+        "libarchive",
+        "curl",
+        "ca-certificates",
+        "libxml2",
+        "xz",
+        "zstd",
+        "libostree",
+        "json-glib",
+        "appstream",
+        "libseccomp",
+        "libXau",
+        "xauth",
+        "fuse3",
+        "bubblewrap",
+        "xdg-dbus-proxy"
+      ],
+      "installed_size": 5726116,
+      "package_size": 1160043,
+      "sha256": "509ce02188406e9fd20ab7720c7d5e3925c8f3b6972121f261df48582092924a",
+      "path": "x86_64/flatpak-1.18.6.prg"
+    },
+    {
       "name": "fontconfig",
       "version": "2.16.0",
       "description": "Fontconfig font discovery/configuration library and fc-* tools",
@@ -223,8 +321,8 @@
         "freetype"
       ],
       "installed_size": 692188,
-      "package_size": 197973,
-      "sha256": "1f6cf8bf32ee4ec2d3432062eb140712ad55e59a54609fe22d3c0e2ea48a1590",
+      "package_size": 197968,
+      "sha256": "4c6cce5c638925a60664484aedd214c65224ecdcbfa28970f230fde3bedc1dcb",
       "path": "x86_64/fontconfig-2.16.0.prg"
     },
     {
@@ -250,7 +348,7 @@
       ],
       "installed_size": 1918120,
       "package_size": 622832,
-      "sha256": "9acec8a68c4b8799dfff1590c85dd8bf9fcc00229ed3bfab13534e26ba5eb240",
+      "sha256": "609587610654c86d9a29fc3187ed8c28043156e37e9c4a7fbd3734c9f929a80a",
       "path": "x86_64/freetype-2.15.0.prg"
     },
     {
@@ -262,9 +360,22 @@
         "glibc"
       ],
       "installed_size": 217635,
-      "package_size": 42136,
-      "sha256": "84318654041e804ecd768a818bce236cc80b68a1deb3a2899360ae05fee41f6f",
+      "package_size": 42134,
+      "sha256": "5d5d8a8aa9262dfcf1d9b96fc1c1640662650d538ac616db78f3ecbca6149018",
       "path": "x86_64/fribidi-1.0.18.prg"
+    },
+    {
+      "name": "fuse3",
+      "version": "3.18.3",
+      "description": "libfuse3, fusermount3 and mount.fuse3",
+      "license": "GPL-2.0-only AND LGPL-2.1-only",
+      "depends": [
+        "glibc"
+      ],
+      "installed_size": 615891,
+      "package_size": 146304,
+      "sha256": "898b37aa84ef0c2de99aa6606b3bd4c4ee905fecaaa552caea028274eedde5bd",
+      "path": "x86_64/fuse3-3.18.3.prg"
     },
     {
       "name": "gcc-runtime",
@@ -276,7 +387,7 @@
       ],
       "installed_size": 27743421,
       "package_size": 7908959,
-      "sha256": "7c10052add4b14477af32bae01b53dafd920111d8cb3de75299cc2a9323e95c6",
+      "sha256": "1816e906df449c245970de4195772e1a90749e387962959e6339bbb0d9d8eb77",
       "path": "x86_64/gcc-runtime-16.2.0.prg"
     },
     {
@@ -292,7 +403,7 @@
       ],
       "installed_size": 2791725,
       "package_size": 471357,
-      "sha256": "dca7e594fc2b2f0ee4346f711576689f5952c3593072c02d8cbae151883e3232",
+      "sha256": "ef11f05a263d0efe832d2f3545fee68b3a60ff9b03f1f13bf5631a6dd28498c0",
       "path": "x86_64/gdk-pixbuf-2.44.8.prg"
     },
     {
@@ -307,8 +418,8 @@
         "zlib"
       ],
       "installed_size": 8694455,
-      "package_size": 2106526,
-      "sha256": "62d70080ef1725bf8aaea28a85cfcf3bc119112e7bf38ae9d700af2257288c76",
+      "package_size": 2106441,
+      "sha256": "695e48131730ae931477e75bfd74fda84db7891fa3ffdc8b9ba3a0208ecf9927",
       "path": "x86_64/glib-2.90.3.prg"
     },
     {
@@ -324,7 +435,7 @@
     },
     {
       "name": "glxcheck",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "description": "Tiny GLX client that verifies Mesa/GLX rendering (used by smoke tests)",
       "license": "MIT",
       "depends": [
@@ -334,8 +445,23 @@
       ],
       "installed_size": 14608,
       "package_size": 3222,
-      "sha256": "a325b7a769c631deee80c12ccad0368c15ac7c9d02c3f1ff7be515e446aa1cdd",
-      "path": "x86_64/glxcheck-0.3.0.prg"
+      "sha256": "7b2dabebcf9d522fa6ae00836fe06c11d09a198d1379898c6b16df0c2eba4c68",
+      "path": "x86_64/glxcheck-0.4.0.prg"
+    },
+    {
+      "name": "gpgme",
+      "version": "2.0.1",
+      "description": "GPGME library (shared lib, header, pkg-config)",
+      "license": "LGPL-2.1-or-later",
+      "depends": [
+        "glibc",
+        "libgpg-error",
+        "libassuan"
+      ],
+      "installed_size": 473093,
+      "package_size": 168721,
+      "sha256": "eb7d5723348c65bce2745a6ecdfc923269a9390dae9ba7b36d40e2e546d778e2",
+      "path": "x86_64/gpgme-2.0.1.prg"
     },
     {
       "name": "gtk3",
@@ -367,7 +493,7 @@
       ],
       "installed_size": 41881661,
       "package_size": 8230311,
-      "sha256": "19dc6b3bd5c531cce03938a6ed432f92132296469b6252ec0a545050b63c2640",
+      "sha256": "e14ac04521d12aa184af47e3bd418cf3d2d4321fd3e2f011b3de60365ddb5985",
       "path": "x86_64/gtk3-3.24.43.prg"
     },
     {
@@ -382,7 +508,7 @@
       ],
       "installed_size": 3478567,
       "package_size": 1156757,
-      "sha256": "df2aa83a0f04a7ff04420fd5e4443f40b34a51ca9c116fe6f0493715041c94d9",
+      "sha256": "b2daa07e4914dd2a84410d6b43637fd138f82329c427b258ac5b7b0a2be2c9d3",
       "path": "x86_64/harfbuzz-15.2.0.prg"
     },
     {
@@ -412,7 +538,7 @@
       ],
       "installed_size": 4553582,
       "package_size": 1586458,
-      "sha256": "e990e88e15e69057f1febfe8d9eb5574d4f2d92dedcc0aa9015b71d15fe4ab60",
+      "sha256": "07464a68b0fedd76cf8ee2ae8b166aaebef290b563d804dfe9f1b78c107feed2",
       "path": "x86_64/icewm-4.2.0.prg"
     },
     {
@@ -430,14 +556,28 @@
         "libXext"
       ],
       "installed_size": 1437704,
-      "package_size": 625957,
-      "sha256": "eaf8c15147aaf01e2b69fd920b44b9e3dbe7f66b62b0c500cee267994786fdf2",
+      "package_size": 625961,
+      "sha256": "1ac34ef3be708b9986dd990960365b69d45173dba8559609294bd0ba33017571",
       "path": "x86_64/imlib2-1.13.0.prg"
     },
     {
+      "name": "json-glib",
+      "version": "1.10.8",
+      "description": "JSON-GLib library and json-glib-validate/format tools",
+      "license": "LGPL-2.1-or-later",
+      "depends": [
+        "glibc",
+        "glib"
+      ],
+      "installed_size": 299324,
+      "package_size": 78924,
+      "sha256": "8866669d9cb9a8de095edc3f3a59d6744ef15676083bcbf8fba85890fe5ad42b",
+      "path": "x86_64/json-glib-1.10.8.prg"
+    },
+    {
       "name": "kelp-base",
-      "version": "0.3.0",
-      "description": "Kelp Linux base files: /etc, boot scripts, service definitions",
+      "version": "0.4.0",
+      "description": "Kelp Linux base files: /etc, boot scripts, service definitions, kelp-perf/kelp-zram/kelp-bench",
       "license": "GPL-3.0-or-later",
       "depends": [
         "glibc",
@@ -450,20 +590,24 @@
         "nano",
         "linux-firmware-amdgpu"
       ],
-      "installed_size": 13556,
-      "package_size": 6224,
-      "sha256": "dc659bf8f88e0641ddc048e63ed623e79fff181e5489ec0da8bde34495849c79",
-      "path": "x86_64/kelp-base-0.3.0.prg"
+      "installed_size": 23813,
+      "package_size": 8507,
+      "sha256": "f42aa28adf976e0793b29a99897e3f84db019ebbca61db834b112a3a52f9daed",
+      "path": "x86_64/kelp-base-0.4.0.prg"
     },
     {
       "name": "kelp-desktop",
-      "version": "0.3.0",
-      "description": "Kelp 0.6 X11 session defaults: startx launcher, Xorg input/fbdev config, IceWM and underterm defaults",
+      "version": "0.4.0",
+      "description": "Kelp Linux X11 session defaults: kelp-startx, Xorg input/fbdev config, KelpAurora IceWM rice, underterm config and graphical installer",
       "license": "MIT",
       "depends": [
         "glibc",
         "busybox",
         "fastfetch",
+        "libX11",
+        "libXft",
+        "fontconfig",
+        "freetype",
         "xorg-server",
         "xf86-input-evdev",
         "xf86-video-fbdev",
@@ -474,14 +618,14 @@
         "xkeyboard-config",
         "glxcheck"
       ],
-      "installed_size": 13146,
-      "package_size": 4008,
-      "sha256": "8ed0af715713b3d5c859b06d63cc11ade932d6a0d16cb6365b07ab7e50fbd1b5",
-      "path": "x86_64/kelp-desktop-0.3.0.prg"
+      "installed_size": 57298,
+      "package_size": 19144,
+      "sha256": "1cd62ffaf4dbc8e8b511cda6a9a993502e76657f0dbac6359270a0b50190c3b3",
+      "path": "x86_64/kelp-desktop-0.4.0.prg"
     },
     {
       "name": "kelp-init",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "description": "kelp-init \u2014 PID 1 and service supervisor",
       "license": "GPL-3.0-or-later",
       "depends": [
@@ -489,13 +633,13 @@
         "gcc-runtime"
       ],
       "installed_size": 622736,
-      "package_size": 274720,
-      "sha256": "bfffc93aec4be71cf61739cf51ee956504de576c4450c44ef70abcaf47a2600f",
-      "path": "x86_64/kelp-init-0.3.0.prg"
+      "package_size": 274733,
+      "sha256": "3e47738edb9cc8e2e2c6738facb0f561147abc6b2b7d7cbcc001a6bb2135989f",
+      "path": "x86_64/kelp-init-0.4.0.prg"
     },
     {
       "name": "kelp-install",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "description": "kelp-install \u2014 partition a disk and install Kelp Linux (UEFI + BIOS)",
       "license": "GPL-3.0-or-later",
       "depends": [
@@ -504,10 +648,10 @@
         "busybox",
         "limine"
       ],
-      "installed_size": 488192,
-      "package_size": 210622,
-      "sha256": "a420365ccccf08b04450dd993168c8598df42c12926e74d3e6ac458e23b902de",
-      "path": "x86_64/kelp-install-0.3.0.prg"
+      "installed_size": 490088,
+      "package_size": 211524,
+      "sha256": "e9d113c6df30fac713f79033baa40693e4c5c1820e0a388ce99c5b48879002d8",
+      "path": "x86_64/kelp-install-0.4.0.prg"
     },
     {
       "name": "kernel",
@@ -518,8 +662,8 @@
         "linux-firmware-amdgpu"
       ],
       "installed_size": 34860694,
-      "package_size": 15213757,
-      "sha256": "56dfdb3341474903c3388e179dc0a22dd72d8bcef2b0e14e1e0e94505e8cd87c",
+      "package_size": 15213166,
+      "sha256": "c4d932947ea07096b2bf79f13be64f48dc01c4774dacfb531d2b9516fbc64370",
       "path": "x86_64/kernel-6.18.71.prg"
     },
     {
@@ -532,7 +676,7 @@
       ],
       "installed_size": 151075,
       "package_size": 52274,
-      "sha256": "32fc3494ca4c2d306776fd723a69b11453238e01663e1dad863a71081c852d71",
+      "sha256": "3921505c6b916e3d4721694b8d95cbd7b809dce3060e32ac684fca65c55941bf",
       "path": "x86_64/libICE-1.1.2.prg"
     },
     {
@@ -546,7 +690,7 @@
       ],
       "installed_size": 62495,
       "package_size": 18753,
-      "sha256": "c2b4c3183a6a41f4051e19e72b90717ec333dd04eac1b2120e582a0b04ec53b7",
+      "sha256": "5f5eee09dd2f5403fbe6de023ef1429c24d167a8a96b9f837e2294889286c4f8",
       "path": "x86_64/libSM-1.2.6.prg"
     },
     {
@@ -556,12 +700,11 @@
       "license": "MIT",
       "depends": [
         "glibc",
-        "libxcb",
-        "xorgproto"
+        "libxcb"
       ],
       "installed_size": 2929181,
-      "package_size": 865398,
-      "sha256": "decdd67a1b6c190df542d6bd165e07c748882208c9aa3c9b63e0dce7c70d7f55",
+      "package_size": 865356,
+      "sha256": "20dca4f3d1450017d6f434a44b080f8d6f5fc4f8262b38a58cac56c8a8f8d778",
       "path": "x86_64/libX11-1.8.14.prg"
     },
     {
@@ -570,12 +713,11 @@
       "description": "X authorization library (libXau)",
       "license": "MIT",
       "depends": [
-        "glibc",
-        "xorgproto"
+        "glibc"
       ],
       "installed_size": 23813,
       "package_size": 6892,
-      "sha256": "e7f500826e62143fa787537e515aff4cffe64ef825fa6abc5b93ed9cfe5210ad",
+      "sha256": "85340e0dc4e9f72254e29c5eeb70440a4e2ab0a7c31d59b3856f45b94de56817",
       "path": "x86_64/libXau-1.0.12.prg"
     },
     {
@@ -590,8 +732,8 @@
         "libXfixes"
       ],
       "installed_size": 18496,
-      "package_size": 5232,
-      "sha256": "02bcb693a09243cd9f54b2548c81c7a670ce897e4c79210be155f91e3c9d26fc",
+      "package_size": 5229,
+      "sha256": "ac988822b435a31343953273ff2cf8ec2c749b952d1ad2fac34c65895f5c46e4",
       "path": "x86_64/libXcomposite-0.4.7.prg"
     },
     {
@@ -607,7 +749,7 @@
       ],
       "installed_size": 69574,
       "package_size": 27203,
-      "sha256": "d9753a0f22d1678a38170af69cc99e8ac2492661ec9a3c2190679b81a2d68692",
+      "sha256": "072d2edc4c7fb1ad667400c0c0c7119d48b597851d368e6a8a77cca5d219475c",
       "path": "x86_64/libXcursor-1.2.3.prg"
     },
     {
@@ -623,7 +765,7 @@
       ],
       "installed_size": 16988,
       "package_size": 4966,
-      "sha256": "6c075dbca9e81b3348f63bbf9dbc16db54f1bcdce43443a98b3b975b904ba3c9",
+      "sha256": "09983683f5ff6bad5c670e83f7aac77ebf02eba410441dc27da12b5e67564dc0",
       "path": "x86_64/libXdamage-1.1.7.prg"
     },
     {
@@ -632,12 +774,11 @@
       "description": "X Display Manager Control Protocol library (libXdmcp)",
       "license": "MIT",
       "depends": [
-        "glibc",
-        "xorgproto"
+        "glibc"
       ],
       "installed_size": 35525,
-      "package_size": 11003,
-      "sha256": "afc85be56c5e71d26ffe4595b9f3aeccd95f59b7f2b37c627d4056bf12ca87fd",
+      "package_size": 11002,
+      "sha256": "954471e91ae40c323eb1bfd0933f9e5c26866e5505ad29ea5f2dfd6bb3e500e8",
       "path": "x86_64/libXdmcp-1.1.5.prg"
     },
     {
@@ -650,8 +791,8 @@
         "libX11"
       ],
       "installed_size": 157520,
-      "package_size": 44080,
-      "sha256": "a46a9eb72d89bf6301b8bc08c17ebb95e78a6f670cb641e41c4285fba1f5cf28",
+      "package_size": 44082,
+      "sha256": "7d688bf9b1ecf56daf7ff82faca6a4b237778095de3d962ee23defa8e333e5d6",
       "path": "x86_64/libXext-1.3.7.prg"
     },
     {
@@ -665,7 +806,7 @@
       ],
       "installed_size": 34739,
       "package_size": 10869,
-      "sha256": "ad3c0942494727e0fac464ab8620d5681c17d36677302432cdc36f7164b2e876",
+      "sha256": "cac9d5b64978130363e417bb5f3888fb8784729346ad946af57f19eb07658796",
       "path": "x86_64/libXfixes-6.0.2.prg"
     },
     {
@@ -681,7 +822,7 @@
       ],
       "installed_size": 240683,
       "package_size": 113738,
-      "sha256": "5b88c2b31a012e11c3c6133426c8fa536fd9f8f6cbc132af721474db99e069fe",
+      "sha256": "fea4e7d7b34d3f1860c12eb3fe1e054527019e5fa68184b08c77afe1a7ef5750",
       "path": "x86_64/libXfont2-2.0.10.prg"
     },
     {
@@ -698,7 +839,7 @@
       ],
       "installed_size": 148616,
       "package_size": 57697,
-      "sha256": "fb04fd7c41fd2d5530b524e41c8e09d33f66289219c672d84dd8f2f7c7c17749",
+      "sha256": "405525ff66c82cd6cad73a3aca1005b724562d5fe7ce7ee58df0d8ed319452d9",
       "path": "x86_64/libXft-2.3.9.prg"
     },
     {
@@ -714,7 +855,7 @@
       ],
       "installed_size": 138428,
       "package_size": 39375,
-      "sha256": "d36152c2962509cef22423f4d110537a95e24a05c3c342c20adf863a4bd81be9",
+      "sha256": "0283ffc809ec5e1dc1764340f8644e77c5489afc1b176c1ab18fddbe6f0ea613",
       "path": "x86_64/libXi-1.8.4.prg"
     },
     {
@@ -728,8 +869,8 @@
         "libXext"
       ],
       "installed_size": 19659,
-      "package_size": 5455,
-      "sha256": "584754ecf862b14130472eb883232d010161dfd826033cf730f9b916fe1d0c7a",
+      "package_size": 5454,
+      "sha256": "102b7b2f3e2dea8e33d76866520b0c670b64262be1a01f0a96b1a61bb7aad57b",
       "path": "x86_64/libXinerama-1.1.6.prg"
     },
     {
@@ -745,7 +886,7 @@
       ],
       "installed_size": 210506,
       "package_size": 62702,
-      "sha256": "351b2fa486a1ffe431ab9f4a6b85bf8d252cf7cd468b479f27a76f51d87586ef",
+      "sha256": "01975fa5f5ca35646896301b3ccf6da47859960edef2427ec03f02255dde8772",
       "path": "x86_64/libXmu-1.3.1.prg"
     },
     {
@@ -759,8 +900,8 @@
         "libXext"
       ],
       "installed_size": 165008,
-      "package_size": 62736,
-      "sha256": "6dcc37c5ed2d5270d7d1c880a6d07a4acc9eebea8b6b082f2d999b681d52f9c1",
+      "package_size": 62737,
+      "sha256": "d393c450d2c49c8138181732f016848574bee790fafa910e9632484b5be8ef7e",
       "path": "x86_64/libXpm-3.5.20.prg"
     },
     {
@@ -775,8 +916,8 @@
         "libXrender"
       ],
       "installed_size": 64790,
-      "package_size": 21241,
-      "sha256": "b93e9fc2a1da71876d0f88d2563357aff4193e43fe5a956e9c3e853a83e84153",
+      "package_size": 21239,
+      "sha256": "df47472a28bbcaf3315c2632ee3673d2627c8d7b09ea85960104a96827f8f169",
       "path": "x86_64/libXrandr-1.5.5.prg"
     },
     {
@@ -789,8 +930,8 @@
         "libX11"
       ],
       "installed_size": 85851,
-      "package_size": 26013,
-      "sha256": "3184f36f35714952e88b41154dd087c428107b1a019a865977007f6e9cef86d6",
+      "package_size": 26014,
+      "sha256": "fb72c6e2f1f484aa6ea979d1091f48fa9e18d5ff4d0a93eca875b715a98b7942",
       "path": "x86_64/libXrender-0.9.13.prg"
     },
     {
@@ -805,8 +946,8 @@
         "libSM"
       ],
       "installed_size": 745034,
-      "package_size": 225102,
-      "sha256": "cd93e6f86413f399e90915df8d4529cd06cf268430d57a70bf808fa6af78ecdb",
+      "package_size": 225106,
+      "sha256": "fac274bb04e69a6dc575be56659fec5aa72b6f5c4a138f416fc776565315f63a",
       "path": "x86_64/libXt-1.3.1.prg"
     },
     {
@@ -821,8 +962,8 @@
         "libXi"
       ],
       "installed_size": 35444,
-      "package_size": 12030,
-      "sha256": "74bdce118126fea2a510842ab5e49fae2cc603e25a7df2ec696109aa3fad6cfb",
+      "package_size": 12029,
+      "sha256": "7dc7074e93fe92d31818fe8eb9d03562a7770ef37346d321512621490e004b0d",
       "path": "x86_64/libXtst-1.2.6.prg"
     },
     {
@@ -833,14 +974,57 @@
       "depends": [
         "glibc",
         "libxcb",
-        "xorgproto",
         "libX11",
         "libXext"
       ],
       "installed_size": 34766,
       "package_size": 10522,
-      "sha256": "1163c6ac3f9f4989acd7e56206f6d7461699dbf55ab620375fa06fb6fe40077c",
+      "sha256": "96b7044dbc0e8600aa040e46ab39c6401579684e4e37fdbd46dbb921811cab17",
       "path": "x86_64/libXxf86vm-1.1.7.prg"
+    },
+    {
+      "name": "libarchive",
+      "version": "3.8.12",
+      "description": "libarchive archive and compression library (shared lib, headers, pkg-config)",
+      "license": "BSD-2-Clause",
+      "depends": [
+        "glibc",
+        "zlib",
+        "openssl",
+        "xz",
+        "zstd"
+      ],
+      "installed_size": 1117689,
+      "package_size": 447846,
+      "sha256": "9b55e9ef5f9c2f72ff69780bf6e20125394e4ee89cf7e164edb113c928ba0c93",
+      "path": "x86_64/libarchive-3.8.12.prg"
+    },
+    {
+      "name": "libassuan",
+      "version": "3.0.2",
+      "description": "libassuan IPC library (shared lib, headers, pkg-config)",
+      "license": "LGPL-2.1-or-later",
+      "depends": [
+        "glibc",
+        "libgpg-error"
+      ],
+      "installed_size": 118006,
+      "package_size": 43887,
+      "sha256": "3465da928d823ed42f8fac992042f8d4e5f99073bb0ebaf55e6693cfd10125e2",
+      "path": "x86_64/libassuan-3.0.2.prg"
+    },
+    {
+      "name": "libcap",
+      "version": "2.78",
+      "description": "libcap capability library (shared libcap, headers, pkg-config; no libpsx)",
+      "license": "BSD-3-Clause OR GPL-2.0-only",
+      "depends": [
+        "glibc"
+      ],
+      "installed_size": 64914,
+      "package_size": 24751,
+      "sha256": "95af674adb12588755be4c5ff0f73aac39804a147874d72c8b28d06ffae199b8",
+      "path": "x86_64/libcap-2.78.prg"
     },
     {
       "name": "libdrm",
@@ -851,8 +1035,8 @@
         "glibc"
       ],
       "installed_size": 1007698,
-      "package_size": 243357,
-      "sha256": "212bcd6ac736be18483d39bb32c993ce95bce74e6bbc3adf20e31498e46da288",
+      "package_size": 243360,
+      "sha256": "8c89343c304ef256225f76757950ee8e5c5435f923eff8e57e0103336c075b15",
       "path": "x86_64/libdrm-2.4.134.prg"
     },
     {
@@ -865,8 +1049,8 @@
         "zlib"
       ],
       "installed_size": 197601,
-      "package_size": 67947,
-      "sha256": "93576e347b746673a20f47a2082cbd7ea0ab5c6595e1789aada846f062bb48aa",
+      "package_size": 67935,
+      "sha256": "e9e633bd7eca7c27532ad56b074920cb110659cfe4c9dacb7bccdc178a198522",
       "path": "x86_64/libelf-0.197.prg"
     },
     {
@@ -881,7 +1065,7 @@
       ],
       "installed_size": 2850690,
       "package_size": 339592,
-      "sha256": "709af1bcaf0c20f8ca17e447df491f8d27c03594aa760ae9ce10b10d38a032ff",
+      "sha256": "2a3c5f21e782de44ec790b0818d32d371d2e16163239cbb667a1a9b66f96c50f",
       "path": "x86_64/libepoxy-1.5.10.prg"
     },
     {
@@ -893,8 +1077,8 @@
         "glibc"
       ],
       "installed_size": 223929,
-      "package_size": 53139,
-      "sha256": "a5967774232166a0493bc0d12ac8f723809ab58f8349404d94a635c9aed6fa85",
+      "package_size": 53140,
+      "sha256": "9f5078478662ea56e761c5c451330b3257cdfafe808a349fe61402ae5803a3ed",
       "path": "x86_64/libevdev-1.14.0.prg"
     },
     {
@@ -907,7 +1091,7 @@
       ],
       "installed_size": 110969,
       "package_size": 39490,
-      "sha256": "df716af5247f64be577f58136db7b3b7a8c4860b6258e45bb02c513296ada60a",
+      "sha256": "467d6ec166eccf5483232d90f3db5a363079f0b5a7b9d583773bafdcd2ca414e",
       "path": "x86_64/libffi-3.8.3.prg"
     },
     {
@@ -920,9 +1104,35 @@
         "zlib"
       ],
       "installed_size": 44026,
-      "package_size": 15360,
-      "sha256": "72d9459efde312348c90c684d7321fb83f3e87502f15f9e999c00e15311bee2d",
+      "package_size": 15359,
+      "sha256": "a8e36fe2113d7c8a98a63fd763cb8df74fa533989cf0ebb8510b0d7f03a01cc7",
       "path": "x86_64/libfontenc-1.1.10.prg"
+    },
+    {
+      "name": "libfyaml",
+      "version": "0.9.6",
+      "description": "libfyaml YAML parser library (shared lib, headers, pkg-config, fy-tool)",
+      "license": "MIT",
+      "depends": [
+        "glibc"
+      ],
+      "installed_size": 1380915,
+      "package_size": 435313,
+      "sha256": "f9098cd55b2068816538014eddbfc1c3b77ecc7917a02a2f68b2eb4708be386e",
+      "path": "x86_64/libfyaml-0.9.6.prg"
+    },
+    {
+      "name": "libgpg-error",
+      "version": "1.58",
+      "description": "libgpg-error error code library, headers and gpgrt-config",
+      "license": "LGPL-2.1-or-later",
+      "depends": [
+        "glibc"
+      ],
+      "installed_size": 386343,
+      "package_size": 107486,
+      "sha256": "2596d331df0f4f8eae399fa3e1185fb8458ac3f27322a42a2f0c3b0240027733",
+      "path": "x86_64/libgpg-error-1.58.prg"
     },
     {
       "name": "libnl",
@@ -934,8 +1144,30 @@
       ],
       "installed_size": 1369226,
       "package_size": 373713,
-      "sha256": "1e2bf59ef6350ffb1739aad77c95121ef56b762ac855224860c7da160899acfd",
+      "sha256": "129cd8eec9d21e54e2f9c2c25f3bb49c47d81cd548163d6fe5899484cd586bd8",
       "path": "x86_64/libnl-3.12.0.prg"
+    },
+    {
+      "name": "libostree",
+      "version": "2026.8",
+      "description": "libostree content-addressed OS tree library (shared lib, headers, pkg-config)",
+      "license": "LGPL-2.1-or-later",
+      "depends": [
+        "glibc",
+        "glib",
+        "libarchive",
+        "curl",
+        "openssl",
+        "libgpg-error",
+        "libassuan",
+        "gpgme",
+        "xz",
+        "zstd"
+      ],
+      "installed_size": 1233086,
+      "package_size": 414947,
+      "sha256": "5c8aa66a3d08b342f355cae7d5f95c697532b97b263b4ce723adf7c78451ba66",
+      "path": "x86_64/libostree-2026.8.prg"
     },
     {
       "name": "libpciaccess",
@@ -947,7 +1179,7 @@
       ],
       "installed_size": 63398,
       "package_size": 21035,
-      "sha256": "c78dd9e6aefb86ae036e9f9df3287d6eb73557dbe1ab17a049502c48418ce19a",
+      "sha256": "f0f1381a9e8b9e1e0e962a763c1de8105b614e84eb103f55e3e35ec519d5fb4a",
       "path": "x86_64/libpciaccess-0.19.1.prg"
     },
     {
@@ -961,8 +1193,21 @@
       ],
       "installed_size": 516907,
       "package_size": 197405,
-      "sha256": "6d922fa3c2a8141344adaba415872c95341ac5b9619cbaebe97a82786b34aa2e",
+      "sha256": "1c5fa956cac097b0ac0d0f8bd33868024c999d9689886ec2a5ab6032ff984b7e",
       "path": "x86_64/libpng-1.6.59.prg"
+    },
+    {
+      "name": "libseccomp",
+      "version": "2.6.2",
+      "description": "libseccomp syscall filtering library (needed by Flatpak sandboxing)",
+      "license": "LGPL-2.1-only",
+      "depends": [
+        "glibc"
+      ],
+      "installed_size": 272416,
+      "package_size": 64265,
+      "sha256": "e98dab3c910910879cd918d7c02a45778d5abf51da54b899f6fd71f7a1dfec2b",
+      "path": "x86_64/libseccomp-2.6.2.prg"
     },
     {
       "name": "libxcb",
@@ -971,14 +1216,12 @@
       "license": "MIT",
       "depends": [
         "glibc",
-        "xorgproto",
         "libXau",
-        "libXdmcp",
-        "xcb-proto"
+        "libXdmcp"
       ],
       "installed_size": 3195237,
       "package_size": 329833,
-      "sha256": "9170277ca698ce48c87ed0b738201dbe0b6afea15b3b57991614bdb141dd3d11",
+      "sha256": "81424c9136271b90af84099504bba50b5b6d46e28669fe4a2e0ac150e5f211e3",
       "path": "x86_64/libxcb-1.17.0.prg"
     },
     {
@@ -991,8 +1234,23 @@
       ],
       "installed_size": 34786,
       "package_size": 8138,
-      "sha256": "5c85041fc091c0b77fe8606ca56f32b8d88481f364bcb86c2af7661d852abc46",
+      "sha256": "84985f1207c70afcf7d2b9981ae41ba4b65278eabb3b7f8bb444c28148475fb2",
       "path": "x86_64/libxcvt-0.1.3.prg"
+    },
+    {
+      "name": "libxkbcommon",
+      "version": "1.13.3",
+      "description": "XKB keyboard handling library (core and X11 support)",
+      "license": "MIT",
+      "depends": [
+        "glibc",
+        "libxcb",
+        "xkeyboard-config"
+      ],
+      "installed_size": 861457,
+      "package_size": 248303,
+      "sha256": "98dcf5be8324742d2ef85457e4649913904621b68d20ebfe0a89e8bc5c15135b",
+      "path": "x86_64/libxkbcommon-1.13.3.prg"
     },
     {
       "name": "libxkbfile",
@@ -1005,7 +1263,7 @@
       ],
       "installed_size": 224989,
       "package_size": 85650,
-      "sha256": "b5dbb0aa060b58303e15fec60f2f0cfc54815d580fac4a2cad98a08e9e468aa6",
+      "sha256": "c15ac8a9323c455a295ca1e1e6d8bd47b1f91e887fd2ed93d7b1cb30007efbd0",
       "path": "x86_64/libxkbfile-1.2.0.prg"
     },
     {
@@ -1018,9 +1276,25 @@
         "zlib"
       ],
       "installed_size": 2009089,
-      "package_size": 705592,
-      "sha256": "edbde55ba8c3be2380b8603c66fd8ddec06a0b3294c4507a18ef4478dd64dc6e",
+      "package_size": 705591,
+      "sha256": "8fc55a40a1dcb41bca53f640473b31136bf31e325c48829f592a2b1ff7c0c0e4",
       "path": "x86_64/libxml2-2.15.4.prg"
+    },
+    {
+      "name": "libxmlb",
+      "version": "0.3.30",
+      "description": "libxmlb compressed XML database library and xb-tool",
+      "license": "LGPL-2.1-or-later",
+      "depends": [
+        "glibc",
+        "glib",
+        "xz",
+        "zstd"
+      ],
+      "installed_size": 284272,
+      "package_size": 93076,
+      "sha256": "f44002f3c0643771fe013508b3faedafb328af7b9628e2c02dc1ce9a9a06a404",
+      "path": "x86_64/libxmlb-0.3.30.prg"
     },
     {
       "name": "libxshmfence",
@@ -1028,12 +1302,11 @@
       "description": "X shared memory fence library (libxshmfence)",
       "license": "MIT",
       "depends": [
-        "glibc",
-        "xorgproto"
+        "glibc"
       ],
       "installed_size": 16401,
-      "package_size": 3617,
-      "sha256": "70f1202de1d66baa7142f6067208f7f015f58548ecefd3e9a7a1c4c455205273",
+      "package_size": 3618,
+      "sha256": "0cc18765ee893765078d3e6951fa0c4149d5b2312387021cb30ddfff2d42a7c6",
       "path": "x86_64/libxshmfence-1.3.3.prg"
     },
     {
@@ -1045,8 +1318,8 @@
         "glibc"
       ],
       "installed_size": 4007660,
-      "package_size": 933217,
-      "sha256": "b67f8632c6af61b04d62224308fec7cfbc4e0281708d6269df3c341365b0d5b8",
+      "package_size": 933216,
+      "sha256": "71a1f9ea58658fcd1e1f7687fb9b02d32d9b1f59eaa6f3499b13e713eea84cfa",
       "path": "x86_64/limine-12.12.0.prg"
     },
     {
@@ -1077,12 +1350,11 @@
         "libXfixes",
         "libXxf86vm",
         "libxshmfence",
-        "xorgproto",
         "libxcb"
       ],
       "installed_size": 34230549,
-      "package_size": 7599829,
-      "sha256": "b9819b5c16642a105ad7f0da0ee68920b077e400e67980c6be970e4bf607975e",
+      "package_size": 7599839,
+      "sha256": "d567fdc21b81b5e23782062c6a87c820663b6864fdcdb35f25b08a2ba208a133",
       "path": "x86_64/mesa-26.3.3.prg"
     },
     {
@@ -1094,8 +1366,8 @@
         "glibc"
       ],
       "installed_size": 66150,
-      "package_size": 20990,
-      "sha256": "50688defe89d332116165a594f85b91ddd395a5fe4b1990016be2d45e9a25d84",
+      "package_size": 20989,
+      "sha256": "cfabdc7e39641d5ea39c69da3e7ae83bf770b3a255fa8655d19f276fd16dd8aa",
       "path": "x86_64/mtdev-1.1.7.prg"
     },
     {
@@ -1109,7 +1381,7 @@
       ],
       "installed_size": 542590,
       "package_size": 240969,
-      "sha256": "e35f7f88572f05b6d0a21df790e23a93770a6e1c8ca27e9ff62cff778cdac11b",
+      "sha256": "568a8f01402f3543bcf115b1e722513098470cd3ac702b37b1d88e6ca2c3c500",
       "path": "x86_64/nano-9.4.prg"
     },
     {
@@ -1121,8 +1393,8 @@
         "glibc"
       ],
       "installed_size": 855059,
-      "package_size": 269928,
-      "sha256": "98eacd63a0305cff9d1dd0d4c26924d623569a8a789325c82f1ab59abfc1049a",
+      "package_size": 269929,
+      "sha256": "02724985ddf44911b4f14760ad745e088890ac412bb11912dea82cb256586cac",
       "path": "x86_64/ncurses-6.6.prg"
     },
     {
@@ -1134,8 +1406,8 @@
         "glibc"
       ],
       "installed_size": 892538,
-      "package_size": 208591,
-      "sha256": "c2f31739c809152aec63b68f81069eaed72fa887380943ef4b1f86c7dc524605",
+      "package_size": 208577,
+      "sha256": "8cfca871ff90c56fc4ccb591308016f1b9e2d50162b74914c8b27e9d4ba24a34",
       "path": "x86_64/nspr-4.41.prg"
     },
     {
@@ -1151,7 +1423,7 @@
       ],
       "installed_size": 7584335,
       "package_size": 2052614,
-      "sha256": "8ad87cb17455cbcc9c5753da4b1e45455383393dcf11bc054cbeebee69268611",
+      "sha256": "98c0696f849b5ee2ffeccb86c5260c0c0e52cc3dd56786ec2f51d877cfb63b5b",
       "path": "x86_64/nss-3.135.prg"
     },
     {
@@ -1163,8 +1435,8 @@
         "glibc"
       ],
       "installed_size": 11143681,
-      "package_size": 3175280,
-      "sha256": "fe28a32126c2108842c51435d56e2eba60b46a8fc154063a841f3803b0d4639f",
+      "package_size": 3175368,
+      "sha256": "30a9d37e583e86a378c5918e45e2bec04907976e64955c431a06947564cd2bd8",
       "path": "x86_64/openssl-3.5.10.prg"
     },
     {
@@ -1182,8 +1454,8 @@
         "fribidi"
       ],
       "installed_size": 1152021,
-      "package_size": 339952,
-      "sha256": "1d6008d76fbe283f692424372c5e475cf5a573486b4df94c9b8539e0cce0e328",
+      "package_size": 339968,
+      "sha256": "212ecf60db3362c0ebb99bc0ab75132a07e75a0ca17d2fe88f4b82d5eed67873",
       "path": "x86_64/pango-1.56.4.prg"
     },
     {
@@ -1195,8 +1467,8 @@
         "glibc"
       ],
       "installed_size": 1122429,
-      "package_size": 400241,
-      "sha256": "317546b79a578ced9ef16edc14c786752ac6c4d1f360ac52d168aef7dc171b85",
+      "package_size": 400235,
+      "sha256": "8c945723a9c575c2617cf5e4698641feb337354e35615ba974e15e1c5a9c8015",
       "path": "x86_64/pcre2-10.50.prg"
     },
     {
@@ -1208,9 +1480,35 @@
         "glibc"
       ],
       "installed_size": 1469295,
-      "package_size": 557954,
-      "sha256": "fd72b3a1b8428d1275aba253d1b0c4bb7c6e999944ac398431f9172953a6dacc",
+      "package_size": 557953,
+      "sha256": "a08830dfde9da0527c66cb305c8ec1ab8bd7d82034fd4215bc37838d25bc07a8",
       "path": "x86_64/pixman-0.46.4.prg"
+    },
+    {
+      "name": "rofi",
+      "version": "2.1.2",
+      "description": "X11 application launcher and window switcher (rofi)",
+      "license": "MIT",
+      "depends": [
+        "glibc",
+        "glib",
+        "cairo>=1.18.6-1",
+        "pango",
+        "gdk-pixbuf",
+        "libxcb",
+        "xcb-util",
+        "xcb-util-wm",
+        "xcb-util-keysyms",
+        "xcb-util-renderutil",
+        "xcb-util-image",
+        "xcb-util-cursor",
+        "libxkbcommon",
+        "startup-notification"
+      ],
+      "installed_size": 1222124,
+      "package_size": 601934,
+      "sha256": "aeab5f753e5cc428437474e90e31fcdaa82a69d7984f31ada6cc80f4204271c9",
+      "path": "x86_64/rofi-2.1.2.prg"
     },
     {
       "name": "sqlite",
@@ -1222,8 +1520,24 @@
       ],
       "installed_size": 6115392,
       "package_size": 2261463,
-      "sha256": "525849bfcc961f68a5f1370820045c6212de696f5495f6f11c820e536d05e4a7",
+      "sha256": "05a70b9b0fd92adc50ba61a493d80ed035b5c4193befed9255a9127f2a12f3b7",
       "path": "x86_64/sqlite-3.55.0.prg"
+    },
+    {
+      "name": "startup-notification",
+      "version": "0.12",
+      "description": "X11 startup notification library (libsn)",
+      "license": "LGPL-2.0-or-later",
+      "depends": [
+        "glibc",
+        "libxcb",
+        "xcb-util",
+        "libX11"
+      ],
+      "installed_size": 67549,
+      "package_size": 18632,
+      "sha256": "6b473d9513ab8883f76814163e7e6e1c2309821d15a021a743d8ac569b45a469",
+      "path": "x86_64/startup-notification-0.12.prg"
     },
     {
       "name": "underterm",
@@ -1245,8 +1559,8 @@
         "harfbuzz"
       ],
       "installed_size": 500333,
-      "package_size": 218333,
-      "sha256": "982561a33d98600d1d8bed70cb43e38ff4c0bc517d93795f4fa86def7be23f4b",
+      "package_size": 218328,
+      "sha256": "5bfe46b62cff0d024f9ba3b051e08d91190934661c95bf5cd94be1512f2605b0",
       "path": "x86_64/underterm-1.8.0.prg"
     },
     {
@@ -1260,8 +1574,8 @@
         "openssl"
       ],
       "installed_size": 1780567,
-      "package_size": 662768,
-      "sha256": "81a8206dca9f497c62c8c1a2f238e8b10a483ed4762baa71aee45e51c2a204f8",
+      "package_size": 662769,
+      "sha256": "8e75ebb43515693ceeda08e41928a960ab1d2bcfe627cd0cbdcbe9d57b0257f1",
       "path": "x86_64/wpa_supplicant-2.12.2.prg"
     },
     {
@@ -1278,7 +1592,7 @@
       ],
       "installed_size": 48464,
       "package_size": 19769,
-      "sha256": "4dde029db3e6982970a2cd6d052b3c8d07ecbcbd4db22019a75c081a8845c64c",
+      "sha256": "52400d02107e2bf431a772bc550a08e5927a9f870c79e48775279f382b546e29",
       "path": "x86_64/xauth-1.1.5.prg"
     },
     {
@@ -1288,9 +1602,111 @@
       "license": "MIT",
       "depends": [],
       "installed_size": 1075415,
-      "package_size": 127451,
-      "sha256": "725c028f6f9af86e11e9b065e6647c504910ea0bb924a1069850bea6e1be7b4d",
+      "package_size": 127450,
+      "sha256": "d844684d40626ad1922ae76725f31bd5ccc795636c031e27f651f5afc8baed09",
       "path": "x86_64/xcb-proto-1.17.0.prg"
+    },
+    {
+      "name": "xcb-util",
+      "version": "0.4.1",
+      "description": "XCB convenience library and atom/aux/event helpers",
+      "license": "MIT",
+      "depends": [
+        "glibc",
+        "libxcb"
+      ],
+      "installed_size": 38101,
+      "package_size": 9505,
+      "sha256": "432b47b0d3b58760da82380fab29a377fdde8736480183928e32b6882faec1f4",
+      "path": "x86_64/xcb-util-0.4.1.prg"
+    },
+    {
+      "name": "xcb-util-cursor",
+      "version": "0.1.6",
+      "description": "XCB cursor utility library",
+      "license": "MIT",
+      "depends": [
+        "glibc",
+        "libxcb",
+        "xcb-util",
+        "xcb-util-renderutil",
+        "xcb-util-image"
+      ],
+      "installed_size": 28748,
+      "package_size": 9793,
+      "sha256": "50ff2343bfd31fc09e06277a69be67ce2cee08da4f474777e96c355049640b9d",
+      "path": "x86_64/xcb-util-cursor-0.1.6.prg"
+    },
+    {
+      "name": "xcb-util-image",
+      "version": "0.4.1",
+      "description": "XCB image convenience library",
+      "license": "MIT",
+      "depends": [
+        "glibc",
+        "libxcb",
+        "xcb-util"
+      ],
+      "installed_size": 61415,
+      "package_size": 16301,
+      "sha256": "31e5594a1915690b891d862a2c9466169166c7a0df0b63d86bbeedc2b9918618",
+      "path": "x86_64/xcb-util-image-0.4.1.prg"
+    },
+    {
+      "name": "xcb-util-keysyms",
+      "version": "0.4.1",
+      "description": "XCB keysym helper library",
+      "license": "MIT",
+      "depends": [
+        "glibc",
+        "libxcb"
+      ],
+      "installed_size": 16651,
+      "package_size": 5177,
+      "sha256": "d87eed104190d97fba3acbfeeca8de0411e784920e1f5c92bb786c119a8cb257",
+      "path": "x86_64/xcb-util-keysyms-0.4.1.prg"
+    },
+    {
+      "name": "xcb-util-renderutil",
+      "version": "0.3.10",
+      "description": "XCB RENDER extension utility library",
+      "license": "MIT",
+      "depends": [
+        "glibc",
+        "libxcb"
+      ],
+      "installed_size": 27718,
+      "package_size": 7345,
+      "sha256": "b8b8be6d0eeccc25d3e3e15e984a2b48d386e845442e820f782d39da33d2870b",
+      "path": "x86_64/xcb-util-renderutil-0.3.10.prg"
+    },
+    {
+      "name": "xcb-util-wm",
+      "version": "0.4.2",
+      "description": "XCB EWMH and ICCCM window manager helper libraries",
+      "license": "MIT",
+      "depends": [
+        "glibc",
+        "libxcb"
+      ],
+      "installed_size": 229551,
+      "package_size": 32082,
+      "sha256": "2d2904f968b781313eea289d8003a1a46739bb2c6527b443b58e8d4976df2418",
+      "path": "x86_64/xcb-util-wm-0.4.2.prg"
+    },
+    {
+      "name": "xdg-dbus-proxy",
+      "version": "0.1.9",
+      "description": "xdg-dbus-proxy filtered D-Bus proxy helper",
+      "license": "LGPL-2.1-or-later",
+      "depends": [
+        "glibc",
+        "glib"
+      ],
+      "installed_size": 64728,
+      "package_size": 23440,
+      "sha256": "fc59ef88b9b33835fefc71a3d778e7c93a2a0cac6131ec7bf43eebd5f7e876bc",
+      "path": "x86_64/xdg-dbus-proxy-0.1.9.prg"
     },
     {
       "name": "xf86-input-evdev",
@@ -1305,8 +1721,8 @@
         "xorg-server"
       ],
       "installed_size": 78407,
-      "package_size": 29758,
-      "sha256": "cff7348703327643e8c2d890b2eba353f416cfc1a2d48d70f319957ccac5cb58",
+      "package_size": 29757,
+      "sha256": "af757ef2d432264d2e879f0c325baee33df7e0bf108750dad5ea24eeee3f386d",
       "path": "x86_64/xf86-input-evdev-2.11.0.prg"
     },
     {
@@ -1321,7 +1737,7 @@
       ],
       "installed_size": 35848,
       "package_size": 9162,
-      "sha256": "9e2f04031da5fd698ad42acdd1f441fbf10ee86e423d466953465d4d058756f6",
+      "sha256": "e15e6e8c85ba74168f38015acf86d10c43fbe8f8a3780e2b0a6305489e9974bd",
       "path": "x86_64/xf86-video-fbdev-0.5.1.prg"
     },
     {
@@ -1337,7 +1753,7 @@
       ],
       "installed_size": 32919,
       "package_size": 9620,
-      "sha256": "48726363fb466f0ed4f95d962673a6b1ae59b9c6fa5a069b11b872ed113c9115",
+      "sha256": "cf02d2d97192f7653341154259ce0b2f030d1748b2b860e30eb16c8696529857",
       "path": "x86_64/xinit-1.4.4.prg"
     },
     {
@@ -1352,7 +1768,7 @@
       ],
       "installed_size": 271242,
       "package_size": 105191,
-      "sha256": "20a9ced40c3b7277db3b2850d79adfbb4f73eddfaf718e8a83c9474d1ac475b9",
+      "sha256": "6af4f58bed9e8465775cb203fc228feacd1347d3d67e5a8825b5d5ab66dc6bd2",
       "path": "x86_64/xkbcomp-1.5.0.prg"
     },
     {
@@ -1398,7 +1814,7 @@
       ],
       "installed_size": 5113221,
       "package_size": 1787906,
-      "sha256": "4021e8c8343e4ee5a0f241d4e589b2c30b3a39ce76946113f78b6fe2e3c9a49d",
+      "sha256": "cd2cb7330bbba9bc4d972697d5464cb8e952c91b64437395d143220c1f8ec984",
       "path": "x86_64/xorg-server-26.1.0.prg"
     },
     {
@@ -1424,6 +1840,19 @@
       "path": "x86_64/xtrans-1.6.0.prg"
     },
     {
+      "name": "xz",
+      "version": "5.8.5",
+      "description": "XZ Utils liblzma compression library (headers and pkg-config)",
+      "license": "0BSD AND LGPL-2.1-or-later AND GPL-2.0-or-later",
+      "depends": [
+        "glibc"
+      ],
+      "installed_size": 492639,
+      "package_size": 165656,
+      "sha256": "0f79810ea6b981792419ebcc5bd0790aca157ee842cbd1304681fd59ee334b91",
+      "path": "x86_64/xz-5.8.5.prg"
+    },
+    {
       "name": "zlib",
       "version": "1.4",
       "description": "zlib compression library (libz, headers, pkg-config)",
@@ -1433,8 +1862,21 @@
       ],
       "installed_size": 411331,
       "package_size": 102526,
-      "sha256": "3e20f43ecf37c5c6c6c3ed1ca1d7f977b178f44cdaeca3197095684ab2031304",
+      "sha256": "fdf3cdc4132d52b9cbb1d995b818a7840adbd1e972be67a1f56b0e2c885432ee",
       "path": "x86_64/zlib-1.4.prg"
+    },
+    {
+      "name": "zstd",
+      "version": "1.6.0",
+      "description": "Zstandard compression library and zstd CLI (required by libarchive/libxmlb)",
+      "license": "BSD-3-Clause OR GPL-2.0-only",
+      "depends": [
+        "glibc"
+      ],
+      "installed_size": 1723799,
+      "package_size": 546065,
+      "sha256": "264140085eb10a70c666a6edd682a3cb5b2d0b9a273ffff41a0d3ce5c6e41878",
+      "path": "x86_64/zstd-1.6.0.prg"
     }
   ]
 }
