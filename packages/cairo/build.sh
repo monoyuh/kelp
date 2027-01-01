@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # cairo — 2D graphics library for GTK3 and the desktop. Meson-only upstream
-# build with PNG, zlib, FreeType, Fontconfig, Xlib/Xrender and GObject
-# (cairo-gobject) backends. xcb, tee, spectre, symbol lookup, tests and docs
-# are disabled; the Xlib backend is what GTK3 needs on Kelp's X11 desktop.
-# Enabled in ALL_PACKAGES for the Firefox/GTK3 stack.
+# build with PNG, zlib, FreeType, Fontconfig, Xlib/Xrender, XCB/XCB-shm and
+# GObject (cairo-gobject) backends. xlib-xcb, tee, spectre, symbol lookup,
+# tests and docs are disabled; GTK3 uses the Xlib backend while Opt-in rofi
+# needs cairo-xcb.pc and cairo-xcb.h. Enabled in ALL_PACKAGES for the
+# Firefox/GTK3 stack.
 set -euo pipefail
 source "$ROOT/scripts/lib.sh"
 
@@ -55,7 +56,7 @@ meson setup "$BUILDDIR" "$SRC" \
     -Dfreetype=enabled \
     -Dfontconfig=enabled \
     -Dxlib=enabled \
-    -Dxcb=disabled \
+    -Dxcb=enabled \
     -Dxlib-xcb=disabled \
     -Dglib=enabled \
     -Dtee=disabled \
@@ -75,8 +76,9 @@ rm -f "$STAGE"/usr/lib/*.la
 find "$STAGE/usr/lib" -maxdepth 1 -type f \( -name 'libcairo.so.*' -o -name 'libcairo-gobject.so.*' \) \
     -exec "$TOOLCHAIN/bin/$TARGET-strip" --strip-unneeded {} +
 for f in usr/lib/libcairo.so.2 usr/lib/libcairo-gobject.so.2 \
-         usr/include/cairo/cairo.h usr/lib/pkgconfig/cairo.pc \
-         usr/lib/pkgconfig/cairo-gobject.pc; do
+         usr/include/cairo/cairo.h usr/include/cairo/cairo-xcb.h \
+         usr/lib/pkgconfig/cairo.pc usr/lib/pkgconfig/cairo-gobject.pc \
+         usr/lib/pkgconfig/cairo-xcb.pc usr/lib/pkgconfig/cairo-xcb-shm.pc; do
     [ -e "$STAGE/$f" ] || [ -L "$STAGE/$f" ] \
         || { echo "cairo: missing $f" >&2; exit 1; }
 done

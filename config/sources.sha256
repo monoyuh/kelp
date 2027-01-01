@@ -102,3 +102,13 @@ bcd19582c5e30f7fe45dd86a550e998590aa0193afc7ebcbeea6c8ac5421ee  fuse-3.18.3.tar.
 d21add5ffaabfdbacfe267be3d6dfefb739935f07ae8e105ff0d3c1c32c6efb9  libostree-2026.8.tar.xz
 a822afacfc3a36196dbf7fa567f8d366114779564146903fceef0805b5147a14  flatpak-1.18.6.tar.xz
 dc235457bb2f8ec8dd7c902195634c4287a65c7a8cd616570a530538299fc260  pyparsing-3.3.4.tar.gz
+8fbace2a0847aa80fe861066b118252dcc7b4ca0a0a8f3a93af02da8fb6cd453  dmenu-5.4.tar.gz
+c56efd8fa64c20c847d9cfeac6ffbc94190196e7c8b64104b90fe7b57c679555  rofi-2.1.2.tar.xz
+5abe3bbbd8e54f0fa3ec945291b7e8fa8cfd3cccc43718f8758430f94126e512  xcb-util-0.4.1.tar.xz
+62c34e21d06264687faea7edbf63632c9f04d55e72114aa4a57bb95e4f888a0b  xcb-util-wm-0.4.2.tar.xz
+7c260a5294412aed429df1da2f8afd3bd07b7cba3fec772fba15a613a6d5c638  xcb-util-keysyms-0.4.1.tar.xz
+ccad8ee5dadb1271fd4727ad14d9bd77a64e505608766c4e98267d9aede40d3d  xcb-util-image-0.4.1.tar.xz
+3e15d4f0e22d8ddbfbb9f5d77db43eacd7a304029bf25a6166cc63caa96d04ba  xcb-util-renderutil-0.3.10.tar.xz
+fdeb8bd127873519be5cc70dcd0d3b5d33b667877200f9925a59fdcad8f7a933  xcb-util-cursor-0.1.6.tar.xz
+3c391f7e930c583095045cd2d10eb73a64f085c7fde9d260f2652c7cb3cfbe4a  startup-notification-0.12.tar.gz
+b50339154ec5351fe985cfa874cd3367e1e656b2688a1f23f3ed856fbb94d6f2  xkbcommon-1.13.3.tar.gz

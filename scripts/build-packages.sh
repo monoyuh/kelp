@@ -34,7 +34,10 @@ ALL_PACKAGES=(glibc gcc-runtime busybox limine linux-firmware-amdgpu dive \
     \
     xz zstd libcap libseccomp libarchive curl json-glib libfyaml libxmlb \
     appstream libgpg-error libassuan gpgme fuse3 bubblewrap xdg-dbus-proxy \
-    libostree flatpak)
+    libostree flatpak \
+    \
+    libxkbcommon xcb-util xcb-util-wm xcb-util-keysyms xcb-util-renderutil \
+    xcb-util-image xcb-util-cursor startup-notification dmenu rofi)
 if [ "$#" -gt 0 ]; then
     packages=("$@")
 else

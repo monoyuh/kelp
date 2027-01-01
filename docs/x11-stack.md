@@ -113,6 +113,12 @@ Staged with pinned checksums under `packages/` and enabled in
   user's home, so installed accounts start with the same desktop session
   defaults as root in the live image.
 
+Optional launcher packages (`dmenu`, `rofi`, the xcb-util family,
+`libxkbcommon` and `startup-notification`) are also built and published from
+`ALL_PACKAGES`, but they are not installed by the live ISO, are not
+dependencies of `kelp-desktop`, and do not alter the default IceWM session.
+See [launchers.md](launchers.md).
+
 Each recipe merges its dependencies' staged trees into a private prefix with
 `stage_deps_prefix` and points pkg-config at that prefix through
 `PKG_CONFIG_SYSROOT_DIR`, so host libraries are never picked up. CI installs

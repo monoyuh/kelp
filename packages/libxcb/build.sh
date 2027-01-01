@@ -47,7 +47,9 @@ for f in usr/lib/libxcb.so.1 usr/lib/libxcb-shm.so.0 usr/lib/libxcb-xkb.so.1 \
          usr/lib/pkgconfig/xcb-shm.pc usr/lib/pkgconfig/xcb-xkb.pc \
          usr/lib/pkgconfig/xcb-glx.pc usr/lib/pkgconfig/xcb-dri3.pc \
          usr/lib/pkgconfig/xcb-present.pc usr/lib/pkgconfig/xcb-sync.pc \
-         usr/lib/pkgconfig/xcb-xfixes.pc usr/lib/pkgconfig/xcb-randr.pc; do
+         usr/lib/pkgconfig/xcb-xfixes.pc usr/lib/pkgconfig/xcb-randr.pc \
+         usr/lib/pkgconfig/xcb-render.pc usr/lib/pkgconfig/xcb-xinerama.pc \
+         usr/include/xcb/render.h usr/include/xcb/xinerama.h; do
     [ -e "$STAGE/$f" ] || [ -L "$STAGE/$f" ] \
         || { echo "libxcb: missing $f" >&2; exit 1; }
 done
