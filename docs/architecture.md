@@ -226,3 +226,10 @@ ISO.
   non-root X11 smoke test (`scripts/nonroot-x-smoke.py`). The workflow step is
   currently non-blocking (`continue-on-error`) so its log is reported without
   holding up package publication.
+- `scripts/flatpak-smoke.py` boots the live ISO, serves the freshly built
+  `build/repo` over QEMU user networking (`--repo`, guest URL
+  `http://10.0.2.2:PORT`), writes it to `/etc/dive/repos.conf`, runs
+  `dive sync` and `dive add flatpak`, and checks `dive list`, `flatpak
+  --version`, `bwrap --version`, `flatpak --user remotes`, `flatpak --help`
+  and a real `bwrap --ro-bind / / --dev /dev --proc /proc ...` sandbox. It is
+  also `continue-on-error` while the runtime check stabilizes.
