@@ -1,7 +1,7 @@
 {
   "format": 1,
   "arch": "x86_64",
-  "generated": "2027-01-01T05:24:27Z",
+  "generated": "2027-01-01T22:08:26Z",
   "packages": [
     {
       "name": "alsa-lib",
@@ -57,17 +57,17 @@
     },
     {
       "name": "bubblewrap",
-      "version": "0.13.1",
+      "version": "0.13.1-1",
       "description": "bubblewrap unprivileged sandbox helper (bwrap)",
       "license": "LGPL-2.1-or-later",
       "depends": [
         "glibc",
         "libcap"
       ],
-      "installed_size": 85160,
-      "package_size": 32826,
-      "sha256": "7612b5982d58fed294a4fe957ed71a90812d64cec941f0d03702fbd931f7cb7f",
-      "path": "x86_64/bubblewrap-0.13.1.prg"
+      "installed_size": 86695,
+      "package_size": 33455,
+      "sha256": "de10719d127bc215a0ca5ffb76f421cce9762240359215132709ef8a8a2cbf14",
+      "path": "x86_64/bubblewrap-0.13.1-1.prg"
     },
     {
       "name": "busybox",
@@ -78,8 +78,8 @@
         "glibc"
       ],
       "installed_size": 1426896,
-      "package_size": 754592,
-      "sha256": "4f3026fd3406fd752a1a2936ab49ac5b83a6413ac11510fb259d3a9c6b626eea",
+      "package_size": 754595,
+      "sha256": "16a252e646e3459781081988bc393992cb8e92740d60a645e647d108164f3ba3",
       "path": "x86_64/busybox-1.38.0.prg"
     },
     {
@@ -225,8 +225,8 @@
         "glibc"
       ],
       "installed_size": 2281899,
-      "package_size": 725456,
-      "sha256": "4cb1964153453dabc0d9272a31f85d62218a5b21fec1e387402401fc40ed6d6d",
+      "package_size": 725475,
+      "sha256": "24e6ab2b7cba019c2465542903c84c0218cd0d381c4ecc745dca55ca19137e53",
       "path": "x86_64/fastfetch-2.73.1.prg"
     },
     {
@@ -302,7 +302,7 @@
         "libXau",
         "xauth",
         "fuse3",
-        "bubblewrap",
+        "bubblewrap>=0.13.1-1",
         "xdg-dbus-proxy"
       ],
       "installed_size": 5726116,
@@ -662,8 +662,8 @@
         "linux-firmware-amdgpu"
       ],
       "installed_size": 34860694,
-      "package_size": 15213166,
-      "sha256": "c4d932947ea07096b2bf79f13be64f48dc01c4774dacfb531d2b9516fbc64370",
+      "package_size": 15213977,
+      "sha256": "75d132f9b945988c94178fee5bc8a2b238d0999a92e6d585c76a1eee88f5db8f",
       "path": "x86_64/kernel-6.18.71.prg"
     },
     {
@@ -1406,8 +1406,8 @@
         "glibc"
       ],
       "installed_size": 892538,
-      "package_size": 208577,
-      "sha256": "8cfca871ff90c56fc4ccb591308016f1b9e2d50162b74914c8b27e9d4ba24a34",
+      "package_size": 208563,
+      "sha256": "04ec11a20f33b66eb555324f2725cbebaf4e28897f1615e027201cf37799250f",
       "path": "x86_64/nspr-4.41.prg"
     },
     {
@@ -1436,7 +1436,7 @@
       ],
       "installed_size": 11143681,
       "package_size": 3175368,
-      "sha256": "30a9d37e583e86a378c5918e45e2bec04907976e64955c431a06947564cd2bd8",
+      "sha256": "a799f0910c8bb1998396b761ccaad69a1b2ea1b29753be6320ea4ed0e152f419",
       "path": "x86_64/openssl-3.5.10.prg"
     },
     {
@@ -1602,8 +1602,8 @@
       "license": "MIT",
       "depends": [],
       "installed_size": 1075415,
-      "package_size": 127450,
-      "sha256": "d844684d40626ad1922ae76725f31bd5ccc795636c031e27f651f5afc8baed09",
+      "package_size": 127497,
+      "sha256": "ed8deff92575729ea1e561420f4128a47719bb1bc2aea9c490269fa27fdf1cd5",
       "path": "x86_64/xcb-proto-1.17.0.prg"
     },
     {
