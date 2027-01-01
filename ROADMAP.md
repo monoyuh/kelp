@@ -2,8 +2,9 @@
 
 Kelp 0.3.0 is the reboot: a from-scratch base system with a Rust package
 manager, Rust init, glibc-only userland and a CI-built binary repository. The
-roadmap below takes it from a bootable live shell to a daily-driver desktop
-that can replace an Alpine or Arch install for gaming and general use.
+roadmap below takes it from the current base system and IceWM desktop to a
+daily-driver system that can replace an Alpine or Arch install for gaming and
+general use.
 
 ## 0.3.x — solid base (current)
 

@@ -25,9 +25,10 @@ distrobox). That adds latency and moving parts. Kelp only ships glibc,
 so ordinary glibc binaries run directly on the host.
 
 The tradeoff is a slightly larger libc (~3 MB vs ~600 KB). That is noise next
-to a desktop install, and the base system is still minimal: BusyBox, glibc,
-`dive`, `kelp-init`, a kernel and a few config files, with nothing else
-running by default.
+to a desktop install, and the base root is still minimal: BusyBox, glibc, the
+Rust tools, Limine, a kernel with Polaris firmware, `nano`/`ncurses` and
+config files, with nothing extra running by default (the live ISO adds the
+X11/IceWM desktop).
 
 ## Command map
 
