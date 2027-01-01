@@ -93,4 +93,5 @@ smoke-tested in QEMU.
   `flatpak` package stack is documented in [flatpak.md](flatpak.md).
 - No D-Bus daemon is started by the IceWM/underterm desktop; libdbus-1 is
   present only for GTK3/ATK linkage.
-- `firefox` remains opt-in: `dive add firefox` once published.
+- `firefox` remains opt-in: the Firefox workflow publishes it into `pkg-repo`,
+  and users install it with `dive add firefox`.

@@ -19,7 +19,7 @@ scripts/make-index.py ──► build/repo/{index.json, x86_64/*.prg}
         │
         ▼
 scripts/build-iso.sh
-  ├─ build/bin/dive --root build/iso-root --repo build/repo add kelp-base kernel
+  ├─ build/bin/dive --root build/iso-root --repo build/repo add kelp-base kernel fastfetch kelp-desktop
   ├─ cpio + zstd ──► build/iso/boot/initramfs-linux.img
   └─ Limine + xorriso ──► kelp-<ver>-x86_64.iso
         │
@@ -71,7 +71,7 @@ by `ccache`.
 
 ## Rust components
 
-`dive` and `kelp-init` are workspace members built with the runner's
+`dive`, `kelp-init` and `kelp-install` are workspace members built with the runner's
 stable Rust toolchain (`--locked`, LTO, `panic=abort`, stripped). They link
 dynamically against glibc like everything else; the runner's glibc (2.39 on
 Ubuntu 24.04) is older than the distribution's (2.44), so the binaries run
@@ -191,17 +191,17 @@ ISO.
 
 ## Testing
 
-- `cargo test --workspace --locked`: 38 unit tests + 16 CLI end-to-end tests
+- `cargo test --workspace --locked`: 40 unit tests + 16 CLI end-to-end tests
   for `dive` (real `.prg` archives in a temporary repository; dependency
   ordering, versioned dependency constraints, cycle/missing-dep errors,
   corrupt-archive failure before any write, shared-file preservation on
   removal, reverse-dependency refusal, upgrade order, repos.conf,
   search/info/sync/clean/history/existence-only verify, and simulated
-  crash-recovery rollback for install/upgrade/remove), 6 tests for
-  `kelp-init`'s TOML parser and fstab/options handling, and 13 tests for
-  `kelp-install` (GPT encoding/CRCs, partition naming, hostname/user
-  validation, config parsing, fstab/Limine config, shadow updates and login
-  service config).
+  crash-recovery rollback for install/upgrade/remove), 8 tests for
+  `kelp-init`'s TOML parser, fstab/options handling, one-shot service logic
+  and signal mapping, and 14 tests for `kelp-install` (GPT encoding/CRCs,
+  partition naming, hostname/user validation, config parsing, fstab/Limine
+  config, shadow updates, skeleton copying and login service config).
   Version handling lives in `dive/src/version.rs` (dpkg-style comparison with
   epochs and `~` pre-releases) and `resolve.rs` (`Dep` specs `<`, `<=`, `=`,
   `>=`, `>`).
@@ -217,4 +217,11 @@ ISO.
   disk with a root password and a normal user, reboots the installed system,
   logs in as root over the serial getty, and asserts fstab PARTUUIDs,
   `root=PARTUUID=` cmdline, `/etc/shadow` hashes and permissions, the user
-  account and home, zram, `/boot` ESP contents (`limine.conf`), and `dive`.
+  account and home, `/etc/skel` IceWM/underterm defaults, zram, `/boot` ESP
+  contents (`limine.conf`), AMDGPU Polaris firmware/module/depmod, the X11
+  desktop binaries and `dive`.
+- `scripts/desktop-smoke.py` boots the live ISO with 1024 MB RAM, starts
+  `kelp-startx`, checks Xorg/IceWM/underterm and a GLX context, then runs a
+  non-root X11 smoke test (`scripts/nonroot-x-smoke.py`). The workflow step is
+  currently non-blocking (`continue-on-error`) so its log is reported without
+  holding up package publication.

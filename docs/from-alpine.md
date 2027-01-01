@@ -73,13 +73,17 @@ the final reboot syscall.
 
 ## What is not here yet
 
-Kelp 0.3.0 is a live base system: serial/console shell, `dive`, kernel,
-live ISO, binary repository and an experimental `kelp-install` disk
-installer with root/user password setup. Wired DHCP, zram swap, `nano`, and
-optional `wpa_supplicant`/`openssl`/`libnl`/`ca-certificates` packages are
-included, but there is no desktop stack, Wi-Fi firmware/network manager,
-audio, or Wine yet. See [../ROADMAP.md](../ROADMAP.md); packages are added as
-recipes and built in CI like the base ones.
+Kelp 0.3.0 is a live base system with serial/console shell, `dive`, kernel,
+binary repository and an experimental `kelp-install` disk installer with
+root/user password setup. The live ISO (and installed copy) includes the
+X11/IceWM desktop with `underterm`, Mesa/GLX and AMDGPU Polaris firmware;
+wired DHCP, zram swap, `nano`, and optional `wpa_supplicant`/`libnl`/
+`ca-certificates` packages are available from the repository, along with
+opt-in Flatpak, `dmenu`/`rofi` launchers, Firefox ESR and Doom packages.
+Still missing: a network manager, Wi-Fi firmware and automatic wireless
+setup, PipeWire/PulseAudio, Vulkan/RADV, Wine and 32-bit multilib. See
+[../ROADMAP.md](../ROADMAP.md); packages are added as recipes and built in CI
+like the base ones.
 
 ## Differences in filesystem layout
 

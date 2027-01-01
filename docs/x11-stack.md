@@ -238,8 +238,10 @@ deferred.
    configuration.
 
 The whole 0.6 chain is now enabled in `ALL_PACKAGES` (CI validates it) and
-`kelp-desktop` is baked into the live ISO; the installed base remains the
-minimal `kelp-base` + `kernel` set, with desktop packages installed via `dive`.
+`kelp-desktop` is baked into the live ISO; `kelp-install` copies the live
+rootfs, so installed systems also get the desktop. A bare root can still be
+assembled manually with `dive --root ... add kelp-base kernel`, and the
+desktop can be reinstalled with `dive add kelp-desktop`.
 
 ## Optional: Doom on the base console
 
