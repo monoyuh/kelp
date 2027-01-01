@@ -50,7 +50,7 @@ sets:
   because zram already compresses swap).
 - **Networking**: BBR and `fq` are compiled in and selected as the defaults
   (`TCP_CONG_BBR`, `DEFAULT_BBR`, `NET_SCH_FQ`, `DEFAULT_FQ`), not modules,
-  so they work in the module-less live initramfs.
+  so they work without automatic module loading in the live image.
 - **Compatibility**: `NTSYNC` for Wine/Proton, cgroup v2, namespaces,
   seccomp, overlayfs, ext4/VFAT/ISO9660/squashfs/tmpfs, EFI/VESA/simpledrm
   framebuffer console, virtio, common wired NICs (e1000/e1000e/igb/igc/r8169/
