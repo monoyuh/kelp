@@ -24,6 +24,10 @@ module_() { ./scripts/config --module "$@"; }
 enable CONFIG_BLK_DEV_INITRD
 enable CONFIG_RD_GZIP
 enable CONFIG_RD_ZSTD
+# zstd-compressed bzImage: ~1.5 MB smaller than gzip for this kernel and
+# decompresses fast at boot.
+enable CONFIG_KERNEL_ZSTD
+disable CONFIG_KERNEL_GZIP
 enable CONFIG_MODULES
 enable CONFIG_MODULE_UNLOAD
 # Firmware loader stays built in so GPU modules can request blobs from

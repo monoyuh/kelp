@@ -53,6 +53,33 @@ contains() {
     return 1
 }
 
+# Copy a finished package stage to a runtime-only tree for packing. Kelp
+# targets ship no compiler, so build-time development files are removed from
+# the copy only; $WORK/stage/<pkg> stays intact because later recipes build
+# against it through stage_deps_prefix.
+prepare_runtime_stage() {
+    local src="$1" dst="$2" path
+    rm -rf "$dst"
+    mkdir -p "$dst"
+    cp -a "$src/." "$dst/"
+    for path in usr/include \
+                usr/lib/pkgconfig usr/share/pkgconfig \
+                usr/share/aclocal usr/share/cmake \
+                usr/share/gir-1.0 usr/share/vala \
+                usr/lib/glib-2.0/include; do
+        rm -rf "${dst:?}/$path"
+    done
+    # Static libraries and libtool archives anywhere in the tree.
+    find "$dst" \( -type f -o -type l \) \( -name '*.a' -o -name '*.la' \) \
+        -exec rm -f {} +
+    # Startup objects (crt1.o, crti.o, ...) and other *.o under /usr/lib.
+    # Kernel modules live in /usr/lib/modules and are .ko, never .o.
+    if [ -d "$dst/usr/lib" ]; then
+        find "$dst/usr/lib" -type f -name '*.o' \
+            ! -path "$dst/usr/lib/modules/*" -exec rm -f {} +
+    fi
+}
+
 # ------------------------------------------------------------ Rust binaries
 # Only needed when the requested package set includes a Rust tool. A targeted
 # single-package build (for example `build-packages.sh firefox` in its own
@@ -89,10 +116,20 @@ for pkg in "${packages[@]}"; do
     mkdir -p "$stage"
     log "Building package $pkg $PKG_VERSION"
     STAGE="$stage" PKG_NAME="$pkg" PKG_VERSION="$PKG_VERSION" bash "$recipe/build.sh"
+    [ -n "$(ls -A "$stage")" ] || die "$pkg produced an empty stage"
 
+    pack_stage="$WORK/pack/$pkg"
+    prepare_runtime_stage "$stage" "$pack_stage"
+    # Header-only build dependencies such as xorgproto and xtrans have no
+    # runtime payload at all, so there is nothing to publish for them. Check
+    # for files/symlinks because empty directories may be left by filtering.
+    if [ -z "$(find "$pack_stage" \( -type f -o -type l \) -print -quit)" ]; then
+        log "Skipping $pkg $PKG_VERSION: build-only package, no runtime files"
+        continue
+    fi
     bash "$ROOT/scripts/pack-package.sh" \
         "$pkg" "$PKG_VERSION" "${PKG_DESCRIPTION:-}" "${PKG_LICENSE:-}" \
-        "${PKG_DEPENDS:-}" "$stage"
+        "${PKG_DEPENDS:-}" "$pack_stage"
 done
 
 python3 "$ROOT/scripts/make-index.py" "$REPO_OUT"

@@ -93,6 +93,15 @@ unchanged. Rust's `std` needs `libgcc_s.so.1`, which `gcc-runtime` provides.
 --numeric-owner`. The index entry carries name, version, description,
 license, depends, installed size, archive size, SHA-256 and relative path.
 
+Packages ship runtime files only: `scripts/build-packages.sh` packs a
+filtered copy of each staged tree (`build/work/pack/<pkg>`) with headers,
+static libraries, libtool archives, pkg-config/CMake/aclocal metadata,
+GIR/Vala files and `/usr/lib` startup/object files removed. The full stage in
+`build/work/stage/<pkg>` is left untouched for later recipes, and build-only
+packages with no remaining runtime files (such as `xorgproto` and `xtrans`)
+are skipped instead of being published. Installed size in the index reflects
+the filtered runtime tree.
+
 Extraction rules in `dive`:
 
 - only regular files, directories, symlinks and hardlinks are extracted;

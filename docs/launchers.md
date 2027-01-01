@@ -15,6 +15,10 @@ dive add rofi
 
 ## What is built
 
+The table lists recipe outputs; plugin headers and pkg-config metadata noted
+below are build-time only and are stripped from the shipped `.prg` (see
+[packaging.md](packaging.md)).
+
 | Package | Pin | Notes |
 | --- | --- | --- |
 | `dmenu` | 5.4 | `dmenu`, `dmenu_path`, `dmenu_run`, `stest` and man pages; scripts use `/bin/sh` |

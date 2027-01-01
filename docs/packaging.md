@@ -77,8 +77,12 @@ Notes:
   `/usr/share`). Runtime shared libraries belong in `/usr/lib`; `/lib64` is
   reserved for glibc's loader and libc. `/lib64/ld-linux-x86-64.so.2` is the
   interpreter.
-- `scripts/build-packages.sh` packs `STAGE` after the script returns; an empty
-  stage is an error.
+- `scripts/build-packages.sh` packs a runtime-only copy of `STAGE` after the
+  script returns (see "How packing works"); an empty build stage is an error,
+  and a package with no runtime files left after filtering is skipped.
+- `STAGE` may contain headers, static libraries, pkg-config files and other
+  build-time development files: later recipes see them through
+  `stage_deps_prefix`, but they are filtered out of the `.prg`.
 - Add the package name to `ALL_PACKAGES` in `scripts/build-packages.sh` in
   dependency order, or build just it with
   `./scripts/build-packages.sh mypkg`.
@@ -89,6 +93,25 @@ Notes:
 `--sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner`, hashes it, and
 writes `build/repo/.entries/<name>.json`. `scripts/make-index.py` merges the
 entries into `build/repo/index.json`:
+
+Before packing, `scripts/build-packages.sh` runs `prepare_runtime_stage` to
+copy `build/work/stage/<pkg>` to `build/work/pack/<pkg>` and delete build-time
+development files from the copy only (the original stage stays intact for
+later recipes):
+
+- `/usr/include` and other header trees (`/usr/share/gir-1.0`,
+  `/usr/share/vala`, `/usr/lib/glib-2.0/include`);
+- static libraries (`*.a`), libtool archives (`*.la`), startup objects
+  (`crt*.o`) and any other `*.o` under `/usr/lib`;
+- pkg-config files (`/usr/lib/pkgconfig`, `/usr/share/pkgconfig`), CMake and
+  aclocal macros (`/usr/share/cmake`, `/usr/share/aclocal`).
+
+Kelp has no compiler on target, so `.prg` packages ship runtime files only;
+licenses, docs, locales, terminfo, fonts and other runtime data are kept.
+`installed_size` in the index entry is computed from the filtered tree. A
+package with no runtime files at all (for example the header-only build
+dependencies `xorgproto` and `xtrans`) is not packed and simply logged as
+skipped.
 
 ```
 build/repo/

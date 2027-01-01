@@ -17,8 +17,7 @@ dive add flatpak
 
 `flatpak` pulls in the required runtime pieces, including:
 
-- the Flatpak CLI, `libflatpak`, headers, pkg-config metadata, helpers and
-  profile/completion files;
+- the Flatpak CLI, `libflatpak`, helpers and profile/completion files;
 - `bubblewrap` (`/usr/bin/bwrap`) and `xdg-dbus-proxy`
   (`/usr/bin/xdg-dbus-proxy`);
 - `fuse3` (`libfuse3`, `/usr/bin/fusermount3`, `/usr/sbin/mount.fuse3`);
@@ -32,6 +31,10 @@ The build is deliberately minimal and does not compile a second copy of
 bubblewrap, xdg-dbus-proxy or fusermount3 inside Flatpak.
 
 ## What is built
+
+The table lists what each recipe stages at build time. As for every Kelp
+package, headers and pkg-config files are used only during the build and are
+stripped from the shipped `.prg` (see [packaging.md](packaging.md)).
 
 | Package | Pin | Notes |
 | --- | --- | --- |

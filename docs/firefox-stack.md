@@ -32,7 +32,7 @@ the X11 server and `kelp-desktop`. `firefox` itself stays out of
 | `libepoxy` | 1.5.10 | meson; X11 + GLX + EGL headers/dispatch on against staged Mesa/EGL (GTK3 and Xorg glamor need them); libGL/libEGL are dlopened at runtime; docs/tests off |
 | `gtk3` | 3.24.43 | meson; X11 backend only, builtin XIM immodule; Wayland/Broadway/Windows/Quartz, CUPS/colord, tracker, introspection, docs, demos/examples/tests off |
 | `nspr` | 4.41 | out-of-tree autotools cross build; host gcc builds nsinstall, target builds libnspr4/libplc4/libplds4; IPv6/pthreads, debug off |
-| `nss` | 3.135 | NSS gyp+ninja build with `--opt --disable-tests --system-sqlite`, system NSPR from staged prefix, `-Dsign_libs=0` (no target shlibsign run on host) and `-Ddisable_werror=1` for GCC 16; needs host `gyp` in CI; installs libnss3/libssl3/libsmime3/libnssutil3/libsoftokn3/libfreebl3/libfreeblpriv3/libnssckbi + tools (removing the non-ELF `*.so.TOC` side files), public headers including `mozpkix/`, and nss.pc |
+| `nss` | 3.135 | NSS gyp+ninja build with `--opt --disable-tests --system-sqlite`, system NSPR from staged prefix, `-Dsign_libs=0` (no target shlibsign run on host) and `-Ddisable_werror=1` for GCC 16; needs host `gyp` in CI; installs libnss3/libssl3/libsmime3/libnssutil3/libsoftokn3/libfreebl3/libfreeblpriv3/libnssckbi + tools (removing the non-ELF `*.so.TOC` side files), public headers including `mozpkix/`, and nss.pc (headers and pkg-config files stay build-time and are filtered from the `.prg`) |
 | `alsa-lib` | 1.2.16.1 | autotools; libasound + ALSA plugins/config; Python, resmgr, static archives off; ALSA-only default audio (no PulseAudio/PipeWire) |
 
 Host build tools needed by this stack in CI: pinned Meson 1.7.2 (GLib

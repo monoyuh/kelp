@@ -37,6 +37,9 @@ sets:
   `SCHED_MM_CID`, `UCLAMP_TASK`. `NO_HZ_IDLE` is kept (not
   `NO_HZ_FULL`, which needs explicit `nohz_full=` and otherwise adds
   context-tracking overhead).
+- **Boot image**: the bzImage is zstd-compressed (`CONFIG_KERNEL_ZSTD`,
+  `CONFIG_KERNEL_GZIP` off), about 1.5 MB smaller than gzip for this kernel
+  and faster to decompress; the initramfs is still a zstd cpio.
 - **Speed over hardening**: kernel `-O3`; CPU mitigations, page-table
   isolation, retpoline, KASLR, stack protector, VMAP_STACK, hardened
   usercopy, fortify, init-on-alloc/free, SLUB freelist hardening/randomization,
