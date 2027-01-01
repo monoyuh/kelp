@@ -27,9 +27,10 @@ jobs:
 
       - name: Shell and Python syntax checks
         run: |
-          for f in toolchain/build.sh scripts/*.sh packages/*/build.sh config/kernel/gen-config.sh base/overlay/etc/kelp/rc base/overlay/etc/kelp/net.sh; do
+          for f in toolchain/build.sh scripts/*.sh packages/*/build.sh packages/bubblewrap/bwrap-launcher.sh config/kernel/gen-config.sh base/overlay/etc/kelp/rc base/overlay/etc/kelp/net.sh; do
             bash -n "$f"
           done
+          sh -n packages/bubblewrap/bwrap-launcher.sh
           python3 -m py_compile scripts/*.py
 
       - name: Rust unit and CLI tests (dive, kelp-init, kelp-install)
@@ -193,6 +194,15 @@ jobs:
         continue-on-error: true
         run: ./scripts/desktop-smoke.py kelp-*-x86_64.iso build/desktop-smoke.log build/desktop-smoke.ppm
 
+      - name: Smoke install and run opt-in Flatpak via dive (BIOS, QEMU)
+        # Flatpak is opt-in; serve this run's repository over QEMU user
+        # networking so the check exercises the freshly built stack. Report
+        # first while this check stabilizes; package publication is not held
+        # up by it.
+        continue-on-error: true
+        timeout-minutes: 35
+        run: ./scripts/flatpak-smoke.py --repo build/repo kelp-*-x86_64.iso build/flatpak-smoke.log
+
       - name: Upload smoke logs
         if: always()
         uses: actions/upload-artifact@v4
@@ -202,6 +212,7 @@ jobs:
             build/smoke*.log
             build/install-test.log
             build/desktop-smoke.log
+            build/flatpak-smoke.log
           if-no-files-found: ignore
 
       - name: Upload live ISO

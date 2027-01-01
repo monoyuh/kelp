@@ -54,5 +54,14 @@ DESTDIR="$STAGE" meson install --no-rebuild -C "$BUILDDIR"
 
 rm -rf "$STAGE/usr/share/doc" "$STAGE/usr/share/man"
 "$TOOLCHAIN/bin/$TARGET-strip" "$STAGE/usr/bin/bwrap"
-[ -x "$STAGE/usr/bin/bwrap" ] || { echo "bubblewrap: missing usr/bin/bwrap" >&2; exit 1; }
+# Kelp's live ISO runs from the kernel initramfs rootfs, where pivot_root(2)
+# cannot move off the namespace root. Keep the real bwrap under libexec and
+# install a launcher at /usr/bin/bwrap: on a rootfs root it re-execs bwrap
+# from a recursive bind mount of / so the sandbox works, while installed
+# systems with a normal disk root take the direct exec path.
+mkdir -p "$STAGE/usr/libexec/bubblewrap"
+mv "$STAGE/usr/bin/bwrap" "$STAGE/usr/libexec/bubblewrap/bwrap"
+install -m 0755 "$ROOT/packages/bubblewrap/bwrap-launcher.sh" "$STAGE/usr/bin/bwrap"
+[ -x "$STAGE/usr/bin/bwrap" ] || { echo "bubblewrap: missing usr/bin/bwrap launcher" >&2; exit 1; }
+[ -x "$STAGE/usr/libexec/bubblewrap/bwrap" ] || { echo "bubblewrap: missing usr/libexec/bubblewrap/bwrap" >&2; exit 1; }
 echo "bubblewrap: staged $BUBBLEWRAP_VERSION"
