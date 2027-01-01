@@ -76,6 +76,11 @@ fi
     --disable-man \
     --disable-gtk-doc
 
+# Building only the library bypasses Automake's `all` prerequisite on
+# BUILT_SOURCES, so materialize the libglnx config header and generated
+# enum headers first instead of relying on the implicit dependency files.
+make ./libglnx-config.h src/libostree/ostree-enumtypes.h \
+    src/libostree/ostree-enumtypes.c
 make -j"$JOBS" libostree-1.la
 make DESTDIR="$STAGE" \
     install-libLTLIBRARIES install-libostreeincludeHEADERS install-pkgconfigDATA
