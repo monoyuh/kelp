@@ -86,6 +86,14 @@ cmake --build "$BUILDDIR" --parallel "$JOBS"
 DESTDIR="$STAGE" cmake --install "$BUILDDIR"
 
 rm -rf "$STAGE/usr/share/doc" "$STAGE/usr/share/man" "$STAGE/usr/share/locale"
+# Kelp ships only IceWM's fallback default theme; the live desktop selects
+# KelpAurora (installed by kelp-desktop). The other upstream colour themes
+# (NanoBlue, CrystalBlue, Helix, Infadel2, icedesert, metal2, motif, win95)
+# are ~1 MB of unused artwork.
+for theme in "$STAGE/usr/share/icewm/themes"/*; do
+    [ -d "$theme" ] || continue
+    [ "${theme##*/}" = "default" ] || rm -rf "$theme"
+done
 for f in "$STAGE"/usr/bin/icewm*; do
     [ -f "$f" ] || continue
     # Some helpers (icewm-menu-xrandr, icewm-set-gnomewm) are shell scripts.

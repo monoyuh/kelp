@@ -222,7 +222,7 @@ build scripts. Hardware GPU drivers beyond `amdgpu` remain deferred.
 | Package | Depends | Notes |
 | --- | --- | --- |
 | `underterm` | `libX11 libXext libXft libXrender libxcb imlib2 zlib fontconfig freetype harfbuzz` | Recipe already staged at `packages/underterm/` (pinned v1.8.0, X11-only). Builds `underterm-x11`, installs `underterm` symlink, terminfo (`underterm`, `underterm-256color`), desktop entry and config. Enabled in `ALL_PACKAGES` in dependency order. |
-| `icewm` | X11 client libs + `libXft`/`fontconfig`/`freetype` | C++ build; needs `gcc-runtime` (`libstdc++`). Ship a small default theme, menu and `/etc/skel/.icewm` prefs. |
+| `icewm` | X11 client libs + `libXft`/`fontconfig`/`freetype` | C++ build; needs `gcc-runtime` (`libstdc++`). Ships only the fallback `default` theme (upstream's other colour themes are trimmed); KelpAurora, menu and `/etc/skel/.icewm` prefs come from `kelp-desktop`. |
 | `xterm` | X11 + Xft/fontconfig | Optional fallback terminal; no need to ship by default if underterm works. |
 | clipboard/screenshot tools | X11 | Add small `xclip`/`xsel` and `scrot`/`maim` equivalents only when needed |
 

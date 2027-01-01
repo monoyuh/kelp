@@ -96,7 +96,7 @@ like the base ones.
 - application libraries live in `/usr/lib`
 - headers and other development files exist only in the build sysroot: `.prg`
   packages ship runtime files only and strip headers, static libraries and
-  pkg-config files at pack time, so `/usr/include` is empty on target
+  pkg-config files at pack time, so `/usr/include` is absent on target
 
 Both `/lib64` and `/usr/lib` are compiled into the dynamic loader's search
 path, so libraries installed either way are found.
