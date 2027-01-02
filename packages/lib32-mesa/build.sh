@@ -66,7 +66,7 @@ meson setup "$BUILDDIR" "$SRC" \
     -Dgbm=enabled \
     -Dglvnd=disabled \
     -Dllvm=disabled \
-    -Damd-use-llvm=disabled \
+    -Damd-use-llvm=false \
     -Dgallium-drivers=radeonsi,softpipe \
     -Dvulkan-drivers=amd \
     -Dshader-cache=enabled \
