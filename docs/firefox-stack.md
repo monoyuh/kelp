@@ -81,6 +81,20 @@ separately from the base package run:
   `scripts/merge-repo.py` publishes the resulting `.prg` into `pkg-repo`
   without dropping the existing base packages.
 
+The recipe stages the system NSS 3.135 headers, but then removes the staged
+`include/nss/mozpkix/` copy: `--with-system-nss` still builds Firefox's
+`mozpkix` static library from the in-tree NSS 3.125.1 snapshot, and all Firefox
+sources must see those matching in-tree headers. NSS 3.135 adds ML-DSA pure
+virtuals to `pkix::TrustDomain`, which would make Firefox's trust-domain
+classes abstract and changes the vtable layout relative to the statically
+linked in-tree library.
+
+`scripts/lib.sh` puts the cross-toolchain `bin` directory on `PATH` before
+adding the ccache masquerade directory, so the unprefixed `$TARGET-gcc/g++`
+names resolve to the ccache symlinks rather than the real cross compiler. The
+Firefox workflow restores `build/cache/ccache` and saves it even on failed runs
+so a late compile error does not discard compiled objects.
+
 The base `build.yml` publish step uses the same merge helper, so rebuilding the
 base stack preserves the separately built Firefox package. The package is
 opt-in and is not added to the default ISO.

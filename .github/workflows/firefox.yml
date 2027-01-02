@@ -81,7 +81,7 @@ jobs:
           key: firefox-source-v1-153.9.0esr
 
       - name: Restore Firefox ccache
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: build/cache/ccache
           key: ccache-v1-${{ runner.os }}-firefox-${{ hashFiles('config/versions.env', 'toolchain/build.sh', 'scripts/lib.sh', 'packages/firefox/build.sh') }}
@@ -93,6 +93,22 @@ jobs:
           CCACHE_MAXSIZE: 4G
           KELP_REPO_DIR: ${{ github.workspace }}/_pkg-repo
         run: ./scripts/build-packages.sh firefox
+
+      # actions/cache@v4 only saves on success; preserve the ~65 minute build's
+      # object cache even when a late compile step fails so the next run resumes.
+      - name: Save Firefox ccache
+        if: always()
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: build/cache/ccache
+          key: ccache-v1-${{ runner.os }}-firefox-${{ hashFiles('config/versions.env', 'toolchain/build.sh', 'scripts/lib.sh', 'packages/firefox/build.sh') }}-${{ github.run_id }}
+
+      - name: Show Firefox ccache stats
+        if: always()
+        env:
+          CCACHE_DIR: ${{ github.workspace }}/build/cache/ccache
+        run: ccache --show-stats || true
 
       - name: Show Firefox package
         run: |

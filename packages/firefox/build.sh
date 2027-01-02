@@ -30,6 +30,17 @@ if [ -n "${KELP_REPO_DIR:-}" ]; then
 fi
 DEPS="$WORK/firefox-deps"
 stage_deps_prefix "$DEPS" "${DEPS_PKGS[@]}"
+# --with-system-nss builds Firefox's mozpkix statically from the in-tree NSS
+# snapshot (3.125.1), exported to obj/dist/include/nss/mozpkix. The staged
+# system NSS 3.135 also ships mozpkix headers, and NSS_CFLAGS puts the staged
+# include/nss directory first on the compiler search path, so every Firefox
+# source file would otherwise compile against the newer headers. NSS 3.135
+# adds two pure virtuals to pkix::TrustDomain (ML-DSA), which makes Firefox's
+# TrustDomain subclasses abstract, and its TrustDomain vtable layout also
+# differs from the statically linked in-tree mozpkix library. Remove the staged
+# copy so all Firefox code consistently uses the in-tree headers matching the
+# in-tree mozpkix implementation.
+rm -rf "$DEPS/usr/include/nss/mozpkix"
 
 # Mozilla's build picks target compilers by toolchain prefix when --target
 # differs from the build host. Both machines are x86_64, so make the split
@@ -55,6 +66,45 @@ export HOST_CXX=g++
 # makefile-only dependency flags to Cargo/cc-rs, which then fails trying to
 # open .deps/force-cargo-library-build.pp inside Cargo's build directory.
 # Firefox supplies its own default host optimization (-O2) when these are unset.
+
+# This is a same-arch cross build: configure host/target differ, but rustc's
+# host triple (x86_64-unknown-linux-gnu) equals the target triple. Cargo then
+# uses the target linker wrapper for host build scripts and proc macros too,
+# linking them against Kelp's newer glibc (2.44) so they cannot execute on the
+# CI host's older glibc. Rust target artifacts here are staticlibs (no linker
+# invocation); only host build-script/proc-macro binaries are linked by cargo.
+# Make cargo-linker use the CI host compiler for those binaries. The patch is
+# idempotent because extracted source trees may be reused.
+python3 - "$SRC/build/cargo-linker" <<'PY_PATCH_CARGO_LINKER'
+import pathlib, sys
+
+path = pathlib.Path(sys.argv[1])
+text = path.read_text()
+if "KELP_CARGO_HOST_LD" not in text:
+    replacements = [
+        (
+            'wrap_ld = os.environ["MOZ_CARGO_WRAP_LD"]',
+            'wrap_ld = os.environ.get("KELP_CARGO_HOST_LD", os.environ["MOZ_CARGO_WRAP_LD"])',
+        ),
+        (
+            '        wrap_ld = os.environ["MOZ_CARGO_WRAP_LD_CXX"]',
+            '        wrap_ld = os.environ.get("KELP_CARGO_HOST_LD_CXX", os.environ["MOZ_CARGO_WRAP_LD_CXX"])',
+        ),
+        (
+            'args.extend(split(os.environ["MOZ_CARGO_WRAP_LDFLAGS"]))',
+            'args.extend(split(os.environ.get("KELP_CARGO_HOST_LDFLAGS", os.environ["MOZ_CARGO_WRAP_LDFLAGS"])))',
+        ),
+    ]
+    for old, new in replacements:
+        if old not in text:
+            sys.exit(f"cargo-linker patch: pattern not found: {old}")
+        text = text.replace(old, new, 1)
+    path.write_text(text)
+PY_PATCH_CARGO_LINKER
+export KELP_CARGO_HOST_LD=gcc
+export KELP_CARGO_HOST_LD_CXX=g++
+export KELP_CARGO_HOST_LDFLAGS=
+
 
 OBJ="$SRC/obj-kelp"
 rm -rf "$OBJ"
