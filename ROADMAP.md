@@ -85,11 +85,15 @@ general use.
       Rust binaries no longer depend on the runner's glibc (currently built
       with Ubuntu's rustc against glibc 2.39 and run against 2.44, which is
       forward-compatible).
-- [x] Wired networking: `/etc/kelp/net.sh` service runs `udhcpc` on
-      physical Ethernet NICs, handles `/etc/resolv.conf` and retries leases.
-- [ ] Wireless networking: `wpa_supplicant` (recipe in `0.5`) plus Wi-Fi
-      firmware and a small configuration tool; keep it opt-in so wired/offline
-      boot stays tiny. We do not ship `iwd` or `dhcpcd`.
+- [x] Network manager: zero-dependency Rust `kelp-netd` + `kelp-net` CLI.
+      Netlink hotplug watch (3 s fallback tick), DHCP via BusyBox `udhcpc`
+      with route metrics (wired 100, USB tethering 200, wireless 300),
+      per-interface DNS and atomic `/etc/resolv.conf` rebuilds, disconnect
+      cleanup, and optional `wpa_supplicant` supervision plus
+      `/run/kelp-net.sock` control API for scanning/connecting/forgetting.
+- [ ] Wi-Fi out of the box: keep `wpa_supplicant` opt-in and add Wi-Fi
+      firmware packages; `kelp-net` already drives it when installed. We do
+      not ship `iwd` or `dhcpcd`.
 
 ## 0.5 — usable general-purpose userspace
 

@@ -147,10 +147,18 @@ there is no udev or automatic module loading; `/etc/kelp/rc` uses BusyBox
 `modprobe` explicitly for `amdgpu` and HDA/USB audio. `services.toml` starts the
 serial getty only when `/dev/ttyS0` exists so machines without a serial port
 do not respawn a failing getty. The same `services.toml` starts
-`/etc/kelp/net.sh`, which watches `/sys/class/net` for physical wired
-NICs and keeps a foreground `udhcpc` running per interface (the stock
-`/usr/share/udhcpc/default.script` configures the address/route and writes
-`/etc/resolv.conf`). Before services start, the one-shot `/etc/kelp/rc`
+`/usr/bin/kelp-netd`, the zero-dependency Rust network manager. It watches
+`RTMGRP_LINK` netlink events with a 3 s fallback tick, brings every
+non-loopback NIC up, classifies wired, USB-tethering and wireless interfaces
+from sysfs, and runs BusyBox `udhcpc` with `IF_METRIC` 100/200/300 through
+`/etc/kelp/udhcpc.script`. The hook installs the lease and metric-prioritized
+default route, keeps per-interface DNS state in
+`/run/kelp-net/resolv.<iface>` and rebuilds `/etc/resolv.conf` atomically; on
+carrier loss or unplug the daemon stops `udhcpc` and flushes the address.
+When the optional `wpa_supplicant` is installed, `kelp-netd` supervises it
+with `-C /run/wpa_supplicant`, creates `/etc/wpa_supplicant/wpa_supplicant.conf`
+on demand and serves `STATUS`, `SCAN`, `CONNECT`, `DISCONNECT` and `FORGET`
+on `/run/kelp-net.sock` for the `kelp-net` CLI. Before services start, the one-shot `/etc/kelp/rc`
 brings up loopback and enables zram swap (zstd, sized as a percentage of
 `MemTotal` with a cap via `/etc/kelp/zram.conf`).
 

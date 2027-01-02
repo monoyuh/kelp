@@ -242,6 +242,7 @@ def main() -> int:
         "find /usr/lib/modules/$(uname -r) -name 'amdgpu.ko*' | grep -q . && echo __AMDGPU_MODULE__\n"
         "grep -q 'amdgpu.ko' /lib/modules/$(uname -r)/modules.dep 2>/dev/null && echo __AMDGPU_DEPMOD__\n"
         "test -x /usr/bin/Xorg && test -x /usr/bin/kelp-startx && test -x /usr/bin/glxcheck && echo __X11_DESKTOP__\n"
+        "test -x /usr/bin/kelp-netd && test -x /usr/bin/kelp-net && test -x /etc/kelp/udhcpc.script && grep -q '/usr/bin/kelp-netd' /etc/kelp/services.toml && echo __NET_OK__\n"
         "echo __TEST_DONE__\n"
     )
     ok, out, err = run_vm(boot_extra, check_script, 180, 90, login=("root", "testroot"))
@@ -279,6 +280,7 @@ def main() -> int:
         ("__AMDGPU_MODULE__", "AMDGPU kernel module installed"),
         ("__AMDGPU_DEPMOD__", "AMDGPU module in /lib/modules modules.dep"),
         ("__X11_DESKTOP__", "Xorg/kelp-startx/glxcheck installed"),
+        ("__NET_OK__", "kelp-netd/kelp-net/udhcpc.script installed and service wired"),
     ]
     if not relaxed:
         checks.extend(
@@ -286,6 +288,7 @@ def main() -> int:
                 ("/dev/zram0", "zram swap active"),
                 ("swap            : active", "zram status active"),
                 ("kelp-base", "installed package list"),
+                ("kelp-net", "installed network manager package"),
                 ("-kelp", "kernel release suffix"),
             ]
         )

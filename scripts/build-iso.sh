@@ -33,6 +33,7 @@ for path in bin/busybox bin/sh sbin/init init usr/bin/dive \
             etc/kelp/rc etc/kelp/perf.conf etc/kelp/zram.conf \
             usr/bin/kelp-perf usr/bin/kelp-zram usr/bin/kelp-bench \
             usr/bin/kelp-install-gui \
+            usr/bin/kelp-netd usr/bin/kelp-net etc/kelp/udhcpc.script \
             boot/vmlinuz-linux \
             lib/firmware/amdgpu/polaris10_mc.bin \
             usr/bin/Xorg usr/bin/startx usr/bin/kelp-startx usr/bin/glxcheck \
@@ -43,7 +44,7 @@ for path in bin/busybox bin/sh sbin/init init usr/bin/dive \
             root/.icewm/keys root/.icewm/theme; do
     [ -e "$ROOTFS/$path" ] || [ -L "$ROOTFS/$path" ] || die "rootfs is missing /$path"
 done
-for tool in kelp-perf kelp-zram kelp-bench kelp-startx kelp-install-gui; do
+for tool in kelp-perf kelp-zram kelp-bench kelp-startx kelp-install-gui kelp-netd kelp-net; do
     [ -x "$ROOTFS/usr/bin/$tool" ] || die "rootfs is missing executable /usr/bin/$tool"
 done
 [ -e "$ROOTFS/lib64/libc.so.6" ] || [ -e "$ROOTFS/usr/lib/libc.so.6" ] \

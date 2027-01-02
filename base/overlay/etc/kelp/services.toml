@@ -16,11 +16,12 @@ name = "ttyS0"
 exec = ["/bin/sh", "-c", "[ -c /dev/ttyS0 ] && exec /sbin/getty -n -l /bin/sh 115200 ttyS0 vt100"]
 respawn = false
 
-# Automatic DHCP on wired Ethernet interfaces. When no wired NIC is present
-# the script simply sleeps, so live/offline boots stay quiet.
+# Network manager: hotplug DHCP on wired/USB-tethered/wireless interfaces,
+# optional wpa_supplicant supervision and the /run/kelp-net.sock control API.
+# With no network hardware it stays idle, so offline boots stay quiet.
 [[service]]
 name = "network"
-exec = ["/bin/sh", "/etc/kelp/net.sh"]
+exec = ["/usr/bin/kelp-netd"]
 
 # devtmpfs nodes are root-only without udev; relax DRM/VT/input/ALSA nodes
 # for the desktop user, including devices that appear after rc finishes.

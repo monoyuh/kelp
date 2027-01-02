@@ -27,13 +27,13 @@ jobs:
 
       - name: Shell and Python syntax checks
         run: |
-          for f in toolchain/build.sh scripts/*.sh packages/*/build.sh packages/bubblewrap/bwrap-launcher.sh config/kernel/gen-config.sh base/overlay/etc/kelp/rc base/overlay/etc/kelp/net.sh; do
+          for f in toolchain/build.sh scripts/*.sh packages/*/build.sh packages/bubblewrap/bwrap-launcher.sh config/kernel/gen-config.sh base/overlay/etc/kelp/rc base/overlay/etc/kelp/udhcpc.script; do
             bash -n "$f"
           done
           sh -n packages/bubblewrap/bwrap-launcher.sh
           python3 -m py_compile scripts/*.py
 
-      - name: Rust unit and CLI tests (dive, kelp-init, kelp-install)
+      - name: Rust unit and CLI tests (dive, kelp-init, kelp-install, kelp-net)
         run: cargo test --workspace --locked
 
   toolchain:
@@ -168,7 +168,7 @@ jobs:
           path: build
 
       - name: Restore executable bits on tools
-        run: chmod +x build/bin/dive build/bin/kelp-init build/bin/kelp-install
+        run: chmod +x build/bin/dive build/bin/kelp-init build/bin/kelp-install build/bin/kelp-netd build/bin/kelp-net
 
       - name: Install ISO and VM tools
         run: |

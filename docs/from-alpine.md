@@ -79,12 +79,13 @@ binary repository and an experimental `kelp-install` disk installer with
 root/user password setup plus the small X11 `kelp-install-gui` front end.
 The live ISO (and installed copy) includes the X11/IceWM desktop with the
 KelpAurora theme, `underterm`, Mesa/GLX and AMDGPU Polaris firmware plus
-`kelp-perf` profiles, `kelp-zram` and `kelp-bench`; wired DHCP, `nano`, and
-optional `wpa_supplicant`/`libnl`/`ca-certificates` packages are available
-from the repository, along with opt-in Flatpak, `dmenu`/`rofi` launchers,
-Firefox ESR and Doom packages.
-Still missing: a network manager, Wi-Fi firmware and automatic wireless
-setup, PipeWire/PulseAudio, Vulkan/RADV, Wine and 32-bit multilib. See
+`kelp-perf` profiles, `kelp-zram` and `kelp-bench`; the `kelp-netd`/`kelp-net`
+network manager handles hotplug DHCP on wired and USB-tethered NICs and drives
+`wpa_supplicant` when the optional `wpa_supplicant`/`libnl` packages are
+installed (`nano` and `ca-certificates` are also in the repository), along
+with opt-in Flatpak, `dmenu`/`rofi` launchers, Firefox ESR and Doom packages.
+Still missing: Wi-Fi firmware, PipeWire/PulseAudio, Vulkan/RADV, Wine and
+32-bit multilib. See
 [../ROADMAP.md](../ROADMAP.md); packages are added as recipes and built in CI
 like the base ones.
 

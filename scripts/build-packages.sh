@@ -16,7 +16,7 @@ done
 export ROOT BUILD SOURCES TOOLCHAIN SYSROOT WORK REPO_OUT BIN_OUT KERNEL_OUT ARCH JOBS TARGET
 
 ALL_PACKAGES=(glibc gcc-runtime busybox limine linux-firmware-amdgpu dive \
-    kelp-init kelp-install kernel \
+    kelp-init kelp-install kelp-net kernel \
     ca-certificates libnl openssl wpa_supplicant ncurses nano fastfetch \
     freedoom doomgeneric kelp-base \
     \
@@ -58,15 +58,17 @@ contains() {
 # single-package build (for example `build-packages.sh firefox` in its own
 # workflow) must not spend time compiling unrelated repo binaries.
 if contains dive "${packages[@]}" || contains kelp-init "${packages[@]}" \
-    || contains kelp-install "${packages[@]}"; then
+    || contains kelp-install "${packages[@]}" || contains kelp-net "${packages[@]}"; then
     mkdir -p "$BIN_OUT"
-    log "Building Rust binaries (dive, kelp-init, kelp-install) for $X86_64_LEVEL"
+    log "Building Rust binaries (dive, kelp-init, kelp-install, kelp-netd, kelp-net) for $X86_64_LEVEL"
     RUSTFLAGS="${RUSTFLAGS:-} -C target-cpu=$X86_64_LEVEL" \
         cargo build --release --locked --manifest-path "$ROOT/Cargo.toml" \
-        --bin dive --bin kelp-init --bin kelp-install
+        --bin dive --bin kelp-init --bin kelp-install --bin kelp-netd --bin kelp-net
     cp "$ROOT/target/release/dive" "$BIN_OUT/dive"
     cp "$ROOT/target/release/kelp-init" "$BIN_OUT/kelp-init"
     cp "$ROOT/target/release/kelp-install" "$BIN_OUT/kelp-install"
+    cp "$ROOT/target/release/kelp-netd" "$BIN_OUT/kelp-netd"
+    cp "$ROOT/target/release/kelp-net" "$BIN_OUT/kelp-net"
 fi
 
 # ------------------------------------------------------------------ kernel

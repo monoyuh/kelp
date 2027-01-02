@@ -136,6 +136,8 @@ def main() -> int:
         "kelp-install-gui --version\n"
         "kelp-perf status\n"
         "kelp-zram status\n"
+        "kelp-netd --version\n"
+        "kelp-net --version\n"
         "for c in kelp-perf kelp-zram kelp-bench kelp-install-gui; do printf '%s: ' \"$c\"; command -v \"$c\" || echo MISSING; done\n"
         "for c in flatpak firefox dmenu rofi; do command -v \"$c\" >/dev/null 2>&1 && echo '__OPT''IONAL_PRESENT__' \"$c\"; done\n"
         "dive list\n"
@@ -143,6 +145,8 @@ def main() -> int:
         "i=0; while [ $i -lt 30 ] && ! ip -4 addr show dev eth0 2>/dev/null | grep -q '10\\.0\\.2\\.15'; do sleep 1; i=$((i+1)); done\n"
         "ip -4 addr show dev eth0\n"
         "cat /etc/resolv.conf\n"
+        "i=0; while [ $i -lt 20 ] && ! kelp-net status 2>/dev/null | grep -q 'bound'; do sleep 1; i=$((i+1)); done\n"
+        "kelp-net status\n"
         "printf 'sched_bore='; cat /proc/sys/kernel/sched_bore\n"
         "printf 'thp='; cat /sys/kernel/mm/transparent_hugepage/enabled\n"
         "printf 'split_lock_mitigate='; cat /proc/sys/kernel/split_lock_mitigate\n"
@@ -188,6 +192,8 @@ def main() -> int:
         ("dive ", "dive --version"),
         ("kelp-install ", "kelp-install --version"),
         ("kelp-install-gui 0.4.0", "kelp-install-gui --version"),
+        ("kelp-netd 0.4.0", "kelp-netd --version"),
+        ("kelp-net 0.4.0", "kelp-net --version"),
         ("Kelp performance profile: performance", "performance boot profile"),
         ("swappiness      : 100", "performance swappiness"),
         ("Kelp zram swap", "kelp-zram status"),
@@ -200,10 +206,13 @@ def main() -> int:
         ("busybox", "busybox installed"),
         ("kelp-init", "kelp-init installed"),
         ("kelp-base", "kelp-base installed"),
+        ("kelp-net", "kelp-net installed"),
         ("kernel", "kernel installed"),
         ("/dev/zram0", "zram swap active"),
         ("10.0.2.15", "DHCP lease on eth0"),
         ("nameserver 10.0.2.3", "DHCP DNS in resolv.conf"),
+        ("wired", "kelp-net status classifies eth0 as wired"),
+        ("bound", "kelp-net status reports DHCP bound"),
         ("sched_bore=1", "BORE scheduler active"),
         ("thp=[always]", "transparent hugepages always"),
         ("split_lock_mitigate=0", "split-lock mitigation disabled"),

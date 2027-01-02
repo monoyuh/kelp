@@ -1,0 +1,21 @@
+[package]
+name = "kelp-net"
+version = "0.4.0"
+edition = "2021"
+description = "Zero-dependency network manager daemon and CLI for Kelp Linux"
+license = "GPL-3.0-or-later"
+
+[lib]
+name = "kelp_net"
+path = "src/lib.rs"
+
+[[bin]]
+name = "kelp-netd"
+path = "src/bin/kelp-netd.rs"
+
+[[bin]]
+name = "kelp-net"
+path = "src/bin/kelp-net.rs"
+
+# Deliberately no external dependencies: std, raw netlink FFI and Unix sockets.
+[dependencies]

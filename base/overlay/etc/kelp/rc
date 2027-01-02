@@ -18,8 +18,8 @@ if [ -x /usr/bin/kelp-zram ]; then
     /usr/bin/kelp-zram start 2>/dev/null || true
 fi
 
-# Bring up the loopback interface. Wired DHCP is handled by the supervised
-# /etc/kelp/net.sh service.
+# Bring up the loopback interface. DHCP and Wi-Fi are handled by the
+# supervised kelp-netd service.
 if command -v ip >/dev/null 2>&1; then
     ip link set lo up 2>/dev/null || true
 elif command -v ifconfig >/dev/null 2>&1; then
