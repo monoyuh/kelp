@@ -187,8 +187,12 @@ impl<'a> Resolver<'a> {
                 // earlier bare dependency selected from the installed set.
                 // If the repository has a suitable candidate, upgrade the
                 // planned Skip in place; dependency order stays valid.
+                // Never swap in an older or equal repository version: that
+                // would silently downgrade what is already installed.
                 if let Some(candidate) = self.available.get(name) {
-                    if dep.satisfies(&candidate.version) {
+                    let is_newer =
+                        version::compare(&candidate.version, &chosen) == Ordering::Greater;
+                    if is_newer && dep.satisfies(&candidate.version) {
                         if let Some(slot) = self.plan.iter_mut().find(|item| {
                             matches!(item, PlanItem::Skip { name: n, .. } if n == name)
                         }) {
@@ -474,6 +478,23 @@ mod tests {
         assert!(plan
             .iter()
             .any(|p| matches!(p, PlanItem::Install(b) if b.name == "base" && b.version == "2")));
+    }
+
+    #[test]
+    fn later_constraint_never_downgrades_an_installed_package() {
+        let avail = available(&[
+            pkg("first", "1", &["base"]),
+            pkg("second", "1", &["base<2"]),
+            pkg("base", "1", &[]),
+        ]);
+        let mut inst = BTreeMap::new();
+        inst.insert("base".into(), installed("base", "2", &[]));
+        for mode in [Mode::Install, Mode::Upgrade] {
+            let err = resolve(&["first".into(), "second".into()], &inst, &avail, mode).unwrap_err();
+            assert!(err.contains("base"), "{err}");
+            assert!(err.contains("base<2"), "{err}");
+            assert!(err.contains("required by 'second'"), "{err}");
+        }
     }
 
     #[test]
