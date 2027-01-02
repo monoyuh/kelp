@@ -24,6 +24,8 @@ pub fn extract(archive: &Path, root: &Path) -> Result<Vec<String>, String> {
         .map_err(|e| format!("invalid tar stream in {}: {e}", archive.display()))?;
 
     fs::create_dir_all(root).map_err(|e| format!("cannot create {}: {e}", root.display()))?;
+    let root_canon =
+        fs::canonicalize(root).map_err(|e| format!("cannot resolve {}: {e}", root.display()))?;
     let mut files = Vec::new();
 
     for entry in entries {
@@ -38,14 +40,13 @@ pub fn extract(archive: &Path, root: &Path) -> Result<Vec<String>, String> {
 
         match kind {
             EntryType::Directory => {
+                prepare_parent(&root_canon, &dest)?;
                 fs::create_dir_all(&dest)
                     .map_err(|e| format!("cannot create {}: {e}", dest.display()))?;
+                ensure_within_root(&root_canon, &dest)?;
             }
             EntryType::Regular | EntryType::Continuous => {
-                if let Some(parent) = dest.parent() {
-                    fs::create_dir_all(parent)
-                        .map_err(|e| format!("cannot create {}: {e}", parent.display()))?;
-                }
+                prepare_parent(&root_canon, &dest)?;
                 if fs::symlink_metadata(&dest).is_ok() {
                     if dest.is_dir() && !dest.is_symlink() {
                         return Err(format!("{} exists as a directory", dest.display()));
@@ -68,10 +69,7 @@ pub fn extract(archive: &Path, root: &Path) -> Result<Vec<String>, String> {
                     .map_err(|e| format!("bad symlink target: {e}"))?
                     .ok_or_else(|| format!("symlink {} has no target", rel.display()))?
                     .into_owned();
-                if let Some(parent) = dest.parent() {
-                    fs::create_dir_all(parent)
-                        .map_err(|e| format!("cannot create {}: {e}", parent.display()))?;
-                }
+                prepare_parent(&root_canon, &dest)?;
                 if fs::symlink_metadata(&dest).is_ok() {
                     if dest.is_dir() && !dest.is_symlink() {
                         return Err(format!("{} exists as a directory", dest.display()));
@@ -91,15 +89,14 @@ pub fn extract(archive: &Path, root: &Path) -> Result<Vec<String>, String> {
                     .into_owned();
                 let target_rel = sanitize(&target)?
                     .ok_or_else(|| format!("bad hardlink target {}", target.display()))?;
-                if let Some(parent) = dest.parent() {
-                    fs::create_dir_all(parent)
-                        .map_err(|e| format!("cannot create {}: {e}", parent.display()))?;
-                }
+                prepare_parent(&root_canon, &dest)?;
+                let target_path = root.join(&target_rel);
+                ensure_within_root(&root_canon, &target_path)?;
                 if fs::symlink_metadata(&dest).is_ok() {
                     fs::remove_file(&dest)
                         .map_err(|e| format!("cannot replace {}: {e}", dest.display()))?;
                 }
-                fs::hard_link(root.join(&target_rel), &dest)
+                fs::hard_link(&target_path, &dest)
                     .map_err(|e| format!("cannot hardlink {}: {e}", dest.display()))?;
                 files.push(rel_string(&rel));
             }
@@ -110,6 +107,32 @@ pub fn extract(archive: &Path, root: &Path) -> Result<Vec<String>, String> {
     files.sort();
     files.dedup();
     Ok(files)
+}
+
+/// Create the parent directory of an archive entry and refuse to continue if
+/// it resolves outside the installation root. A package may legitimately ship
+/// a symlink such as `lib -> usr/lib`, but an archive that then writes
+/// `lib/foo` through it must not be able to escape `root`.
+fn prepare_parent(root_canon: &Path, dest: &Path) -> Result<(), String> {
+    if let Some(parent) = dest.parent() {
+        fs::create_dir_all(parent)
+            .map_err(|e| format!("cannot create {}: {e}", parent.display()))?;
+        ensure_within_root(root_canon, parent)?;
+    }
+    Ok(())
+}
+
+fn ensure_within_root(root_canon: &Path, path: &Path) -> Result<(), String> {
+    let resolved =
+        fs::canonicalize(path).map_err(|e| format!("cannot resolve {}: {e}", path.display()))?;
+    if !resolved.starts_with(root_canon) {
+        return Err(format!(
+            "refusing archive entry that resolves outside root: {} -> {}",
+            path.display(),
+            resolved.display()
+        ));
+    }
+    Ok(())
 }
 
 /// List the file paths (regular files, symlinks and hardlinks) an archive
@@ -337,5 +360,145 @@ mod tests {
         assert_eq!(files, vec!["bin/sh"]);
         let target = fs::read_link(root.join("bin/sh")).unwrap();
         assert_eq!(target, PathBuf::from("busybox"));
+    }
+
+    fn build_archive(
+        build: impl FnOnce(&mut tar::Builder<&mut zstd::stream::write::Encoder<'static, Vec<u8>>>),
+    ) -> Vec<u8> {
+        let mut encoder = zstd::stream::write::Encoder::new(Vec::new(), 0).unwrap();
+        {
+            let mut builder = tar::Builder::new(&mut encoder);
+            build(&mut builder);
+            builder.finish().unwrap();
+        }
+        encoder.finish().unwrap()
+    }
+
+    fn append_symlink(
+        builder: &mut tar::Builder<&mut zstd::stream::write::Encoder<'static, Vec<u8>>>,
+        path: &str,
+        target: &str,
+    ) {
+        let mut header = tar::Header::new_gnu();
+        header.set_entry_type(EntryType::Symlink);
+        header.set_size(0);
+        header.set_mode(0o777);
+        builder.append_link(&mut header, path, target).unwrap();
+    }
+
+    fn append_file(
+        builder: &mut tar::Builder<&mut zstd::stream::write::Encoder<'static, Vec<u8>>>,
+        path: &str,
+        data: &[u8],
+    ) {
+        let mut header = tar::Header::new_gnu();
+        header.set_size(data.len() as u64);
+        header.set_mode(0o644);
+        header.set_cksum();
+        builder.append_data(&mut header, path, data).unwrap();
+    }
+
+    #[test]
+    fn rejects_entries_through_symlinks_that_escape_root() {
+        for (name, target) in [("relative", "../outside"), ("absolute", "/tmp")] {
+            let tmp = tempfile::tempdir().unwrap();
+            let root = tmp.path().join("root");
+            fs::create_dir_all(&root).unwrap();
+            let outside = tmp.path().join("outside");
+            fs::create_dir_all(&outside).unwrap();
+            let target = if name == "absolute" {
+                outside.to_str().unwrap()
+            } else {
+                target
+            };
+            let bytes = build_archive(|builder| {
+                append_symlink(builder, "escape", target);
+                append_file(builder, "escape/evil", b"escaped");
+            });
+            let prg = tmp.path().join("escape.prg");
+            fs::write(&prg, bytes).unwrap();
+
+            let err = extract(&prg, &root).unwrap_err();
+            assert!(err.contains("outside root"), "{name}: {err}");
+            assert!(!outside.join("evil").exists(), "{name}: wrote outside root");
+        }
+    }
+
+    #[test]
+    fn rejects_directory_entries_through_escaping_symlinks() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path().join("root");
+        fs::create_dir_all(&root).unwrap();
+        let outside = tmp.path().join("outside");
+        fs::create_dir_all(&outside).unwrap();
+        let target = outside.to_str().unwrap().to_string();
+        let bytes = build_archive(|builder| {
+            append_symlink(builder, "escape", &target);
+            let mut header = tar::Header::new_gnu();
+            header.set_entry_type(EntryType::Directory);
+            header.set_size(0);
+            header.set_mode(0o755);
+            header.set_cksum();
+            builder
+                .append_data(&mut header, "escape/newdir/", &[][..])
+                .unwrap();
+        });
+        let prg = tmp.path().join("dir-escape.prg");
+        fs::write(&prg, bytes).unwrap();
+
+        let err = extract(&prg, &root).unwrap_err();
+        assert!(err.contains("outside root"), "{err}");
+        assert!(!outside.join("newdir").exists());
+    }
+
+    #[test]
+    fn allows_symlinked_parents_that_stay_inside_root() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path().join("root");
+        let bytes = build_archive(|builder| {
+            let mut header = tar::Header::new_gnu();
+            header.set_entry_type(EntryType::Directory);
+            header.set_size(0);
+            header.set_mode(0o755);
+            header.set_cksum();
+            builder
+                .append_data(&mut header, "usr/lib/", &[][..])
+                .unwrap();
+            append_symlink(builder, "lib", "usr/lib");
+            append_file(builder, "lib/foo", b"inside");
+        });
+        let prg = tmp.path().join("inside.prg");
+        fs::write(&prg, bytes).unwrap();
+
+        let files = extract(&prg, &root).unwrap();
+        assert_eq!(files, vec!["lib", "lib/foo"]);
+        assert_eq!(fs::read(root.join("usr/lib/foo")).unwrap(), b"inside");
+    }
+
+    #[test]
+    fn rejects_hardlink_targets_outside_root() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path().join("root");
+        fs::create_dir_all(&root).unwrap();
+        let outside = tmp.path().join("outside");
+        fs::create_dir_all(&outside).unwrap();
+        fs::write(outside.join("secret"), b"secret").unwrap();
+        let target = outside.to_str().unwrap().to_string();
+        let bytes = build_archive(|builder| {
+            append_symlink(builder, "escape", &target);
+            let mut header = tar::Header::new_gnu();
+            header.set_entry_type(EntryType::Link);
+            header.set_size(0);
+            header.set_mode(0o644);
+            builder
+                .append_link(&mut header, "stolen", "escape/secret")
+                .unwrap();
+        });
+        let prg = tmp.path().join("hardlink-escape.prg");
+        fs::write(&prg, bytes).unwrap();
+
+        let err = extract(&prg, &root).unwrap_err();
+        assert!(err.contains("outside root"), "{err}");
+        assert!(!root.join("stolen").exists());
     }
 }
