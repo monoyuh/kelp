@@ -9,9 +9,15 @@
 set -euo pipefail
 source "$ROOT/scripts/lib.sh"
 
-fetch_source "pipewire-$PIPEWIRE_VERSION.tar.gz" \
-    "https://gitlab.freedesktop.org/pipewire/pipewire/-/archive/$PIPEWIRE_VERSION/pipewire-$PIPEWIRE_VERSION.tar.gz"
-SRC="$(extract_source "pipewire-$PIPEWIRE_VERSION.tar.gz" "pipewire-$PIPEWIRE_VERSION")"
+SRC="$WORK/src/pipewire-$PIPEWIRE_VERSION"
+if [ ! -d "$SRC/.git" ] \
+    || [ "$(git -C "$SRC" rev-parse HEAD 2>/dev/null || true)" != "$PIPEWIRE_COMMIT" ]; then
+    rm -rf "$SRC"
+    git clone --quiet --depth 1 --branch "$PIPEWIRE_VERSION" \
+        https://github.com/PipeWire/pipewire.git "$SRC"
+fi
+[ "$(git -C "$SRC" rev-parse HEAD)" = "$PIPEWIRE_COMMIT" ] \
+    || die "pipewire: tag $PIPEWIRE_VERSION does not match pinned commit $PIPEWIRE_COMMIT"
 
 for tool in meson ninja pkg-config; do
     command -v "$tool" >/dev/null 2>&1 || die "pipewire: missing build tool $tool"
