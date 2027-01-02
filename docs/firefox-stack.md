@@ -88,7 +88,8 @@ opt-in and is not added to the default ISO.
 ## Current defaults
 
 - ALSA is the only audio stack in the base image; PipeWire, WirePlumber and
-  PulseAudio are not shipped.
+  PulseAudio are not shipped there, but are available as opt-in packages (see
+  [audio-stack.md](audio-stack.md)).
 - Flatpak is not shipped in the live ISO or default install; the opt-in
   `flatpak` package stack is documented in [flatpak.md](flatpak.md).
 - No D-Bus daemon is started by the IceWM/underterm desktop; libdbus-1 is

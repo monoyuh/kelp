@@ -38,7 +38,13 @@ ALL_PACKAGES=(glibc gcc-runtime busybox limine linux-firmware-amdgpu \
     libostree flatpak \
     \
     libxkbcommon xcb-util xcb-util-wm xcb-util-keysyms xcb-util-renderutil \
-    xcb-util-image xcb-util-cursor startup-notification dmenu rofi)
+    xcb-util-image xcb-util-cursor startup-notification dmenu rofi \
+    \
+    fftw libsndfile iniparser lua libltdl \
+    pulseaudio pipewire wireplumber \
+    libsigcpp glibmm cairomm pangomm atkmm gtkmm pavucontrol \
+    libudev-zero libcups \
+    afetch btop hyfetch cava vscodium)
 if [ "$#" -gt 0 ]; then
     packages=("$@")
 else

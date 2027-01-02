@@ -84,8 +84,12 @@ and Intel Wi-Fi firmware with `wpa_supplicant`/`libnl`; the `kelp-netd`/
 wireless NICs (through `wpa_supplicant`), plus `kelp-perf` profiles,
 `kelp-zram` and `kelp-bench`; `nano` is included and `ca-certificates` is
 available from the repository along with opt-in Flatpak, `dmenu`/`rofi`
-launchers, Firefox ESR and Doom packages. Still missing: non-Intel Wi-Fi
-drivers, PipeWire/PulseAudio, Vulkan/RADV, Wine and 32-bit multilib. See
+launchers, Firefox ESR, Doom, the audio stack (PulseAudio/PipeWire/WirePlumber/
+pavucontrol) and tools (btop/afetch/hyfetch/cava/VSCodium) packages. The
+base image remains ALSA-only; the audio stack is opt-in and started manually
+(see [audio-stack.md](audio-stack.md) and [tools.md](tools.md)). Still
+missing: non-Intel Wi-Fi drivers, PipeWire/PulseAudio in the base image,
+Vulkan/RADV, Wine and 32-bit multilib. See
 [../ROADMAP.md](../ROADMAP.md); packages are added as recipes and built in CI
 like the base ones.
 

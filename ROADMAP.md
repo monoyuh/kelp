@@ -86,6 +86,9 @@ general use.
       CI. Intel Wi-Fi firmware (`linux-firmware-iwlwifi`), `wpa_supplicant`
       and the modular `iwlwifi` stack are part of the single live ISO, so
       supported wireless hardware works without a separate image.
+      Optional audio-stack (PulseAudio/PipeWire/WirePlumber/pavucontrol)
+      and tools (btop/afetch/hyfetch/cava/VSCodium) packages are likewise
+      published but not installed in the live image.
 - [ ] Self-hosted Rust toolchain: build rustc/cargo with our toolchain so
       Rust binaries no longer depend on the runner's glibc (currently built
       with Ubuntu's rustc against glibc 2.39 and run against 2.44, which is
@@ -151,6 +154,9 @@ and far below the RAM budget. No KDE/Qt desktop stack, no Wayland requirement.
       startup-notification) built and published, outside the default session.
 - [x] ALSA-only userspace (`alsa-lib`) and HDA/USB audio modules probed by
       `/etc/kelp/rc`; no PulseAudio/PipeWire in the base image.
+- [x] Opt-in audio stack (`pulseaudio`, `pipewire`, `wireplumber`,
+      `pavucontrol`) and tools (`btop`, `afetch`, `hyfetch`, `cava`,
+      `vscodium`) built and published, outside the default image.
 - [ ] Remaining desktop polish: Intel/NVIDIA GPU drivers, hardware video
       acceleration (VA-API), Vulkan/RADV, a dynamic `.desktop` menu wired to
       installed entries, clipboard/screenshot tools, optional `keyd`/`kmonad`,
@@ -168,8 +174,8 @@ and far below the RAM budget. No KDE/Qt desktop stack, no Wayland requirement.
       optional; `CONFIG_HZ=1000` + `preempt=full` validated for latency.
 - [ ] `osu!stable` and Steam smoke checklist in CI docs (manual runs on real
       hardware; QEMU can at least verify Wine starts and creates a prefix).
-- [ ] Audio low-latency tuning (PipeWire quantum profile), `gamemode`
-      optional (can be a Rust reimplementation).
+- [ ] Audio low-latency tuning (PipeWire quantum profile; PipeWire is now
+      packaged opt-in), `gamemode` optional (can be a Rust reimplementation).
 - [ ] `bubblewrap`-free operation is the default; Flatpak optional as a
       user-space extra, never required.
 

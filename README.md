@@ -57,7 +57,7 @@ Kelp is a from-scratch Linux distribution — not Arch, not Alpine, not a respin
 ## Status and warnings
 
 > [!IMPORTANT]
-> **Status: v0.4.0 — pre-1.0 and in active development.** The base system, `dive`, `kelp-init`, kernel, live ISO, binary repository and X11/IceWM desktop work; console smoke tests (BIOS and UEFI), a BIOS install-and-reboot test, unit/CLI tests and the package build run in CI. The desktop and opt-in Flatpak smoke tests also run in CI, but as non-blocking steps while they stabilize. Defaults, package formats and command-line interfaces can change before 1.0, and the install path is still evolving: `kelp-install` is experimental.
+> **Status: v0.4.0 — pre-1.0 and in active development.** The base system, `dive`, `kelp-init`, kernel, live ISO, binary repository and X11/IceWM desktop work; console smoke tests (BIOS and UEFI), a BIOS install-and-reboot test, unit/CLI tests and the package build run in CI. The desktop and opt-in Flatpak smoke tests also run in CI, but as non-blocking steps while they stabilize. Defaults, package formats and command-line interfaces can change before 1.0, and the install path is still evolving: `kelp-install` is experimental. Optional audio-stack (PulseAudio, PipeWire, WirePlumber, pavucontrol) and tools (btop, afetch, hyfetch, cava, VSCodium) packages are built and published by CI but are not part of the live image.
 
 > [!WARNING]
 > **Installing erases the entire target disk.** Double-check the device name. The installer deliberately refuses to touch `/dev/sdb` and `/dev/sdc`, and there is **no disk encryption** (intentionally traded for speed). Without `--root-password` the installed console remains a passwordless root shell, exactly like the live ISO. Keep backups and expect rough edges.
@@ -75,7 +75,7 @@ Kelp is a from-scratch Linux distribution — not Arch, not Alpine, not a respin
 | Graphics | AMDGPU (Polaris firmware included) or fbdev/software fallback; Intel `i915` and NVIDIA `nouveau` are disabled |
 | Network | `kelp-netd`/`kelp-net` manage hotplug DHCP on wired, USB-tethered and wireless NICs; Intel Wi-Fi firmware (`linux-firmware-iwlwifi`) and `wpa_supplicant` ship in the single live image |
 
-**Not here yet:** non-Intel Wi-Fi drivers and Wi-Fi 8/SC2 coverage, Wine/Proton and 32-bit multilib, PulseAudio/PipeWire (the base is ALSA-only), Vulkan/RADV and hardware video acceleration, Intel/NVIDIA GPU drivers, and disk encryption. See [ROADMAP.md](ROADMAP.md).
+**Not here yet:** non-Intel Wi-Fi drivers and Wi-Fi 8/SC2 coverage, Wine/Proton and 32-bit multilib, PulseAudio/PipeWire in the base image (the base is ALSA-only; both are available as opt-in packages), Vulkan/RADV and hardware video acceleration, Intel/NVIDIA GPU drivers, and disk encryption. See [ROADMAP.md](ROADMAP.md).
 
 ## Quick start
 
@@ -214,8 +214,17 @@ Published in the repository, kept out of the base image so offline installs stay
 | `firefox` | Source-built Firefox ESR 153.9.0esr (X11/GTK3, ALSA-only, no PulseAudio/PipeWire/Wayland/WebRTC, no D-Bus session requirement); built and published by the separate Firefox workflow, opt-in via `dive add firefox`. See [docs/firefox-stack.md](docs/firefox-stack.md). |
 | `freedoom` | Freedoom Phase 1 and Phase 2 WAD data (for `doomgeneric`) |
 | `doomgeneric` | Doom engine with a Linux VT/framebuffer backend; install `doomgeneric` + `freedoom` for console Doom |
+| `pulseaudio` | opt-in PulseAudio 17.0 sound server and `libpulse` (ALSA backend, explicit card 0 in `/etc/pulse/default.pa`); not installed in the live image. See [docs/audio-stack.md](docs/audio-stack.md) |
+| `pipewire` | opt-in PipeWire 1.6.12 daemon, `pipewire-pulse` compatibility server and SPA ALSA plugin; started manually. See [docs/audio-stack.md](docs/audio-stack.md) |
+| `wireplumber` | opt-in WirePlumber 0.5.21 session/policy manager (with packaged Lua) for PipeWire. See [docs/audio-stack.md](docs/audio-stack.md) |
+| `pavucontrol` | opt-in GTK3/gtkmm volume mixer; needs a running PulseAudio server or the `pipewire-pulse` socket. See [docs/audio-stack.md](docs/audio-stack.md) |
+| `btop` | opt-in TUI resource monitor (GPU/ROCm probes disabled). See [docs/tools.md](docs/tools.md) |
+| `afetch` | opt-in small C99 system information tool. See [docs/tools.md](docs/tools.md) |
+| `hyfetch` | opt-in Rust fetch tool using packaged `fastfetch` as backend (no bash needed). See [docs/tools.md](docs/tools.md) |
+| `cava` | opt-in console audio spectrum visualizer (ALSA, PulseAudio and PipeWire inputs). See [docs/tools.md](docs/tools.md) |
+| `vscodium` | opt-in repackaged VSCodium 1.143.17232 Electron editor (`/usr/bin/codium`, English-only, `libudev-zero`/`libcups` shims). See [docs/tools.md](docs/tools.md) |
 
-There is no `vim`, `e2fsprogs`, `dosfstools`, `htop`, `tmux`, `python3`, `make`, `pkg-config`, `pciutils`, `usbutils`, `parted`, `iproute2`, `iwd`, `dhcpcd`, `openssh` or `git` by default: BusyBox already covers `vi`, `less`, `ip`, `mkfs.vfat`/`mke2fs`, `fdisk` and `wget`. The live desktop dependency closure includes `zlib`, `glib`, `harfbuzz` and `openssl` (via the X11/Mesa stack); the live image also installs `linux-firmware-iwlwifi`, `wpa_supplicant` and `libnl` for Intel Wi-Fi. `ca-certificates`, Flatpak, the launchers, Firefox and Doom are not installed by default.
+There is no `vim`, `e2fsprogs`, `dosfstools`, `htop`, `tmux`, `python3`, `make`, `pkg-config`, `pciutils`, `usbutils`, `parted`, `iproute2`, `iwd`, `dhcpcd`, `openssh` or `git` by default: BusyBox already covers `vi`, `less`, `ip`, `mkfs.vfat`/`mke2fs`, `fdisk` and `wget`. The live desktop dependency closure includes `zlib`, `glib`, `harfbuzz` and `openssl` (via the X11/Mesa stack); the live image also installs `linux-firmware-iwlwifi`, `wpa_supplicant` and `libnl` for Intel Wi-Fi. `ca-certificates`, Flatpak, the launchers, Firefox, Doom, the audio stack (PulseAudio, PipeWire, WirePlumber, pavucontrol) and the tools packages (btop, afetch, hyfetch, cava, VSCodium) are not installed by default.
 
 ### Using `dive`
 
@@ -347,6 +356,8 @@ ROADMAP.md        what comes after the base system
 - [Flatpak stack](docs/flatpak.md) — optional Flatpak, libostree, bubblewrap and runtime caveats
 - [Intel Wi-Fi](docs/wifi.md) — firmware manifest, boot probing and manual `wpa_supplicant` setup (included in the live ISO)
 - [Desktop launchers](docs/launchers.md) — optional dmenu and rofi packages and IceWM/underterm usage
+- [Audio stack](docs/audio-stack.md) — optional PulseAudio, PipeWire, WirePlumber and pavucontrol packages
+- [Tools and visualizer](docs/tools.md) — optional btop, afetch, hyfetch, cava and VSCodium packages
 - [Switching from Alpine](docs/from-alpine.md) — command map and design differences
 - [Roadmap](ROADMAP.md) — from solid base to X11/IceWM desktop and Wine/Steam
 

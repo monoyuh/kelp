@@ -72,7 +72,10 @@ pkg_installed() {
 }
 for pkg in flatpak firefox dmenu rofi ca-certificates \
            xorgproto xcb-proto xtrans \
-           doomgeneric freedoom; do
+           doomgeneric freedoom \
+           fftw libsndfile iniparser lua libltdl pulseaudio pipewire wireplumber \
+           libsigcpp glibmm cairomm pangomm atkmm gtkmm pavucontrol \
+           libudev-zero libcups afetch btop hyfetch cava vscodium; do
     if pkg_installed "$pkg"; then
         die "live rootfs unexpectedly includes $pkg"
     fi
