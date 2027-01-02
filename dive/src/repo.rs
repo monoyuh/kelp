@@ -7,7 +7,7 @@
 use std::collections::BTreeMap;
 use std::fs;
 use std::io::{self, Read, Write};
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
@@ -46,6 +46,46 @@ impl Package {
     pub fn label(&self) -> String {
         format!("{}-{}", self.name, self.version)
     }
+
+    /// Reject index metadata that would escape the cache or manifest
+    /// directories when used to build paths.
+    fn validate(&self) -> Result<(), String> {
+        let mut chars = self.name.chars();
+        let valid_name = match chars.next() {
+            Some(first) if first.is_ascii_alphanumeric() => chars.all(|c| {
+                c.is_ascii_alphanumeric() || matches!(c, '+' | '.' | '_' | '-')
+            }),
+            _ => false,
+        };
+        if !valid_name {
+            return Err(format!("invalid package name '{}'", self.name));
+        }
+        if self.sha256.len() != 64 || !self.sha256.bytes().all(|b| b.is_ascii_hexdigit()) {
+            return Err(format!(
+                "package '{}' has an invalid sha256 '{}' (expected 64 hex digits)",
+                self.name, self.sha256
+            ));
+        }
+        let mut components = Path::new(&self.path).components();
+        let path_ok = !self.path.is_empty()
+            && matches!(components.next(), Some(Component::Normal(_)))
+            && components.all(|c| matches!(c, Component::Normal(_)));
+        if !path_ok {
+            return Err(format!(
+                "package '{}' has an unsafe archive path '{}'",
+                self.name, self.path
+            ));
+        }
+        Ok(())
+    }
+}
+
+fn validate_index(index: &Index, source: &str) -> Result<(), String> {
+    for pkg in &index.packages {
+        pkg.validate()
+            .map_err(|e| format!("invalid repository index {source}: {e}"))?;
+    }
+    Ok(())
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -138,6 +178,7 @@ impl Repo {
                 index.format
             ));
         }
+        validate_index(&index, &self.base)?;
         if self.is_remote() {
             let cache = self.index_cache_path(root);
             if let Some(parent) = cache.parent() {
@@ -283,6 +324,7 @@ fn read_index(path: &Path) -> Result<Index, String> {
             path.display()
         ));
     }
+    validate_index(&index, &path.display().to_string())?;
     Ok(index)
 }
 
@@ -363,6 +405,56 @@ mod tests {
         let merged = collect(&[a, b]);
         assert_eq!(merged["foo"].version, "1");
         assert_eq!(merged.len(), 3);
+    }
+
+    #[test]
+    fn index_metadata_cannot_traverse_paths() {
+        let good = Package {
+            name: "libstdc++".into(),
+            version: "1.0-1".into(),
+            description: String::new(),
+            license: String::new(),
+            depends: vec![],
+            installed_size: 0,
+            package_size: 0,
+            sha256: "a".repeat(64),
+            path: "x86_64/libstdc++-1.0-1.prg".into(),
+        };
+        let index = |pkg: &Package| Index {
+            format: 1,
+            arch: "x86_64".into(),
+            generated: String::new(),
+            packages: vec![pkg.clone()],
+        };
+        assert!(validate_index(&index(&good), "test").is_ok());
+
+        for bad_name in ["../escape", "a/b", ".hidden", "-flag", ""] {
+            let mut pkg = good.clone();
+            pkg.name = bad_name.into();
+            let err = validate_index(&index(&pkg), "test").unwrap_err();
+            assert!(err.contains("invalid package name"), "{bad_name}: {err}");
+        }
+
+        let mut pkg = good.clone();
+        pkg.sha256 = "../../../escape".into();
+        let err = validate_index(&index(&pkg), "test").unwrap_err();
+        assert!(err.contains("invalid sha256"), "{err}");
+
+        for bad_path in ["../escape.prg", "/etc/passwd", "x86_64/../escape.prg", ""] {
+            let mut pkg = good.clone();
+            pkg.path = bad_path.into();
+            let err = validate_index(&index(&pkg), "test").unwrap_err();
+            assert!(err.contains("unsafe archive path"), "{bad_path}: {err}");
+        }
+
+        // The check is wired into index loading from disk.
+        let tmp = tempfile::tempdir().unwrap();
+        let mut pkg = good.clone();
+        pkg.name = "../../escape".into();
+        let path = tmp.path().join("index.json");
+        fs::write(&path, serde_json::to_vec(&index(&pkg)).unwrap()).unwrap();
+        let err = read_index(&path).unwrap_err();
+        assert!(err.contains("invalid package name"), "{err}");
     }
 
     #[test]
