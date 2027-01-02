@@ -58,6 +58,9 @@ sed -i \
     configure.ac
 mkdir -p m4
 sh autogen.sh
+# GCC 16 defaults to C23; build the old C sources as C17.
+export CFLAGS="$CFLAGS -std=gnu17"
+
 bash ./configure \
     --host="$TARGET" \
     --build=x86_64-pc-linux-gnu \

@@ -12,6 +12,9 @@ fetch_source "libtool-$LIBTOOL_VERSION.tar.xz" \
 SRC="$(extract_source "libtool-$LIBTOOL_VERSION.tar.xz" "libtool-$LIBTOOL_VERSION")"
 cd "$SRC/libltdl"
 
+# GCC 16 defaults to C23; build old C sources as C17.
+export CFLAGS="$CFLAGS -std=gnu17"
+
 ./configure \
     --host="$TARGET" \
     --build=x86_64-pc-linux-gnu \
