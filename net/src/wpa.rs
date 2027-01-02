@@ -10,7 +10,7 @@ use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
-use crate::dhcp::{find_in_path, is_executable, DEFAULT_PATH};
+use crate::dhcp::{find_in_path, tool_path};
 
 pub const WPA_RUN_DIR: &str = "/run/wpa_supplicant";
 pub const WPA_CONF_DIR: &str = "/etc/wpa_supplicant";
@@ -22,17 +22,6 @@ static NEXT_CTRL: AtomicU64 = AtomicU64::new(0);
 
 /// Locate the optional wpa_supplicant binary.
 pub fn find_wpa_supplicant() -> Option<PathBuf> {
-    for candidate in [
-        "/usr/sbin/wpa_supplicant",
-        "/usr/bin/wpa_supplicant",
-        "/sbin/wpa_supplicant",
-        "/bin/wpa_supplicant",
-    ] {
-        let path = Path::new(candidate);
-        if is_executable(path) {
-            return Some(path.to_path_buf());
-        }
-    }
     find_in_path("wpa_supplicant")
 }
 
@@ -88,7 +77,7 @@ pub fn spawn_wpa_supplicant(
 ) -> io::Result<Child> {
     let mut cmd = Command::new(binary);
     cmd.args(wpa_supplicant_args(iface, conf, run_dir));
-    cmd.env("PATH", DEFAULT_PATH);
+    cmd.env("PATH", tool_path());
     cmd.stdin(Stdio::null());
     cmd.stdout(Stdio::null());
     cmd.stderr(Stdio::null());
@@ -192,9 +181,26 @@ pub fn quote_wpa_value(value: &str) -> String {
     out
 }
 
+/// Format a validated passphrase for `SET_NETWORK psk`: a raw 64-hex-digit
+/// PSK must stay unquoted so wpa_supplicant decodes it as a key.
+fn psk_value(psk: &str) -> String {
+    if psk.len() == 64 && psk.bytes().all(|b| b.is_ascii_hexdigit()) {
+        psk.to_string()
+    } else {
+        quote_wpa_value(psk)
+    }
+}
+
 pub fn validate_psk(psk: &str) -> Result<(), String> {
     if psk.is_empty() {
+        // Open network.
         return Ok(());
+    }
+    if psk
+        .chars()
+        .any(|c| c == '\n' || c == '\r' || c == '\t' || c == '\0')
+    {
+        return Err("passphrase contains an unsupported control character".into());
     }
     let bytes = psk.as_bytes();
     if bytes.len() == 64 && bytes.iter().all(|b| b.is_ascii_hexdigit()) {
@@ -379,15 +385,16 @@ pub fn connect_wifi(ctrl: &WpaCtrl, ssid: &str, psk: &str) -> Result<u32, String
             )?;
         } else {
             require_ok(
-                &ctrl.request(&format!(
-                    "SET_NETWORK {id_str} psk {}",
-                    quote_wpa_value(psk)
-                ))?,
+                &ctrl.request(&format!("SET_NETWORK {id_str} psk {}", psk_value(psk)))?,
                 "SET_NETWORK psk",
             )?;
             require_ok(
-                &ctrl.request(&format!("SET_NETWORK {id_str} key_mgmt \"WPA-PSK SAE\""))?,
+                &ctrl.request(&format!("SET_NETWORK {id_str} key_mgmt WPA-PSK SAE"))?,
                 "SET_NETWORK key_mgmt",
+            )?;
+            require_ok(
+                &ctrl.request(&format!("SET_NETWORK {id_str} ieee80211w 1"))?,
+                "SET_NETWORK ieee80211w",
             )?;
         }
         require_ok(
@@ -477,7 +484,10 @@ mod tests {
         assert!(validate_psk("short").is_err());
         assert!(validate_psk("12345678").is_ok());
         assert!(validate_psk(&"a".repeat(64)).is_ok());
+        assert_eq!(psk_value(&"a".repeat(64)), "a".repeat(64));
+        assert_eq!(psk_value("12345678"), "\"12345678\"");
         assert!(validate_psk(&"g".repeat(64)).is_err());
+        assert!(validate_psk("1234567\n").is_err());
     }
 
     #[test]

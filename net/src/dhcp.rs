@@ -1,13 +1,30 @@
 //! BusyBox `ip` / `udhcpc` process helpers for DHCP lifecycle management.
 
 use std::io;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 
 pub const DEFAULT_PATH: &str = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin";
 pub const UDHCPC_SCRIPT: &str = "/etc/kelp/udhcpc.script";
 pub const UDHCPC_BIN: &str = "udhcpc";
 pub const IP_BIN: &str = "ip";
+
+/// Resolve the udhcpc hook script; tests can point this at a harmless script.
+pub fn hook_script() -> PathBuf {
+    match std::env::var_os("KELP_NET_HOOK_SCRIPT") {
+        Some(value) if !value.is_empty() => PathBuf::from(value),
+        _ => PathBuf::from(UDHCPC_SCRIPT),
+    }
+}
+
+/// PATH used to run `ip`, `udhcpc` and locate optional tools. Production uses
+/// the standard BusyBox/system directories; tests can prepend fake tools.
+pub fn tool_path() -> String {
+    match std::env::var("KELP_NET_PATH") {
+        Ok(value) if !value.is_empty() => value,
+        _ => DEFAULT_PATH.to_string(),
+    }
+}
 
 /// Arguments passed to BusyBox `udhcpc` for an interface.
 pub fn udhcpc_args(iface: &str) -> Vec<String> {
@@ -17,7 +34,7 @@ pub fn udhcpc_args(iface: &str) -> Vec<String> {
         "-f".to_string(),
         "-q".to_string(),
         "-s".to_string(),
-        UDHCPC_SCRIPT.to_string(),
+        hook_script().display().to_string(),
     ]
 }
 
@@ -26,7 +43,7 @@ pub fn udhcpc_args(iface: &str) -> Vec<String> {
 pub fn spawn_udhcpc(iface: &str, metric: u16) -> io::Result<Child> {
     let mut cmd = Command::new(UDHCPC_BIN);
     cmd.args(udhcpc_args(iface));
-    cmd.env("PATH", DEFAULT_PATH);
+    cmd.env("PATH", tool_path());
     cmd.env("IF_METRIC", metric.to_string());
     cmd.stdin(Stdio::null());
     cmd.stdout(Stdio::null());
@@ -46,7 +63,7 @@ pub fn flush_address(iface: &str) -> io::Result<bool> {
 
 fn run_quiet(cmd: &mut Command) -> io::Result<bool> {
     let status = cmd
-        .env("PATH", DEFAULT_PATH)
+        .env("PATH", tool_path())
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null())
@@ -58,7 +75,7 @@ fn run_quiet(cmd: &mut Command) -> io::Result<bool> {
 pub fn ipv4_addresses(iface: &str) -> Vec<String> {
     let output = Command::new(IP_BIN)
         .args(["-4", "addr", "show", "dev", iface])
-        .env("PATH", DEFAULT_PATH)
+        .env("PATH", tool_path())
         .stdin(Stdio::null())
         .stderr(Stdio::null())
         .output();
@@ -74,13 +91,14 @@ pub fn ipv4_addresses(iface: &str) -> Vec<String> {
 /// Invoke the udhcpc hook script directly (for example `deconfig` when the
 /// interface goes away and udhcpc could not run its own teardown). Best effort.
 pub fn run_hook(iface: &str, action: &str) -> bool {
-    if !Path::new(UDHCPC_SCRIPT).is_file() {
+    let script = hook_script();
+    if !script.is_file() {
         return false;
     }
     Command::new("/bin/sh")
-        .arg(UDHCPC_SCRIPT)
+        .arg(&script)
         .arg(action)
-        .env("PATH", DEFAULT_PATH)
+        .env("PATH", tool_path())
         .env("interface", iface)
         .stdin(Stdio::null())
         .stdout(Stdio::null())
@@ -111,19 +129,12 @@ pub fn parse_ipv4_output(text: &str) -> Vec<String> {
 
 /// Resolve a binary path from the standard PATH directories, without relying
 /// on the daemon's inherited environment.
-pub fn find_in_path(program: &str) -> Option<std::path::PathBuf> {
-    let path = std::env::var_os("PATH")
-        .map(std::path::PathBuf::from)
-        .unwrap_or_default();
-    let mut dirs: Vec<std::path::PathBuf> = std::env::split_paths(&path).collect();
-    for dir in DEFAULT_PATH.split(':') {
-        let p = std::path::PathBuf::from(dir);
-        if !dirs.iter().any(|d| d == &p) {
-            dirs.push(p);
+pub fn find_in_path(program: &str) -> Option<PathBuf> {
+    for dir in tool_path().split(':') {
+        if dir.is_empty() {
+            continue;
         }
-    }
-    for dir in dirs {
-        let candidate = dir.join(program);
+        let candidate = Path::new(dir).join(program);
         if is_executable(&candidate) {
             return Some(candidate);
         }
