@@ -92,13 +92,22 @@ for so in "$STAGE$LIBDIR32"/libvulkan.so.*; do
     [ -f "$so" ] && [ ! -L "$so" ] || continue
     "$TOOLCHAIN32/bin/$TARGET32-strip" --strip-unneeded "$so"
 done
+# Vulkan-Loader's project VERSION omits the SDK tag's trailing .0
+# (tag vulkan-sdk-$VULKAN_SDK_VERSION builds libvulkan.so.1.4.370), so
+# resolve the SONAME symlink instead of hard-coding the file name.
+full_so="$STAGE/usr/lib32/$(basename "$(readlink -f "$STAGE/usr/lib32/libvulkan.so.1")")"
 for f in usr/lib32/libvulkan.so usr/lib32/libvulkan.so.1 \
-         "usr/lib32/libvulkan.so.$VULKAN_SDK_VERSION" \
          usr/lib32/pkgconfig/vulkan.pc \
          usr/lib32/cmake/VulkanLoader/VulkanLoaderConfig.cmake; do
     [ -e "$STAGE/$f" ] || [ -L "$STAGE/$f" ] \
         || { echo "lib32-vulkan-loader: missing $f" >&2; exit 1; }
 done
+[ -f "$full_so" ] \
+    || { echo "lib32-vulkan-loader: libvulkan.so.1 does not resolve to a real library" >&2; exit 1; }
+case "$(basename "$full_so")" in
+    libvulkan.so.1.*) ;;
+    *) echo "lib32-vulkan-loader: unexpected libvulkan SONAME target $(basename "$full_so")" >&2; exit 1 ;;
+esac
 if find "$STAGE" -path '*vulkan/icd.d*' -print -quit | grep -q .; then
     echo "lib32-vulkan-loader: ICD manifests belong to Mesa packages, not the loader" >&2
     exit 1
