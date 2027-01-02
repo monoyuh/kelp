@@ -1,7 +1,7 @@
 {
   "format": 1,
   "arch": "x86_64",
-  "generated": "2027-01-01T22:08:26Z",
+  "generated": "2027-01-02T02:38:08Z",
   "packages": [
     {
       "name": "alsa-lib",
@@ -79,7 +79,7 @@
       ],
       "installed_size": 1426896,
       "package_size": 754595,
-      "sha256": "16a252e646e3459781081988bc393992cb8e92740d60a645e647d108164f3ba3",
+      "sha256": "3fe8090fa889675f1bc67bc176813b399dc0eb9a7ed0b2988ecc99481f594e96",
       "path": "x86_64/busybox-1.38.0.prg"
     },
     {
@@ -225,8 +225,8 @@
         "glibc"
       ],
       "installed_size": 2281899,
-      "package_size": 725475,
-      "sha256": "24e6ab2b7cba019c2465542903c84c0218cd0d381c4ecc745dca55ca19137e53",
+      "package_size": 725461,
+      "sha256": "e2201cf4f4bfc89bb391f146c244583b60177ffefdebf22ba7f9a7ff4881d26b",
       "path": "x86_64/fastfetch-2.73.1.prg"
     },
     {
@@ -590,9 +590,9 @@
         "nano",
         "linux-firmware-amdgpu"
       ],
-      "installed_size": 23813,
-      "package_size": 8507,
-      "sha256": "f42aa28adf976e0793b29a99897e3f84db019ebbca61db834b112a3a52f9daed",
+      "installed_size": 24780,
+      "package_size": 8814,
+      "sha256": "a354fdd89d7bedcbbcbe4e6652163ac6ce36ad357500f04c770597039cedcf5b",
       "path": "x86_64/kelp-base-0.4.0.prg"
     },
     {
@@ -618,9 +618,9 @@
         "xkeyboard-config",
         "glxcheck"
       ],
-      "installed_size": 57298,
-      "package_size": 19144,
-      "sha256": "1cd62ffaf4dbc8e8b511cda6a9a993502e76657f0dbac6359270a0b50190c3b3",
+      "installed_size": 58370,
+      "package_size": 19486,
+      "sha256": "f2002c8ac84dc3947fdd2703bb472c5bf580cc31760a4da3f1b299153b2ff5b1",
       "path": "x86_64/kelp-desktop-0.4.0.prg"
     },
     {
@@ -661,9 +661,9 @@
       "depends": [
         "linux-firmware-amdgpu"
       ],
-      "installed_size": 34860694,
-      "package_size": 15213977,
-      "sha256": "75d132f9b945988c94178fee5bc8a2b238d0999a92e6d585c76a1eee88f5db8f",
+      "installed_size": 32939979,
+      "package_size": 13237286,
+      "sha256": "4e4f656cd7b02c0fbd17544c2405a5cea903770f0e0e57851ec47e2f3a23e0ee",
       "path": "x86_64/kernel-6.18.71.prg"
     },
     {
@@ -1406,8 +1406,8 @@
         "glibc"
       ],
       "installed_size": 892538,
-      "package_size": 208563,
-      "sha256": "04ec11a20f33b66eb555324f2725cbebaf4e28897f1615e027201cf37799250f",
+      "package_size": 208552,
+      "sha256": "ed633b073b7e80583084fea4670281a45d9cf41c04b9211cd504cb9a4a92c7a3",
       "path": "x86_64/nspr-4.41.prg"
     },
     {
@@ -1435,8 +1435,8 @@
         "glibc"
       ],
       "installed_size": 11143681,
-      "package_size": 3175368,
-      "sha256": "a799f0910c8bb1998396b761ccaad69a1b2ea1b29753be6320ea4ed0e152f419",
+      "package_size": 3175288,
+      "sha256": "c70e88a2f3bb48ffdb9e5e57c1fedf207434ff9d5f7737a1fe333527bdea35a4",
       "path": "x86_64/openssl-3.5.10.prg"
     },
     {
@@ -1602,8 +1602,8 @@
       "license": "MIT",
       "depends": [],
       "installed_size": 1075415,
-      "package_size": 127497,
-      "sha256": "ed8deff92575729ea1e561420f4128a47719bb1bc2aea9c490269fa27fdf1cd5",
+      "package_size": 127514,
+      "sha256": "5c4f7300cd66817dc7eabfd38de14815baaa1395746b2642f67036cfa4150799",
       "path": "x86_64/xcb-proto-1.17.0.prg"
     },
     {
