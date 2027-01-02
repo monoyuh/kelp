@@ -1,0 +1,10 @@
+[package]
+name = "kelp-genconfig"
+version = "0.4.0"
+edition = "2021"
+description = "Kernel configuration generator for Kelp Linux"
+license = "GPL-3.0-or-later"
+
+[[bin]]
+name = "kelp-genconfig"
+path = "src/main.rs"

@@ -21,14 +21,17 @@ in the extracted tree. If the patches change, it re-extracts the tarball
 instead of stacking diffs on an already patched tree. To update Linux or
 BORE: bump `LINUX_VERSION` in `config/versions.env`, refresh the source
 SHA-256 in `config/sources.sha256`, rebase/regenerate the patches against
-that tag, then build `kernel` (CI does this). `gen-config.sh` hashes into
-`.kelp-config-hash`; a changed generator re-runs `make defconfig` +
-`scripts/config` and `olddefconfig` automatically.
+that tag, then build `kernel` (CI does this). The Rust `gen-config` crate
+hashes into `.kelp-config-hash`; a changed generator rebuilds the
+`kelp-genconfig` helper and re-runs `make defconfig`, the in-process
+`.config` edits and `olddefconfig` automatically. The old
+`config/kernel/gen-config.sh` path remains as a tiny compatibility launcher
+that execs `cargo run -p kelp-genconfig`; the option logic lives only in Rust.
 
 ## Configuration highlights
 
-`config/kernel/gen-config.sh` starts from the upstream x86-64 defconfig and
-sets:
+The `gen-config` crate (`gen-config/src/lib.rs`, binary `kelp-genconfig`)
+starts from the upstream x86-64 defconfig and sets:
 
 - **Scheduler / latency**: `CONFIG_SCHED_BORE=y` with
   `CONFIG_MIN_BASE_SLICE_NS=2000000`, `PREEMPT_DYNAMIC=y` with full

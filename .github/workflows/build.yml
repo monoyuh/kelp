@@ -34,7 +34,7 @@ jobs:
           sh -n base/overlay/etc/kelp/rc base/overlay/etc/kelp/udhcpc.script base/overlay/etc/kelp/dev-perms.sh base/overlay/etc/kelp/hw-probe.sh packages/kelp-desktop/files/usr/bin/kelp-startx
           python3 -m py_compile scripts/*.py
 
-      - name: Rust unit and CLI tests (dive, kelp-init, kelp-install, kelp-net)
+      - name: Rust unit and CLI tests (dive, kelp-init, kelp-install, kelp-net, kelp-genconfig)
         run: cargo test --workspace --locked
 
   toolchain:

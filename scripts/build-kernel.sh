@@ -40,11 +40,13 @@ fi
 mkdir -p "$KERNEL_OUT"
 
 if [ "${REBUILD_KERNEL:-0}" = "1" ] || [ ! -f "$KERNEL_OUT/vmlinuz-linux" ]; then
-    config_hash=$(cat "$ROOT/config/kernel/gen-config.sh" | sha256sum | awk '{print $1}')
+    config_hash=$(find "$ROOT/gen-config" -type f \( -name 'Cargo.toml' -o -name '*.rs' \) -print0 \
+        | sort -z | xargs -0 cat | sha256sum | awk '{print $1}')
     stamp="$SRC/.kelp-config-hash"
     if [ ! -f "$SRC/.config" ] || [ ! -f "$stamp" ] || [ "$(cat "$stamp")" != "$config_hash" ]; then
         log "Generating kernel configuration"
-        bash "$ROOT/config/kernel/gen-config.sh" "$SRC" "$SRC/.config"
+        cargo run --quiet --release --locked --manifest-path "$ROOT/Cargo.toml" \
+            -p kelp-genconfig -- "$SRC" "$SRC/.config"
         printf '%s\n' "$config_hash" > "$stamp"
     fi
 

@@ -10,8 +10,8 @@ toolchain/build.sh ──► build/toolchain (binutils, GCC 16 C/C++, glibc 2.44
         │
         ▼
 scripts/build-packages.sh
-  ├─ cargo build --release (dive, kelp-init)   [Rust, -C target-cpu=x86-64-v3]
-  ├─ scripts/build-kernel.sh                         [Linux 6.18 LTS, cross-built]
+  ├─ cargo build --release (dive, kelp-init, kelp-install, kelp-net) [Rust, -C target-cpu=x86-64-v3]
+  ├─ scripts/build-kernel.sh                         [Linux 6.18 LTS, cross-built; kelp-genconfig]
   └─ packages/<name>/build.sh + pack-package.sh      [.prg + .entries/<name>.json]
         │
         ▼
@@ -72,11 +72,14 @@ by `ccache`.
 
 ## Rust components
 
-`dive`, `kelp-init` and `kelp-install` are workspace members built with the runner's
-stable Rust toolchain (`--locked`, LTO, `panic=abort`, stripped). They link
-dynamically against glibc like everything else; the runner's glibc (2.39 on
-Ubuntu 24.04) is older than the distribution's (2.44), so the binaries run
-unchanged. Rust's `std` needs `libgcc_s.so.1`, which `gcc-runtime` provides.
+`dive`, `kelp-init`, `kelp-install`, `kelp-net` and `kelp-genconfig` are
+workspace members built with the runner's stable Rust toolchain (`--locked`,
+LTO, `panic=abort`, stripped). They link dynamically against glibc like
+everything else; the runner's glibc (2.39 on Ubuntu 24.04) is older than the
+distribution's (2.44), so the binaries run unchanged. Rust's `std` needs
+`libgcc_s.so.1`, which `gcc-runtime` provides. `kelp-genconfig` is a
+build-time host helper for `scripts/build-kernel.sh`; the other four are
+shipped system binaries.
 
 - `dive` has no async runtime: plain blocking `ureq` + rustls for HTTP(S),
   `tar` + `zstd` for extraction, `serde_json` for indexes/manifests.
@@ -86,6 +89,12 @@ unchanged. Rust's `std` needs `libgcc_s.so.1`, which `gcc-runtime` provides.
   loop is a 100 ms poll over direct children plus a `waitpid(-1, WNOHANG)`
   orphan reaper; statuses collected by the reaper are handed back to the
   owning service so respawn/backoff logic stays uniform.
+- `kelp-genconfig` has no dependencies. It runs `make ARCH=x86_64 defconfig`,
+  applies Kelp's kernel settings directly to `.config` in Rust, then runs
+  `make ARCH=x86_64 olddefconfig` and copies the result to the requested
+  output (skipping the copy when it is already the same file). Its option
+  list is the single source of truth for kernel tuning; CI tests both the
+  `.config` editor and the CLI against a fake kernel tree.
 
 ## Package format
 
