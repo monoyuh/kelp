@@ -288,6 +288,15 @@ enable CONFIG_DEFAULT_FQ
 module_ CONFIG_CFG80211
 module_ CONFIG_MAC80211
 enable CONFIG_WLAN
+# Intel Wi-Fi is an opt-in runtime feature: the iwlwifi family is modular,
+# and /etc/kelp/hw-probe.sh loads it only when an Intel wireless PCI device
+# and the opt-in linux-firmware-iwlwifi package are both present. The main
+# live ISO and default install carry no firmware for these modules.
+enable CONFIG_WLAN_VENDOR_INTEL
+module_ CONFIG_IWLWIFI
+module_ CONFIG_IWLDVM
+module_ CONFIG_IWLMVM
+module_ CONFIG_IWLMLD
 # Wired NIC drivers are built in: the live initramfs has no udev/modprobe,
 # so otherwise `udhcpc -i eth0` would find no interface on real hardware.
 enable CONFIG_VIRTIO_NET

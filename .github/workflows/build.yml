@@ -177,14 +177,17 @@ jobs:
           sudo apt-get install -y -qq --no-install-recommends \
             cpio zstd xorriso qemu-system-x86 ovmf curl ca-certificates make gcc
 
-      - name: Build the live ISO
+      - name: Build the live ISOs
         run: ./scripts/build-iso.sh
 
-      - name: Smoke boot the ISO in QEMU, BIOS (512 MB RAM)
+      - name: Smoke boot the main ISO in QEMU, BIOS (512 MB RAM)
         run: ./scripts/smoke-test.py kelp-*-x86_64.iso build/smoke.log
 
-      - name: Smoke boot the ISO in QEMU, UEFI (512 MB RAM)
+      - name: Smoke boot the main ISO in QEMU, UEFI (512 MB RAM)
         run: ./scripts/smoke-test.py kelp-*-x86_64.iso build/smoke-uefi.log --uefi
+
+      - name: Smoke boot the Intel Wi-Fi ISO in QEMU, BIOS (512 MB RAM)
+        run: ./scripts/smoke-test.py kelp-*-x86_64-wifi.iso build/smoke-wifi.log --wifi
 
       - name: Install to disk, reboot and log in (BIOS, QEMU)
         run: ./scripts/install-test.py kelp-*-x86_64.iso build/install-test-work bios build/install-test.log
@@ -216,11 +219,13 @@ jobs:
             build/flatpak-smoke.log
           if-no-files-found: ignore
 
-      - name: Upload live ISO
+      - name: Upload live ISOs
         uses: actions/upload-artifact@v4
         with:
           name: kelp-live-iso
-          path: kelp-*-x86_64.iso
+          path: |
+            kelp-*-x86_64.iso
+            kelp-*-x86_64-wifi.iso
           if-no-files-found: error
 
       - name: Publish binary package repository (pkg-repo branch)

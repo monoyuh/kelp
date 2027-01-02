@@ -60,8 +60,9 @@ general use.
       `/etc/securetty`, `/etc/skel`, and getty switched to `/bin/login`.
 - [x] `--config FILE` scripted installer mode (`key=value`, CLI overrides).
 - [x] zram swap at boot (zstd, 50% RAM capped at 4 GiB, `/etc/kelp/zram.conf`).
-- [ ] Installer follow-ups: additional `modprobe` checks for NIC/Wi-Fi
-      modules on installed boot, resize/grow root. Disk encryption is not
+- [ ] Installer follow-ups: resize/grow root. (NIC drivers are built in;
+      `/etc/kelp/hw-probe.sh` loads Wi-Fi/audio/amdgpu modules on installed
+      boot when their opt-in firmware is present.) Disk encryption is not
       planned: Kelp trades security for speed.
 - [x] CI install test (`scripts/install-test.py`): install to a sparse disk in
       QEMU from the live ISO, reboot, log in over serial and run `dive`.
@@ -80,16 +81,21 @@ general use.
       bindings.
 - [x] Live ISO closure trimmed: header-only `xorgproto`/`xcb-proto`/`xtrans`
       and all opt-in packages (Flatpak, launchers, Firefox, Doom, Wi-Fi) stay
-      out of the live rootfs and are asserted against in CI.
+      out of the default live rootfs and are asserted against in CI; a
+      separate opt-in Intel Wi-Fi ISO adds `linux-firmware-iwlwifi` and
+      `wpa_supplicant` without changing the default image.
 - [ ] Self-hosted Rust toolchain: build rustc/cargo with our toolchain so
       Rust binaries no longer depend on the runner's glibc (currently built
       with Ubuntu's rustc against glibc 2.39 and run against 2.44, which is
       forward-compatible).
 - [x] Wired networking: `/etc/kelp/net.sh` service runs `udhcpc` on
       physical Ethernet NICs, handles `/etc/resolv.conf` and retries leases.
-- [ ] Wireless networking: `wpa_supplicant` (recipe in `0.5`) plus Wi-Fi
-      firmware and a small configuration tool; keep it opt-in so wired/offline
-      boot stays tiny. We do not ship `iwd` or `dhcpcd`.
+- [~] Wireless networking: `wpa_supplicant`, `linux-firmware-iwlwifi` and a
+      separate Intel Wi-Fi live ISO are packaged; the iwlwifi modules load
+      only when Intel hardware and the firmware package are present. Still
+      open: a small configuration tool/network manager, non-Intel firmware
+      and automatic wireless DHCP. Keep Wi-Fi opt-in so wired/offline boot
+      stays tiny; we do not ship `iwd` or `dhcpcd`.
 
 ## 0.5 — usable general-purpose userspace
 

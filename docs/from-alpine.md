@@ -77,14 +77,16 @@ the final reboot syscall.
 Kelp 0.4.0 is a live base system with serial/console shell, `dive`, kernel,
 binary repository and an experimental `kelp-install` disk installer with
 root/user password setup plus the small X11 `kelp-install-gui` front end.
-The live ISO (and installed copy) includes the X11/IceWM desktop with the
-KelpAurora theme, `underterm`, Mesa/GLX and AMDGPU Polaris firmware plus
+The default live ISO (and installed copy) includes the X11/IceWM desktop with
+the KelpAurora theme, `underterm`, Mesa/GLX and AMDGPU Polaris firmware plus
 `kelp-perf` profiles, `kelp-zram` and `kelp-bench`; wired DHCP, `nano`, and
-optional `wpa_supplicant`/`libnl`/`ca-certificates` packages are available
-from the repository, along with opt-in Flatpak, `dmenu`/`rofi` launchers,
-Firefox ESR and Doom packages.
-Still missing: a network manager, Wi-Fi firmware and automatic wireless
-setup, PipeWire/PulseAudio, Vulkan/RADV, Wine and 32-bit multilib. See
+optional `wpa_supplicant`/`linux-firmware-iwlwifi`/`libnl`/`ca-certificates`
+packages are available from the repository, along with opt-in Flatpak,
+`dmenu`/`rofi` launchers, Firefox ESR and Doom packages. A separate optional
+Intel-only Wi-Fi live ISO bundles the Intel firmware and `wpa_supplicant`;
+the default ISO stays Wi-Fi-free.
+Still missing: a network manager, automatic wireless setup, non-Intel Wi-Fi
+drivers, PipeWire/PulseAudio, Vulkan/RADV, Wine and 32-bit multilib. See
 [../ROADMAP.md](../ROADMAP.md); packages are added as recipes and built in CI
 like the base ones.
 

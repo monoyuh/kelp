@@ -24,6 +24,27 @@ has_amd_gpu() {
     return 1
 }
 
+has_intel_wifi() {
+    for dev in /sys/bus/pci/devices/*; do
+        [ -r "$dev/vendor" ] || continue
+        [ "$(cat "$dev/vendor" 2>/dev/null)" = "0x8086" ] || continue
+        case "$(cat "$dev/class" 2>/dev/null)" in
+            0x028*) return 0 ;;
+        esac
+    done
+    return 1
+}
+
+# The Intel Wi-Fi firmware is an opt-in package: the main live ISO and the
+# default install ship no iwlwifi blobs. Only probe the driver when the
+# manifest-installed firmware set is actually present.
+has_iwlwifi_firmware() {
+    for fw in /lib/firmware/iwlwifi-*.ucode; do
+        [ -e "$fw" ] && return 0
+    done
+    return 1
+}
+
 # True once an amdgpu-bound DRM card node exists. Checking only for card0
 # would stop too early on machines where simpledrm or another built-in DRM
 # driver already owns card0 while amdgpu is still loading firmware.
@@ -45,6 +66,14 @@ if command -v modprobe >/dev/null 2>&1; then
     # Audio is ALSA-only with no udev to autoload PCI/USB sound modules.
     modprobe snd_hda_intel 2>/dev/null || true
     modprobe snd_usb_audio 2>/dev/null || true
+    # Intel Wi-Fi modules are opt-in as well: load the core and every opmode
+    # only on Intel wireless hardware when the firmware package is present.
+    if has_intel_wifi && has_iwlwifi_firmware; then
+        modprobe iwlwifi 2>/dev/null || true
+        modprobe iwlmvm 2>/dev/null || true
+        modprobe iwlmld 2>/dev/null || true
+        modprobe iwldvm 2>/dev/null || true
+    fi
     if has_amd_gpu && modprobe amdgpu 2>/dev/null; then
         # Firmware loading and modeset init can take a moment on spinning
         # disks. Poll with plain sleep 1 (BusyBox may not support fractional

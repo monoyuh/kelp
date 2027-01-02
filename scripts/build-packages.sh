@@ -15,7 +15,8 @@ done
 
 export ROOT BUILD SOURCES TOOLCHAIN SYSROOT WORK REPO_OUT BIN_OUT KERNEL_OUT ARCH JOBS TARGET
 
-ALL_PACKAGES=(glibc gcc-runtime busybox limine linux-firmware-amdgpu dive \
+ALL_PACKAGES=(glibc gcc-runtime busybox limine linux-firmware-amdgpu \
+    linux-firmware-iwlwifi dive \
     kelp-init kelp-install kernel \
     ca-certificates libnl openssl wpa_supplicant ncurses nano fastfetch \
     freedoom doomgeneric kelp-base \
