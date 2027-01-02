@@ -46,9 +46,9 @@ never from host `/usr`.
 
 The X11 stack supplies the graphics/font base Firefox links against:
 `glibc zlib libpng freetype fontconfig expat openssl harfbuzz pixman libdrm`
-`libelf libxshmfence libXxf86vm mesa` (Mesa 26.3.3 with radeonsi/ACO +
-softpipe, X11 GLX/EGL/GBM, no libglvnd, no Vulkan/RADV yet; AMDGPU kernel
-module + Polaris firmware from `linux-firmware-amdgpu` loaded in the
+`libelf libxshmfence libXxf86vm mesa` (Mesa 26.3.3 with radeonsi/ACO,
+64-bit RADV/ACO Vulkan and softpipe, X11 GLX/EGL/GBM, no libglvnd; AMDGPU
+kernel module + Polaris firmware from `linux-firmware-amdgpu` loaded in the
 background by `/etc/kelp/hw-probe.sh`, launched from `/etc/kelp/rc`)
 `xorgproto xtrans libXau libXdmcp xcb-proto libxcb libX11 libXext libXrender`
 `libXfixes libXcursor libXrandr libXinerama libXcomposite libXdamage libXi`

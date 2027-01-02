@@ -173,7 +173,9 @@ generation hook/startup step. `underterm` uses fontconfig names such as
 | `libdrm` | meson | needed by modesetting driver and Mesa; AMDGPU enabled (`libdrm_amdgpu`) |
 | `libelf` | autotools | elfutils 0.197 targeted `libelf`-only build for Mesa/radeonsi |
 | `libxshmfence`, `libXxf86vm` | autotools | Mesa DRI3/GLX loader dependencies |
-| `mesa` | meson | 26.3.3; radeonsi (ACO, no LLVM) + softpipe, X11 GLX/EGL/GBM, no libglvnd, no Vulkan/RADV |
+| `vulkan-headers` | cmake | Vulkan SDK 1.4.370.0 headers; build-only, packed from the full stage (not runtime-filtered) for build-time consumers |
+| `vulkan-loader` | cmake | Khronos loader `libvulkan.so.1` with X11/XCB WSI (no Wayland); discovers ICDs in `/usr/share/vulkan/icd.d` |
+| `mesa` | meson | 26.3.3; radeonsi (ACO, no LLVM) + RADV (ACO-only Vulkan) + softpipe, X11 GLX/EGL/GBM, zstd shader cache (4 GiB default cap), no libglvnd |
 | `xorg-server` | autotools/meson | modesetting + evdev/kbd drivers + glamor + GLX DRI + DRI2/DRI3, no udev; installs `/usr/bin/Xorg`; symlink/launcher provides `X` |
 | `xinit`/`startx` | autotools | `startx` helper; the supported session entry point is `kelp-startx` |
 
@@ -204,17 +206,42 @@ against `files.sha256`) into `/lib/firmware/amdgpu`. It is wired into the `kerne
 package dependencies so both the live root and installed disks include it.
 
 `mesa` 26.3.3 is built without libglvnd (`-Dglvnd=disabled`) and without LLVM
-(`-Dllvm=disabled`). It installs its own `libGL.so.1`, `libEGL.so.1`,
-`libgbm.so.1`, `libgallium-26.3.3.so`, the `libdril_dri.so` DRI megadriver and
-the `radeonsi_dri.so`/`swrast_dri.so`/`kms_swrast_dri.so` symlinks (using
-ACO for radeonsi and softpipe as the no-LLVM software fallback), plus
+(`-Dllvm=disabled`, `-Damd-use-llvm=disabled`). It installs its own
+`libGL.so.1`, `libEGL.so.1`, `libgbm.so.1`, `libgallium-26.3.3.so`, the
+`libdril_dri.so` DRI megadriver and the
+`radeonsi_dri.so`/`swrast_dri.so`/`kms_swrast_dri.so` symlinks (using ACO for
+radeonsi and softpipe as the no-LLVM software fallback), plus
 `/usr/lib/gbm/dri_gbm.so` and `gl`/`glx`/`egl`/`gbm`/`dri` pkg-config files.
+
+64-bit Vulkan comes from two packages on the same X11 dependency base:
+
+- `vulkan-headers` (Vulkan SDK 1.4.370.0) is a header-only build dependency
+  with the `VulkanHeaders` CMake package (the registry data is dropped because
+  the loader builds its checked-in generated sources). It is never installed
+  in the live rootfs.
+- `vulkan-loader` builds `libvulkan.so.1` / `libvulkan.so.1.4.370` with XCB
+  and Xlib WSI enabled (Wayland, DirectFB and Xlib-Xrandr acquisition off).
+  The loader searches `/usr/share/vulkan/icd.d`, `/etc/vulkan/icd.d` and
+  `/usr/local/share/vulkan/icd.d` for ICD manifests.
+- `mesa` adds `-Dvulkan-drivers=amd` with ACO only (RADV does not need LLVM
+  when `amd-use-llvm=disabled`; Mesa bundles the Vulkan headers it compiles
+  against). It installs `/usr/lib/libvulkan_radeon.so` and
+  `/usr/share/vulkan/icd.d/radeon_icd.x86_64.json`, whose `library_path` is
+  `/usr/lib/libvulkan_radeon.so`. `-Dzstd=enabled` switches the on-disk
+  shader cache from zlib to zstd, and `-Dshader-cache-max-size=4G` raises the
+  default cap from 1 GiB (a cap, not a preallocation; `MESA_SHADER_CACHE_MAX_SIZE`
+  still overrides it per process). RADV's `RADV_PERFTEST` switches stay at
+  their defaults; Mesa's own `01-radv-performance.conf` drirc ships per-game
+  tuning, and users can opt into e.g. `RADV_PERFTEST=nircache` manually.
+
 `libdrm` builds `libdrm_amdgpu.so.1`, and `libepoxy` and `xorg-server` enable
 EGL/GLX/glamor/DRI. `glxcheck` (a tiny local GLX client, pulled in by
 `kelp-desktop`) opens a GLX context, prints renderer/version and clears a
 small window so the QEMU smoke tests and real-hardware checks can verify
-rendering rather than only Xorg's log. Vulkan/RADV is deferred until
-OpenGL/GLX is verified on real hardware.
+rendering rather than only Xorg's log. `scripts/build-iso.sh` asserts that
+the live rootfs contains `libvulkan.so.1`, `libvulkan_radeon.so` and the RADV
+ICD manifest, and that the build-only `vulkan-headers` package never leaked
+in. 32-bit Vulkan/RADV and VA-API are not part of this 64-bit stack.
 
 CI's Meson venv includes `mako`, `PyYAML` and `packaging` for Mesa's
 build scripts. Hardware GPU drivers beyond `amdgpu` remain deferred.
@@ -230,8 +257,9 @@ build scripts. Hardware GPU drivers beyond `amdgpu` remain deferred.
 
 `icewm` and `underterm` work with the software fallback (softpipe) and with
 the AMDGPU/radeonsi stack above. Intel (`i915`) and NVIDIA (`nouveau`) GPU
-drivers, hardware video acceleration (VA-API) and Vulkan/RADV are still
-deferred.
+drivers and hardware video acceleration (VA-API) are still deferred (64-bit
+RADV Vulkan is provided by the Mesa stack above; 32-bit Vulkan is part of the
+separate multilib work).
 
 ## Implementation milestones
 

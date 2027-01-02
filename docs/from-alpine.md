@@ -89,7 +89,7 @@ pavucontrol) and tools (btop/afetch/hyfetch/cava/VSCodium) packages. The
 base image remains ALSA-only; the audio stack is opt-in and started manually
 (see [audio-stack.md](audio-stack.md) and [tools.md](tools.md)). Still
 missing: non-Intel Wi-Fi drivers, PipeWire/PulseAudio in the base image,
-Vulkan/RADV, Wine and 32-bit multilib. See
+Wine, 32-bit multilib (64-bit Vulkan/RADV is included) and VA-API. See
 [../ROADMAP.md](../ROADMAP.md); packages are added as recipes and built in CI
 like the base ones.
 

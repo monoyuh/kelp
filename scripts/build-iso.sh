@@ -47,6 +47,10 @@ for path in bin/busybox bin/sh sbin/init init usr/bin/dive \
             usr/sbin/wpa_supplicant usr/sbin/wpa_cli usr/sbin/wpa_passphrase \
             etc/wpa_supplicant/wpa_supplicant.conf.example \
             usr/bin/Xorg usr/bin/startx usr/bin/kelp-startx usr/bin/glxcheck \
+            usr/lib/libGL.so.1 usr/lib/libEGL.so.1 usr/lib/libgbm.so.1 \
+            usr/lib/dri/radeonsi_dri.so \
+            usr/lib/libvulkan.so.1 usr/lib/libvulkan_radeon.so \
+            usr/share/vulkan/icd.d/radeon_icd.x86_64.json \
             usr/bin/icewm usr/bin/underterm usr/bin/fastfetch \
             usr/share/icewm/themes/KelpAurora/default.theme \
             etc/skel/.icewm/preferences etc/skel/.icewm/menu \
@@ -71,7 +75,7 @@ pkg_installed() {
     printf '%s\n' "$INSTALLED" | awk -v p="$1" '$1 == p { found = 1 } END { exit !found }'
 }
 for pkg in flatpak firefox dmenu rofi ca-certificates \
-           xorgproto xcb-proto xtrans \
+           xorgproto xcb-proto xtrans vulkan-headers \
            doomgeneric freedoom \
            fftw libsndfile iniparser lua libltdl pulseaudio pipewire wireplumber \
            libsigcpp glibmm cairomm pangomm atkmm gtkmm pavucontrol \
@@ -81,9 +85,18 @@ for pkg in flatpak firefox dmenu rofi ca-certificates \
     fi
 done
 for path in usr/bin/flatpak usr/bin/firefox usr/bin/dmenu usr/bin/rofi \
-            usr/share/xcb; do
+            usr/share/xcb usr/include/vulkan; do
     [ ! -e "$ROOTFS/$path" ] || die "live rootfs unexpectedly contains /$path"
 done
+
+# 64-bit Vulkan: the loader and Mesa's RADV ICD must be installed together;
+# RADV's only manifest must point at the installed ICD library.
+for pkg in mesa zstd vulkan-loader; do
+    pkg_installed "$pkg" || die "live rootfs is missing $pkg"
+done
+grep -q '"/usr/lib/libvulkan_radeon.so"' \
+    "$ROOTFS/usr/share/vulkan/icd.d/radeon_icd.x86_64.json" \
+    || die "RADV ICD manifest does not reference /usr/lib/libvulkan_radeon.so"
 
 # Intel Wi-Fi support is part of the single live image: firmware, supplicant
 # and the modular iwlwifi family must all be present and installable.

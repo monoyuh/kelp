@@ -114,7 +114,7 @@ conversion tables at build time, and IceWM ships only its fallback `default`
 theme (KelpAurora comes from `kelp-desktop`).
 `installed_size` in the index entry is computed from the filtered tree. If
 filtering leaves no runtime files at all (the header-only build dependencies
-`xorgproto` and `xtrans`), the package is packed from the full unfiltered build
+`xorgproto`, `xtrans` and `vulkan-headers`), the package is packed from the full unfiltered build
 stage with a log message instead, so `scripts/stage-repo.sh` consumers such as
 the Firefox workflow can still stage it from the published repository.
 
