@@ -76,10 +76,14 @@ if [ -d "$GCONV" ]; then
     for f in "$GCONV"/*.so; do
         [ -e "$f" ] || continue
         name=${f##*/}
-        case "$GCONV_KEEP" in
-            *" $name "*) ;;
-            *) rm -f "$f" ;;
-        esac
+        keep=0
+        for allowed in $GCONV_KEEP; do
+            if [ "$name" = "$allowed" ]; then
+                keep=1
+                break
+            fi
+        done
+        [ "$keep" = 1 ] || rm -f "$f"
     done
     # Keep iconv -l consistent with what is actually installed.
     if [ -f "$GCONV/gconv-modules.d/gconv-modules-extra.conf" ]; then
