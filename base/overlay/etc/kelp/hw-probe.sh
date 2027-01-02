@@ -2,11 +2,11 @@
 # One-shot hardware probe, launched in the background by /etc/kelp/rc once
 # the root filesystem (and /lib/firmware) is mounted.
 #
-# amdgpu and the HDA/USB audio drivers are modules because installed systems
-# have no initramfs. Probing them here instead of synchronously in rc keeps
-# the console getty, network and dev-perms services from waiting on disk or
-# firmware reads; every step is best-effort. A done marker lets kelp-startx
-# wait briefly for amdgpu before choosing a DRM card.
+# amdgpu, the HDA/USB audio drivers and the Intel Wi-Fi stack are modules
+# because installed systems have no initramfs. Probing them here instead of
+# synchronously in rc keeps the console getty, network and dev-perms services
+# from waiting on disk or firmware reads; every step is best-effort. A done
+# marker lets kelp-startx wait briefly for amdgpu before choosing a DRM card.
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 export PATH
 
@@ -35,9 +35,9 @@ has_intel_wifi() {
     return 1
 }
 
-# The Intel Wi-Fi firmware is an opt-in package: the main live ISO and the
-# default install ship no iwlwifi blobs. Only probe the driver when the
-# manifest-installed firmware set is actually present.
+# The live ISO (and the installed copy) ships linux-firmware-iwlwifi with the
+# manifest-installed iwlwifi blobs. Keep the guard so a system where the
+# package was removed does not probe the driver without firmware.
 has_iwlwifi_firmware() {
     for fw in /lib/firmware/iwlwifi-*.ucode; do
         [ -e "$fw" ] && return 0
@@ -66,8 +66,8 @@ if command -v modprobe >/dev/null 2>&1; then
     # Audio is ALSA-only with no udev to autoload PCI/USB sound modules.
     modprobe snd_hda_intel 2>/dev/null || true
     modprobe snd_usb_audio 2>/dev/null || true
-    # Intel Wi-Fi modules are opt-in as well: load the core and every opmode
-    # only on Intel wireless hardware when the firmware package is present.
+    # Load the Intel Wi-Fi core and every opmode only on Intel wireless
+    # hardware with firmware installed; other machines skip the probe.
     if has_intel_wifi && has_iwlwifi_firmware; then
         modprobe iwlwifi 2>/dev/null || true
         modprobe iwlmvm 2>/dev/null || true

@@ -62,8 +62,9 @@ general use.
 - [x] zram swap at boot (zstd, 50% RAM capped at 4 GiB, `/etc/kelp/zram.conf`).
 - [ ] Installer follow-ups: resize/grow root. (NIC drivers are built in;
       `/etc/kelp/hw-probe.sh` loads Wi-Fi/audio/amdgpu modules on installed
-      boot when their opt-in firmware is present.) Disk encryption is not
-      planned: Kelp trades security for speed.
+      boot when the hardware and firmware are present; the Intel Wi-Fi
+      firmware and supplicant are copied from the live image.) Disk
+      encryption is not planned: Kelp trades security for speed.
 - [x] CI install test (`scripts/install-test.py`): install to a sparse disk in
       QEMU from the live ISO, reboot, log in over serial and run `dive`.
 - [x] Persistent `pkg-repo` snapshots and release ISOs attached to GitHub
@@ -80,30 +81,34 @@ general use.
       dependency, lean taskbar with monitor applets off, Kelp menu and key
       bindings.
 - [x] Live ISO closure trimmed: header-only `xorgproto`/`xcb-proto`/`xtrans`
-      and all opt-in packages (Flatpak, launchers, Firefox, Doom, Wi-Fi) stay
-      out of the default live rootfs and are asserted against in CI; a
-      separate opt-in Intel Wi-Fi ISO adds `linux-firmware-iwlwifi` and
-      `wpa_supplicant` without changing the default image.
+      and opt-in packages (Flatpak, launchers, Firefox, Doom, CA
+      certificates) stay out of the live rootfs and are asserted against in
+      CI. Intel Wi-Fi firmware (`linux-firmware-iwlwifi`), `wpa_supplicant`
+      and the modular `iwlwifi` stack are part of the single live ISO, so
+      supported wireless hardware works without a separate image.
 - [ ] Self-hosted Rust toolchain: build rustc/cargo with our toolchain so
       Rust binaries no longer depend on the runner's glibc (currently built
       with Ubuntu's rustc against glibc 2.39 and run against 2.44, which is
       forward-compatible).
 - [x] Wired networking: `/etc/kelp/net.sh` service runs `udhcpc` on
       physical Ethernet NICs, handles `/etc/resolv.conf` and retries leases.
-- [~] Wireless networking: `wpa_supplicant`, `linux-firmware-iwlwifi` and a
-      separate Intel Wi-Fi live ISO are packaged; the iwlwifi modules load
-      only when Intel hardware and the firmware package are present. Still
-      open: a small configuration tool/network manager, non-Intel firmware
-      and automatic wireless DHCP. Keep Wi-Fi opt-in so wired/offline boot
-      stays tiny; we do not ship `iwd` or `dhcpcd`.
+- [~] Wireless networking: `wpa_supplicant` and `linux-firmware-iwlwifi`
+      ship in the single live ISO (and installed copy); `/etc/kelp/hw-probe.sh`
+      loads the iwlwifi modules only when Intel wireless hardware and the
+      firmware blobs are present. Manual `wpa_supplicant`/`udhcpc` setup
+      works; still open: a small configuration tool/network manager,
+      non-Intel firmware and automatic wireless DHCP. The Wi-Fi packages are
+      not `kelp-base` dependencies, so a hand-built base-only root stays
+      tiny; we do not ship `iwd` or `dhcpcd`.
 
 ## 0.5 — usable general-purpose userspace
 
 - [ ] Essential package set only (plus the dependencies they need):
       `ca-certificates`, `libnl`, `openssl`, `wpa_supplicant` (wireless,
-      opt-in), `ncurses`, and `nano` (default editor, pulled in by
-      `kelp-base`), then `kmod` to load Wi-Fi/audio modules on installed
-      boot, and `curl` for HTTPS downloads with real certificate validation.
+      included in the live image), `ncurses`, and `nano` (default editor,
+      pulled in by `kelp-base`), then `kmod` to load audio modules on
+      installed boot, and `curl` for HTTPS downloads with real certificate
+      validation.
       No `vim`, `e2fsprogs`, `dosfstools`, `htop`, `tmux`, `less`,
       `python3`, `make`, `pkg-config`, `pciutils`, `usbutils`, `parted`,
       `iproute2`, `iwd`, `dhcpcd`, `openssh` or `git` by default: BusyBox

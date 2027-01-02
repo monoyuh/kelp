@@ -105,15 +105,16 @@ also gets `rdinit=/sbin/init`.
 profile, zram swap, loopback, first `dev-perms.sh --once` pass). It then
 launches `/etc/kelp/hw-probe.sh` in the background. That script modprobes the
 HDA/USB audio modules and, only when an Intel wireless PCI device
-(`vendor` `0x8086`, class `0x028*`) is present and the opt-in
+(`vendor` `0x8086`, class `0x028*`) is present and the
 `linux-firmware-iwlwifi` blobs exist under `/lib/firmware`, the
 `iwlwifi`/`iwlmvm`/`iwlmld`/`iwldvm` modules; on AMD PCI display hardware it
 modprobes `amdgpu`, waits up to 15 s for an amdgpu-bound DRM card, relaxes
 device permissions with `dev-perms.sh --once`, and writes
-`/run/kelp-hw-probe.done`. The default ISO and default install have no Intel
-firmware, so the Wi-Fi probe is skipped there and no firmware errors are
-logged. The console getty, wired DHCP and the dev-perms poller therefore
-start immediately even when GPU firmware reads are slow on a spinning disk.
+`/run/kelp-hw-probe.done`. The single live ISO and default install include
+the Intel firmware and modules, while machines without Intel Wi-Fi skip the
+probe and log no firmware errors. The console getty, wired DHCP and the
+dev-perms poller therefore start immediately even when GPU firmware reads
+are slow on a spinning disk.
 `kelp-startx` waits (bounded to 10 s) for amdgpu or the done marker before
 choosing a DRM card, so X still binds to amdgpu instead of simpledrm.
 

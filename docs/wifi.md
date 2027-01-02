@@ -1,20 +1,15 @@
-# Intel Wi-Fi (optional live ISO)
+# Intel Wi-Fi
 
-Kelp's default live ISO and default install are Wi-Fi-free: they carry no
-Wi-Fi firmware and do not load Intel Wi-Fi modules. Intel Wi-Fi support is an
-opt-in package plus a separate live ISO built from the same kernel and binary
-repository:
-
-| Output | Packages added to the desktop image |
-| --- | --- |
-| `kelp-<version>-x86_64.iso` | none (default; asserts no Wi-Fi firmware, `wpa_supplicant` or `libnl`) |
-| `kelp-<version>-x86_64-wifi.iso` | `linux-firmware-iwlwifi`, `wpa_supplicant` (pulls `libnl`) |
+Intel Wi-Fi support is part of the single Kelp live ISO
+(`kelp-<version>-x86_64.iso`) and of systems installed from it. The image
+includes `linux-firmware-iwlwifi`, `wpa_supplicant` (which pulls in `libnl`)
+and the modular `iwlwifi` kernel stack; there is no separate Wi-Fi image.
 
 The modules (`iwlwifi`, `iwlmvm`, `iwlmld`, `iwldvm`, plus `cfg80211` and
-`mac80211`) are built as modules in the shared `kernel` package, because
-installed systems have no initramfs and need the root filesystem mounted
-before firmware can be read. They are small and cost nothing when not loaded.
-The Wi-Fi ISO is the only image that installs the firmware blobs.
+`mac80211`) stay modular because installed systems have no initramfs and
+need the root filesystem mounted before firmware can be read. They are small
+and cost nothing when not loaded, so machines without Intel wireless
+hardware skip the probe.
 
 ## Scope
 
@@ -64,10 +59,12 @@ For Wi-Fi it checks all of the following before doing anything:
 3. `modprobe` is available.
 
 Only then does it load `iwlwifi`, `iwlmvm`, `iwlmld` and `iwldvm`
-(best-effort). Machines without Intel Wi-Fi, and the default ISO/install,
-skip the probe entirely and log no firmware errors. The wired DHCP service
-(`/etc/kelp/net.sh`) deliberately ignores wireless interfaces, and there is
-no network manager or automatic Wi-Fi configuration.
+(best-effort). The firmware blobs ship in the live image and installed copy;
+the firmware guard only skips probing if the package was removed. Machines
+without Intel Wi-Fi skip the probe entirely and log no firmware errors. The
+wired DHCP service (`/etc/kelp/net.sh`) deliberately ignores wireless
+interfaces, and there is no network manager or automatic Wi-Fi
+configuration.
 
 ## Manual setup
 
@@ -89,12 +86,12 @@ dev wlan0`. For WPA3-Personal (SAE), write the network block directly with
 generates WPA-PSK entries by default). The example file lives at
 `/etc/wpa_supplicant/wpa_supplicant.conf.example`.
 
-To add support to an existing installed system:
+An older installed system whose live root predates the bundled Wi-Fi
+packages can add them from the binary repository:
 
 ```sh
 dive add linux-firmware-iwlwifi wpa_supplicant
 ```
 
 The kernel package already contains the modules; reboot (or run the four
-`modprobe` commands as root) after installing the firmware. No Wi-Fi packages
-are installed by default, so a wired/offline system stays minimal.
+`modprobe` commands as root) after installing the firmware.

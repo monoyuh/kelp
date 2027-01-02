@@ -6,7 +6,7 @@ kelp-init (PID 1), which runs /etc/kelp/rc and starts the ttyS0
 shell from /etc/kelp/services.toml. This script waits for boot, types
 commands into that shell, and asserts on their output.
 
-Usage: smoke-test.py ISO [LOG] [--uefi] [--wifi]
+Usage: smoke-test.py ISO [LOG] [--uefi]
 """
 import os
 import re
@@ -30,8 +30,7 @@ def main() -> int:
     iso = sys.argv[1]
     args = sys.argv[2:]
     uefi = "--uefi" in args
-    wifi = "--wifi" in args
-    args = [a for a in args if a not in ("--uefi", "--wifi")]
+    args = [a for a in args if a != "--uefi"]
     log_path = args[0] if args else None
     mem = os.environ.get("SMOKE_MEM", "512M")
     timeout = float(os.environ.get("SMOKE_TIMEOUT", "240"))
@@ -126,16 +125,17 @@ def main() -> int:
     # Give getty a moment to hand the tty to /bin/sh, then run the checks in
     # the live shell. Lines echoed by the tty include the prompt, so the
     # markers are recognized as standalone output lines.
-    wifi_checks = ""
-    if wifi:
-        wifi_checks = (
-            "modprobe iwlwifi 2>/dev/null || true\n"
-            "modprobe iwlmvm 2>/dev/null || true\n"
-            "modprobe iwlmld 2>/dev/null || true\n"
-            "modprobe iwldvm 2>/dev/null || true\n"
-            "wpa_supplicant -v 2>&1 | head -n 1\n"
-            "for m in iwlwifi iwlmvm iwlmld iwldvm; do grep -q \"^$m \" /proc/modules && echo '__MOD_PRES''ENT__' \"$m\" || echo '__MOD_MISS''ING__' \"$m\"; done\n"
-        )
+    # QEMU has no Intel wireless PCI device, so hw-probe.sh intentionally
+    # leaves the Wi-Fi modules unloaded; load them explicitly to verify that
+    # the shipped firmware, modules and supplicant work together.
+    wifi_cmds = (
+        "modprobe iwlwifi 2>/dev/null || true\n"
+        "modprobe iwlmvm 2>/dev/null || true\n"
+        "modprobe iwlmld 2>/dev/null || true\n"
+        "modprobe iwldvm 2>/dev/null || true\n"
+        "wpa_supplicant -v 2>&1 | head -n 1\n"
+        "for m in cfg80211 mac80211 iwlwifi iwlmvm iwlmld iwldvm; do grep -q \"^$m \" /proc/modules && echo '__MOD_PRES''ENT__' \"$m\" || echo '__MOD_MISS''ING__' \"$m\"; done\n"
+    )
     time.sleep(1.5)
     send(
         "\n"
@@ -149,9 +149,11 @@ def main() -> int:
         "kelp-zram status\n"
         "for c in kelp-perf kelp-zram kelp-bench kelp-install-gui; do printf '%s: ' \"$c\"; command -v \"$c\" || echo MISSING; done\n"
         "for c in flatpak firefox dmenu rofi; do command -v \"$c\" >/dev/null 2>&1 && echo '__OPT''IONAL_PRESENT__' \"$c\"; done\n"
-        "if command -v wpa_supplicant >/dev/null 2>&1; then echo '__WPA_PRES''ENT__'; fi\n"
+        "for c in wpa_supplicant wpa_cli wpa_passphrase; do command -v \"$c\" >/dev/null 2>&1 || echo '__MISS''ING__' \"$c\"; done\n"
+        "test -f /etc/wpa_supplicant/wpa_supplicant.conf.example && echo '__WPA_CONF_''EXAMPLE__'\n"
         "printf 'iwl-fw-count=%s\\n' \"$(ls /lib/firmware/iwlwifi-*.ucode /lib/firmware/iwlwifi-*.pnvm 2>/dev/null | wc -l)\"\n"
         "dive list\n"
+        "for p in linux-firmware-iwlwifi wpa_supplicant libnl; do dive list | grep -q \"^$p \" && echo '__WIFI_P''KG__' \"$p\" || echo '__WIFI_P''KG_MISSING__' \"$p\"; done\n"
         "cat /proc/swaps\n"
         "i=0; while [ $i -lt 30 ] && ! ip -4 addr show dev eth0 2>/dev/null | grep -q '10\\.0\\.2\\.15'; do sleep 1; i=$((i+1)); done\n"
         "ip -4 addr show dev eth0\n"
@@ -162,7 +164,7 @@ def main() -> int:
         "printf 'dev-perms='; stat -c '%a' /dev/tty0; \n"
         "printf 'dri-perms=%s\\n' \"$(stat -c %a /dev/dri/card0 2>/dev/null)\"\n"
         "i=0; while [ $i -lt 30 ] && [ \"$(stat -c %a /dev/input/event0 2>/dev/null)\" != 666 ]; do sleep 1; i=$((i+1)); done; [ -e /dev/input/event0 ] && printf 'input-perms=%s\\n' \"$(stat -c %a /dev/input/event0)\"\n"
-        + wifi_checks +
+        + wifi_cmds +
         "free -m\n"
         "echo __SMOKE_DONE__\n"
     )
@@ -233,30 +235,31 @@ def main() -> int:
         if line.startswith("__OPTIONAL_PRESENT__"):
             return fail(f"optional package present in live image ({line})", output)
 
-    if wifi:
-        wifi_checks = [
-            ("__WPA_PRESENT__", "wpa_supplicant installed"),
-            ("wpa_supplicant v", "wpa_supplicant runnable"),
-            ("iwl-fw-count=51", "Intel Wi-Fi firmware set installed"),
-            ("__MOD_PRESENT__ iwlwifi", "iwlwifi module loads"),
-            ("__MOD_PRESENT__ iwlmvm", "iwlmvm module loads"),
-            ("__MOD_PRESENT__ iwlmld", "iwlmld module loads"),
-            ("__MOD_PRESENT__ iwldvm", "iwldvm module loads"),
-        ]
-        for needle, label in wifi_checks:
-            if needle not in session:
-                return fail(f"missing {label} ({needle!r}) in Wi-Fi smoke output", output)
-        for line in session.splitlines():
-            if line.startswith("__MOD_MISSING__"):
-                return fail(f"Wi-Fi kernel module failed to load ({line})", output)
-    else:
-        if "__WPA_PRESENT__" in session:
-            return fail("wpa_supplicant unexpectedly present in main live image", output)
-        if "iwl-fw-count=0" not in session:
-            return fail("main live image unexpectedly contains iwlwifi firmware", output)
-        for line in session.splitlines():
-            if line.startswith("__MOD_PRESENT__"):
-                return fail(f"Wi-Fi kernel module unexpectedly loaded in main image ({line})", output)
+    # The single live image (and its installed copy) ships Intel Wi-Fi.
+    wifi_checks = [
+        ("__WIFI_PKG__ linux-firmware-iwlwifi", "linux-firmware-iwlwifi package installed"),
+        ("__WIFI_PKG__ wpa_supplicant", "wpa_supplicant package installed"),
+        ("__WIFI_PKG__ libnl", "libnl package installed"),
+        ("wpa_supplicant v", "wpa_supplicant runnable"),
+        ("__WPA_CONF_EXAMPLE__", "wpa_supplicant example config installed"),
+        ("iwl-fw-count=51", "Intel Wi-Fi firmware set installed"),
+        ("__MOD_PRESENT__ cfg80211", "cfg80211 module loads"),
+        ("__MOD_PRESENT__ mac80211", "mac80211 module loads"),
+        ("__MOD_PRESENT__ iwlwifi", "iwlwifi module loads"),
+        ("__MOD_PRESENT__ iwlmvm", "iwlmvm module loads"),
+        ("__MOD_PRESENT__ iwlmld", "iwlmld module loads"),
+        ("__MOD_PRESENT__ iwldvm", "iwldvm module loads"),
+    ]
+    for needle, label in wifi_checks:
+        if needle not in session:
+            return fail(f"missing {label} ({needle!r}) in smoke output", output)
+    for line in session.splitlines():
+        if line.startswith("__MOD_MISSING__"):
+            return fail(f"Wi-Fi kernel module failed to load ({line})", output)
+        if line.startswith("__MISSING__"):
+            return fail(f"Wi-Fi tool missing from live image ({line})", output)
+        if line.startswith("__WIFI_PKG_MISSING__"):
+            return fail(f"Wi-Fi package missing from live image ({line})", output)
 
     # Report the memory picture for the record (512M machine, live tmpfs rootfs).
     for line in lines[begin + 1 : done]:

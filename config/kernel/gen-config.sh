@@ -288,10 +288,11 @@ enable CONFIG_DEFAULT_FQ
 module_ CONFIG_CFG80211
 module_ CONFIG_MAC80211
 enable CONFIG_WLAN
-# Intel Wi-Fi is an opt-in runtime feature: the iwlwifi family is modular,
-# and /etc/kelp/hw-probe.sh loads it only when an Intel wireless PCI device
-# and the opt-in linux-firmware-iwlwifi package are both present. The main
-# live ISO and default install carry no firmware for these modules.
+# Intel Wi-Fi ships in the live ISO: linux-firmware-iwlwifi provides the
+# firmware and wpa_supplicant the userspace client. The iwlwifi family stays
+# modular and /etc/kelp/hw-probe.sh loads it at boot only when an Intel
+# wireless PCI device and the firmware blobs are present, so other machines
+# never probe the driver.
 enable CONFIG_WLAN_VENDOR_INTEL
 module_ CONFIG_IWLWIFI
 module_ CONFIG_IWLDVM

@@ -1,8 +1,8 @@
 #!/bin/sh
 # Configure wired Ethernet interfaces with DHCP. Started as a supervised
 # service by kelp-init; when no wired NIC exists it stays asleep and
-# costs almost nothing. Wireless is intentionally left out until a supplicant
-# is packaged.
+# costs almost nothing. Wireless is intentionally left to manual
+# wpa_supplicant/udhcpc setup because there is no network manager.
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 export PATH
 
@@ -26,7 +26,7 @@ while [ "$stop" = 0 ]; do
         [ "$iface" = "lo" ] && continue
         # Only physical devices; skip bridges, veth, tun/tap, etc.
         [ -e "$path/device" ] || continue
-        # Leave wireless to the optional wpa_supplicant package.
+        # Leave wireless to manual wpa_supplicant/udhcpc setup.
         if [ -e "$path/wireless" ] || [ -e "$path/phy80211" ]; then
             continue
         fi
