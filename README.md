@@ -11,10 +11,6 @@
     <a href="https://github.com/monoyuh/kelp/actions/workflows/build.yml"><img src="https://github.com/monoyuh/kelp/actions/workflows/build.yml/badge.svg?branch=main&style=flat-square" alt="Build status"></a>
     <a href="https://github.com/monoyuh/kelp/releases"><img src="https://img.shields.io/github/v/release/monoyuh/kelp?style=flat-square&label=release&color=1f9d6b&labelColor=0b201a" alt="Latest release"></a>
     <a href="LICENSE"><img src="https://img.shields.io/github/license/monoyuh/kelp?style=flat-square&color=1f9d6b&labelColor=0b201a" alt="License"></a>
-    <img src="https://img.shields.io/badge/libc-glibc%202.44-1f9d6b?style=flat-square&labelColor=0b201a" alt="glibc 2.44">
-    <img src="https://img.shields.io/badge/arch-x86--64--v3-1f9d6b?style=flat-square&labelColor=0b201a" alt="x86-64-v3">
-    <img src="https://img.shields.io/badge/rust-powered-1f9d6b?style=flat-square&labelColor=0b201a&logo=rust&logoColor=white" alt="Rust powered">
-    <img src="https://img.shields.io/github/last-commit/monoyuh/kelp?style=flat-square&label=last%20commit&color=1f9d6b&labelColor=0b201a" alt="Last commit">
   </p>
 
   <p>
@@ -206,16 +202,7 @@ Dependencies in package metadata may carry version constraints (`libfoo>=2.0`, `
 
 ## Under the hood
 
-```mermaid
-%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#0d3329', 'primaryTextColor': '#e7f7f0', 'primaryBorderColor': '#2fbf71', 'lineColor': '#4fb58c', 'secondaryColor': '#08211b', 'tertiaryColor': '#05100d', 'fontFamily': 'monospace'}}}%%
-flowchart LR
-    A["Pinned upstream sources<br/>config/sources.sha256"] --> B["Cross-toolchain<br/>binutils · GCC 16 · glibc 2.44"]
-    B --> C["GitHub Actions CI"]
-    C --> D["Binary .prg repository<br/>pkg-repo branch"]
-    D --> E["dive<br/>resolve · fetch · install"]
-    E --> F["Live ISO<br/>Limine BIOS + UEFI"]
-    E --> G["Installed disk<br/>GPT · Limine · ext2"]
-```
+Kelp builds in one direction: pinned upstream sources feed a from-source glibc cross-toolchain (binutils → Linux headers → GCC → glibc → GCC), CI compiles every package into a binary `.prg` repository, `dive` resolves and installs those packages, and the same repository feeds both the Limine BIOS/UEFI live ISO and the GPT/Limine/ext2 installer.
 
 ### Boot, init and services
 
