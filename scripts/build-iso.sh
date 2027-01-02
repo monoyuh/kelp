@@ -30,11 +30,15 @@ mkdir -p "$ROOTFS" "$ISO_DIR/boot" "$ISO_DIR/EFI/BOOT"
 log "Installing the base system into the live root with dive"
 "$DIVE" --root "$ROOTFS" --repo "$REPO_OUT" --quiet add \
     kelp-base kernel fastfetch kelp-desktop \
-    linux-firmware-iwlwifi wpa_supplicant
+    linux-firmware-iwlwifi wpa_supplicant \
+    lib32-glibc lib32-gcc-runtime lib32-zlib lib32-zstd lib32-expat \
+    lib32-libelf lib32-libdrm lib32-libXau lib32-libXdmcp lib32-libxcb \
+    lib32-libX11 lib32-libXext lib32-libXfixes lib32-libXxf86vm \
+    lib32-libxshmfence lib32-vulkan-loader lib32-mesa
 
 for path in bin/busybox bin/sh sbin/init init usr/bin/dive \
             usr/bin/kelp-install usr/bin/limine usr/share/limine/BOOTX64.EFI \
-            lib64/ld-linux-x86-64.so.2 etc/kelp/services.toml \
+            lib64/ld-linux-x86-64.so.2 lib/ld-linux.so.2 lib/libc.so.6 etc/kelp/services.toml \
             etc/kelp/rc etc/kelp/hw-probe.sh etc/kelp/perf.conf etc/kelp/zram.conf \
             usr/bin/kelp-perf usr/bin/kelp-zram usr/bin/kelp-bench \
             usr/bin/kelp-install-gui \
@@ -48,6 +52,10 @@ for path in bin/busybox bin/sh sbin/init init usr/bin/dive \
             etc/wpa_supplicant/wpa_supplicant.conf.example \
             usr/bin/Xorg usr/bin/startx usr/bin/kelp-startx usr/bin/glxcheck \
             usr/bin/icewm usr/bin/underterm usr/bin/fastfetch \
+            usr/lib32/libvulkan.so.1 usr/lib32/libvulkan_radeon.so \
+            usr/lib32/libGL.so.1 usr/lib32/libEGL.so.1 usr/lib32/libgbm.so.1 \
+            usr/lib32/dri/radeonsi_dri.so usr/lib32/libdrm_amdgpu.so.1 \
+            usr/share/vulkan/icd.d/radeon_icd.i686.json \
             usr/share/icewm/themes/KelpAurora/default.theme \
             etc/skel/.icewm/preferences etc/skel/.icewm/menu \
             etc/skel/.icewm/keys etc/skel/.icewm/theme \
@@ -84,6 +92,38 @@ for path in usr/bin/flatpak usr/bin/firefox usr/bin/dmenu usr/bin/rofi \
             usr/share/xcb; do
     [ ! -e "$ROOTFS/$path" ] || die "live rootfs unexpectedly contains /$path"
 done
+
+# 32-bit multilib graphics stack: 32-bit games need the 32-bit Vulkan loader
+# and Mesa RADV (ICD + manifest), the radeonsi DRI driver for OpenGL, and the
+# 32-bit X11/drm/libc dependencies. The i686 loader/runtime lives in /lib and
+# all 32-bit libraries live in /usr/lib32, never /usr/lib.
+for pkg in lib32-glibc lib32-gcc-runtime lib32-zlib lib32-zstd lib32-expat \
+           lib32-libelf lib32-libdrm lib32-libXau lib32-libXdmcp \
+           lib32-libxcb lib32-libX11 lib32-libXext lib32-libXfixes \
+           lib32-libXxf86vm lib32-libxshmfence lib32-vulkan-loader \
+           lib32-mesa; do
+    pkg_installed "$pkg" || die "live rootfs is missing $pkg"
+done
+grep -q '"/usr/lib32/libvulkan_radeon.so"' \
+    "$ROOTFS/usr/share/vulkan/icd.d/radeon_icd.i686.json" \
+    || die "32-bit RADV ICD manifest does not reference /usr/lib32/libvulkan_radeon.so"
+# Verify ELF class/machine on the key 32-bit binaries.
+for elf in usr/lib32/libvulkan_radeon.so usr/lib32/libvulkan.so.1 \
+           usr/lib32/libGL.so.1 usr/lib32/dri/radeonsi_dri.so \
+           usr/lib32/libdrm_amdgpu.so.1; do
+    readelf -h "$ROOTFS/$elf" | grep -q 'ELF32' \
+        || die "live rootfs /$elf is not a 32-bit ELF"
+    readelf -h "$ROOTFS/$elf" | grep -q 'Intel 80386' \
+        || die "live rootfs /$elf is not an i386 ELF"
+done
+# 32-bit development files must not leak into the live image.
+for path in usr/lib32/pkgconfig usr/lib32/cmake usr/lib/pkgconfig; do
+    [ ! -e "$ROOTFS/$path" ] || die "live rootfs unexpectedly contains /$path"
+done
+if find "$ROOTFS/usr/lib32" \( -name '*.a' -o -name '*.la' -o -name '*.o' \) \
+        -print -quit 2>/dev/null | grep -q .; then
+    die "live rootfs /usr/lib32 contains development archives or objects"
+fi
 
 # Intel Wi-Fi support is part of the single live image: firmware, supplicant
 # and the modular iwlwifi family must all be present and installable.

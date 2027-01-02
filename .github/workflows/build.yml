@@ -27,7 +27,7 @@ jobs:
 
       - name: Shell and Python syntax checks
         run: |
-          for f in toolchain/build.sh scripts/*.sh packages/*/build.sh packages/bubblewrap/bwrap-launcher.sh config/kernel/gen-config.sh base/overlay/etc/kelp/rc base/overlay/etc/kelp/udhcpc.script base/overlay/etc/kelp/dev-perms.sh base/overlay/etc/kelp/hw-probe.sh packages/kelp-desktop/files/usr/bin/kelp-startx; do
+          for f in toolchain/build.sh toolchain/build32.sh scripts/*.sh packages/*/build.sh packages/bubblewrap/bwrap-launcher.sh config/kernel/gen-config.sh base/overlay/etc/kelp/rc base/overlay/etc/kelp/udhcpc.script base/overlay/etc/kelp/dev-perms.sh base/overlay/etc/kelp/hw-probe.sh packages/kelp-desktop/files/usr/bin/kelp-startx; do
             bash -n "$f"
           done
           sh -n packages/bubblewrap/bwrap-launcher.sh
@@ -41,15 +41,17 @@ jobs:
     name: Toolchain (cached)
     needs: test
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 240
     steps:
       - uses: actions/checkout@v4
 
-      - name: Compute toolchain cache key
+      - name: Compute toolchain cache keys
         id: tc
-        run: echo "hash=$(./scripts/toolchain-cache.sh key)" >> "$GITHUB_OUTPUT"
+        run: |
+          echo "hash=$(./scripts/toolchain-cache.sh key)" >> "$GITHUB_OUTPUT"
+          echo "hash32=$(./scripts/toolchain32-cache.sh key)" >> "$GITHUB_OUTPUT"
 
-      - name: Restore toolchain cache
+      - name: Restore x86-64 toolchain cache
         uses: actions/cache@v4
         with:
           path: build/toolchain
@@ -58,22 +60,41 @@ jobs:
             toolchain-v2-${{ runner.os }}-
             toolchain-v1-${{ runner.os }}-
 
-      - name: Validate or build the glibc toolchain
+      - name: Restore i686 toolchain cache
+        uses: actions/cache@v4
+        with:
+          path: build/toolchain32
+          key: toolchain32-v1-${{ runner.os }}-${{ steps.tc.outputs.hash32 }}
+          restore-keys: |
+            toolchain32-v1-${{ runner.os }}-
+
+      - name: Validate or build the glibc toolchains
         run: |
           ./scripts/toolchain-cache.sh check
-          if [ ! -x build/toolchain/bin/x86_64-linux-gnu-gcc ]; then
+          ./scripts/toolchain32-cache.sh check
+          need_install=0
+          [ -x build/toolchain/bin/x86_64-linux-gnu-gcc ] || need_install=1
+          [ -x build/toolchain32/bin/i686-linux-gnu-gcc ] || need_install=1
+          if [ "$need_install" -eq 1 ]; then
             sudo apt-get update -qq
             sudo apt-get install -y -qq --no-install-recommends \
               build-essential flex bison texinfo gawk rsync xz-utils bzip2 \
               curl ca-certificates python3 file
+          fi
+          if [ ! -x build/toolchain/bin/x86_64-linux-gnu-gcc ]; then
             ./toolchain/build.sh
           fi
+          if [ ! -x build/toolchain32/bin/i686-linux-gnu-gcc ]; then
+            ./toolchain/build32.sh
+          fi
           ./scripts/toolchain-cache.sh stamp
+          ./scripts/toolchain32-cache.sh stamp
 
       - name: Report
         run: |
           build/toolchain/bin/x86_64-linux-gnu-gcc --version | head -1
-          du -sh build/toolchain
+          build/toolchain32/bin/i686-linux-gnu-gcc --version | head -1
+          du -sh build/toolchain build/toolchain32
 
   packages:
     name: Binary packages (.prg)
@@ -83,11 +104,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Compute toolchain cache key
+      - name: Compute toolchain cache keys
         id: tc
-        run: echo "hash=$(./scripts/toolchain-cache.sh key)" >> "$GITHUB_OUTPUT"
+        run: |
+          echo "hash=$(./scripts/toolchain-cache.sh key)" >> "$GITHUB_OUTPUT"
+          echo "hash32=$(./scripts/toolchain32-cache.sh key)" >> "$GITHUB_OUTPUT"
 
-      - name: Restore toolchain cache
+      - name: Restore x86-64 toolchain cache
         uses: actions/cache/restore@v4
         with:
           path: build/toolchain
@@ -96,11 +119,24 @@ jobs:
             toolchain-v2-${{ runner.os }}-
             toolchain-v1-${{ runner.os }}-
 
-      - name: Validate toolchain cache
+      - name: Restore i686 toolchain cache
+        uses: actions/cache/restore@v4
+        with:
+          path: build/toolchain32
+          key: toolchain32-v1-${{ runner.os }}-${{ steps.tc.outputs.hash32 }}
+          restore-keys: |
+            toolchain32-v1-${{ runner.os }}-
+
+      - name: Validate toolchain caches
         run: |
           ./scripts/toolchain-cache.sh check
           test -x build/toolchain/bin/x86_64-linux-gnu-gcc || {
-            echo "toolchain missing after cache restore" >&2
+            echo "x86-64 toolchain missing after cache restore" >&2
+            exit 1
+          }
+          ./scripts/toolchain32-cache.sh check
+          test -x build/toolchain32/bin/i686-linux-gnu-gcc || {
+            echo "i686 toolchain missing after cache restore" >&2
             exit 1
           }
 
@@ -116,7 +152,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: build/cache/ccache
-          key: ccache-v1-${{ runner.os }}-packages-${{ hashFiles('config/versions.env', 'toolchain/build.sh', 'scripts/lib.sh', 'scripts/build-packages.sh', 'packages/**/build.sh', 'config/kernel/gen-config.sh') }}
+          key: ccache-v2-${{ runner.os }}-packages-${{ hashFiles('config/versions.env', 'toolchain/build.sh', 'toolchain/build32.sh', 'scripts/lib.sh', 'scripts/lib32.sh', 'scripts/build-packages.sh', 'packages/**/build.sh', 'config/kernel/gen-config.sh') }}
           restore-keys: |
             ccache-v1-${{ runner.os }}-packages-
 

@@ -7,6 +7,8 @@
 set -euo pipefail
 # shellcheck source=lib.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+# shellcheck source=lib32.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib32.sh"
 
 require_toolchain
 for tool in zstd tar python3 sha256sum cargo rustc; do
@@ -14,6 +16,23 @@ for tool in zstd tar python3 sha256sum cargo rustc; do
 done
 
 export ROOT BUILD SOURCES TOOLCHAIN SYSROOT WORK REPO_OUT BIN_OUT KERNEL_OUT ARCH JOBS TARGET
+export TARGET32 TOOLCHAIN32 SYSROOT32 LIBDIR32 X86_32_ARCH
+
+# The 32-bit i686 toolchain is only required for the full package set or
+# when a lib32-* package is requested; targeted 64-bit builds skip it.
+needs_toolchain32=0
+if [ "$#" -eq 0 ]; then
+    needs_toolchain32=1
+else
+    for pkg in "$@"; do
+        case "$pkg" in
+            lib32-*) needs_toolchain32=1 ;;
+        esac
+    done
+fi
+if [ "$needs_toolchain32" -eq 1 ]; then
+    require_toolchain32
+fi
 
 ALL_PACKAGES=(glibc gcc-runtime busybox limine linux-firmware-amdgpu \
     linux-firmware-iwlwifi dive \
@@ -21,19 +40,26 @@ ALL_PACKAGES=(glibc gcc-runtime busybox limine linux-firmware-amdgpu \
     ca-certificates libnl openssl wpa_supplicant ncurses nano fastfetch \
     freedoom doomgeneric kelp-base \
     \
-    expat zlib libpng freetype fontconfig dejavu-fonts \
+    expat zlib zstd libpng freetype fontconfig dejavu-fonts \
     pcre2 libffi sqlite glib dbus harfbuzz \
     xorgproto libXau libXdmcp xcb-proto libxcb xtrans libX11 libXext libXrender \
     libXfixes imlib2 libXcursor libXrandr libXinerama libXcomposite libXdamage \
     libXi libICE libSM libXpm libXft libfontenc libXt libXmu libxkbfile \
     underterm icewm libXfont2 libelf libdrm libxshmfence libXxf86vm \
     mesa libepoxy libpciaccess libevdev libxcvt mtdev pixman glxcheck \
+    \
+    lib32-glibc lib32-gcc-runtime \
+    lib32-zlib lib32-expat lib32-libelf lib32-libdrm \
+    lib32-libXau lib32-libXdmcp lib32-libxcb \
+    lib32-libX11 lib32-libXext lib32-libXfixes lib32-libXxf86vm \
+    lib32-libxshmfence lib32-zstd lib32-vulkan-loader lib32-mesa \
+    \
     xauth xkbcomp xkeyboard-config xorg-server \
     libXtst libxml2 gdk-pixbuf fribidi cairo pango at-spi2-core gtk3 \
     nspr nss alsa-lib \
     xf86-input-evdev xf86-video-fbdev xinit kelp-desktop \
     \
-    xz zstd libcap libseccomp libarchive curl json-glib libfyaml libxmlb \
+    xz libcap libseccomp libarchive curl json-glib libfyaml libxmlb \
     appstream libgpg-error libassuan gpgme fuse3 bubblewrap xdg-dbus-proxy \
     libostree flatpak \
     \
@@ -70,21 +96,26 @@ prepare_runtime_stage() {
     mkdir -p "$dst"
     cp -a "$src/." "$dst/"
     for path in usr/include \
-                usr/lib/pkgconfig usr/share/pkgconfig \
+                usr/lib/pkgconfig usr/lib32/pkgconfig \
+                usr/share/pkgconfig \
                 usr/share/aclocal usr/share/cmake \
+                usr/lib/cmake usr/lib32/cmake \
                 usr/share/gir-1.0 usr/share/vala \
                 usr/lib/glib-2.0/include; do
         rm -rf "${dst:?}/$path"
     done
-    # Static libraries and libtool archives anywhere in the tree.
+    # Static libraries and libtool archives anywhere in the tree (this also
+    # covers /usr/lib32 and /lib).
     find "$dst" \( -type f -o -type l \) \( -name '*.a' -o -name '*.la' \) \
         -exec rm -f {} +
-    # Startup objects (crt1.o, crti.o, ...) and other *.o under /usr/lib.
-    # Kernel modules live in /usr/lib/modules and are .ko, never .o.
-    if [ -d "$dst/usr/lib" ]; then
-        find "$dst/usr/lib" -type f -name '*.o' \
-            ! -path "$dst/usr/lib/modules/*" -exec rm -f {} +
-    fi
+    # Startup objects (crt1.o, crti.o, ...) and other *.o under /usr/lib and
+    # /usr/lib32. Kernel modules live in /usr/lib/modules and are .ko, never .o.
+    for libdir in usr/lib usr/lib32; do
+        if [ -d "$dst/$libdir" ]; then
+            find "$dst/$libdir" -type f -name '*.o' \
+                ! -path "$dst/usr/lib/modules/*" -exec rm -f {} +
+        fi
+    done
 }
 
 # ------------------------------------------------------------ Rust binaries
