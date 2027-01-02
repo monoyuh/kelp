@@ -21,6 +21,33 @@ DEPS_PKGS=(vulkan-headers xorgproto xtrans xcb-proto lib32-libXau
 DEPS="$WORK/lib32-vulkan-loader-deps"
 stage_deps32 "$DEPS" "${DEPS_PKGS[@]}"
 
+# pkgconf prints literal .pc values (e.g. `includedir=/usr/include`) for
+# `--variable`, even with PKG_CONFIG_SYSROOT_DIR set. Vulkan-Loader passes
+# pkg_get_variable(xcb includedir) straight into target_include_directories,
+# so the raw value would add the host's /usr/include ahead of the i686
+# sysroot's glibc headers. Wrap pkg-config so --variable results that are
+# absolute paths get the staging root prefix.
+PKG_CONFIG_REAL="$(command -v pkg-config)"
+PKG_CONFIG_WRAPPER="$WORK/lib32-vulkan-loader-pkg-config"
+cat > "$PKG_CONFIG_WRAPPER" <<EOF_PKG
+#!/bin/sh
+out=\$("$PKG_CONFIG_REAL" "\$@") || exit \$?
+want_var=0
+for arg in "\$@"; do
+    case "\$arg" in
+        --variable=*) want_var=1 ;;
+    esac
+done
+if [ "\$want_var" -eq 1 ] && [ -n "\${PKG_CONFIG_SYSROOT_DIR:-}" ]; then
+    case "\$out" in
+        "\$PKG_CONFIG_SYSROOT_DIR"/*) ;;
+        /*) out="\$PKG_CONFIG_SYSROOT_DIR\$out" ;;
+    esac
+fi
+printf '%s\n' "\$out"
+EOF_PKG
+chmod +x "$PKG_CONFIG_WRAPPER"
+
 TOOLCHAIN_FILE="$WORK/lib32-vulkan-loader-toolchain.cmake"
 cat > "$TOOLCHAIN_FILE" <<EOF_CMAKE
 set(CMAKE_SYSTEM_NAME Linux)
@@ -41,6 +68,7 @@ cmake -S "$SRC" -B "$BUILDDIR" -G Ninja \
     -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_INSTALL_PREFIX=/usr \
     -DCMAKE_INSTALL_LIBDIR=lib32 \
+    -DPKG_CONFIG_EXECUTABLE="$PKG_CONFIG_WRAPPER" \
     -DCMAKE_PREFIX_PATH="$DEPS/usr" \
     -DCMAKE_LIBRARY_PATH="$DEPS/usr/lib32" \
     -DCMAKE_INCLUDE_PATH="$DEPS/usr/include" \

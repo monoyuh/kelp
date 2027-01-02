@@ -60,6 +60,6 @@ stage_deps32() {
     export PKG_CONFIG_LIBDIR="$out$LIBDIR32/pkgconfig:$out/usr/lib/pkgconfig:$out/usr/share/pkgconfig"
     export PKG_CONFIG_PATH=""
     export PKG_CONFIG_SYSROOT_DIR="$out"
-    export CPPFLAGS="-I$out/usr/include"
-    export LDFLAGS="-L$out$LIBDIR32 -L$out/usr/lib -Wl,-rpath-link,$out$LIBDIR32"
+    export CPPFLAGS="${CPPFLAGS:-} -I$out/usr/include"
+    export LDFLAGS="${LDFLAGS:-} -L$out$LIBDIR32 -Wl,-rpath-link,$out$LIBDIR32"
 }
