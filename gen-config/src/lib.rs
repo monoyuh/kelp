@@ -467,7 +467,7 @@ mod tests {
     use super::*;
     use std::collections::HashSet;
 
-    //[test]
+    #[test]
     fn applies_settings_in_order_and_appends_missing_symbols() {
         let config = "# upstream defconfig\nCONFIG_A=m\n# CONFIG_B is not set\nCONFIG_C=\"old\"\n\n# tail comment\n";
         let settings = [
@@ -483,7 +483,7 @@ mod tests {
         assert_eq!(apply_settings(config, &settings), expected);
     }
 
-    //[test]
+    #[test]
     fn replaces_disabled_markers_and_preserves_blank_lines() {
         let config = "\nCONFIG_FOO=m\n\n# CONFIG_BAR is not set\n";
         let settings = [Setting::Disable("CONFIG_FOO"), Setting::Enable("CONFIG_BAR")];
@@ -493,7 +493,7 @@ mod tests {
         );
     }
 
-    //[test]
+    #[test]
     fn handles_empty_file_and_prefix_similar_names() {
         let settings = [Setting::Enable("CONFIG_HZ"), Setting::Disable("CONFIG_HZ_1000")];
         let config = "CONFIG_HZ_1000=y\n";
@@ -507,7 +507,7 @@ mod tests {
         );
     }
 
-    //[test]
+    #[test]
     fn replaces_every_duplicate_line() {
         let config = "CONFIG_DUP=y\n# middle\nCONFIG_DUP=m\n";
         let out = apply_settings(config, &[Setting::Disable("CONFIG_DUP")]);
@@ -517,7 +517,7 @@ mod tests {
         );
     }
 
-    //[test]
+    #[test]
     fn option_set_has_valid_unique_symbols() {
         let mut names = HashSet::new();
         for setting in SETTINGS {
@@ -535,7 +535,7 @@ mod tests {
         assert_eq!(SETTINGS.len(), 260);
     }
 
-    //[test]
+    #[test]
     fn critical_options_are_present() {
         assert!(SETTINGS.contains(&Setting::Enable("CONFIG_SCHED_BORE")));
         assert!(SETTINGS.contains(&Setting::SetValue(
