@@ -3,7 +3,7 @@
 `dmenu` and `rofi` are **opt-in** desktop launcher packages. They are built
 and published in the binary repository, but they are not installed by the
 live ISO or the default disk install, and they do not change the default
-IceWM session, menus or `kelp-desktop` dependencies.
+Kelp WM session, menus or `kelp-desktop` dependencies.
 
 Install them with `dive` like any other optional package:
 
@@ -70,6 +70,6 @@ rofi -show window            # open windows
 
 If you want key bindings, add them to your own `~/.icewm/keys` (for example
 `key "Alt+F2" dmenu_run` and `key "Super+d" rofi -show drun`); the shipped
-IceWM defaults and menu are left unchanged. None of these packages are
+Kelp WM defaults and menu are left unchanged. None of these packages are
 installed in the live image, pulled in by `kelp-desktop`, or required for
 the default session.

@@ -1,4 +1,4 @@
-# Kelp Aurora IceWM menu.
+# Kelp Aurora menu (Kelp WM / IceWM-compatible config).
 prog "Underterm"            "utilities-terminal"        underterm
 prog "Install Kelp to disk" "system-software-install"  /usr/bin/kelp-install-gui
 separator
@@ -6,6 +6,6 @@ prog "Performance status"   "utilities-system-monitor" underterm -e /bin/sh -c "
 prog "Quick benchmark"      "utilities-system-monitor" underterm -e /bin/sh -c "kelp-bench; exec /bin/sh"
 prog "zram swap"            "utilities-system-monitor" underterm -e /bin/sh -c "kelp-zram status; exec /bin/sh"
 separator
-restart "Restart IceWM"     "view-refresh"              icewm --restart
+restart "Restart Kelp WM"   "view-refresh"              kelp-wm --restart
 prog "Reboot"               "system-reboot"             reboot
 prog "Power off"            "system-shutdown"           poweroff

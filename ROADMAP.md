@@ -2,7 +2,7 @@
 
 Kelp 0.4.0 is the current release line: a from-scratch glibc base with a Rust
 package manager, init and installer, a CI-built binary repository, and a
-minimal X11/IceWM desktop. The roadmap below takes it from this base to a
+minimal X11/Kelp WM desktop. The roadmap below takes it from this base to a
 daily-driver system that can replace an Alpine or Arch install for gaming and
 general use.
 
@@ -77,7 +77,7 @@ general use.
       (`performance`, `balanced`, `powersave`), `kelp-zram` (start/stop/
       status/resize) and `kelp-bench`; `/etc/kelp/perf.conf` defaults to
       `performance` and `/etc/kelp/rc` invokes both helpers at boot.
-- [x] KelpAurora IceWM rice: flat deep-emerald theme with no wallpaper/image
+- [x] KelpAurora Kelp WM rice: flat deep-emerald theme with no wallpaper/image
       dependency, lean taskbar with monitor applets off, Kelp menu and key
       bindings.
 - [x] Live ISO closure trimmed: header-only `xorgproto`/`xcb-proto`/`xtrans`
@@ -129,10 +129,12 @@ general use.
 - [x] Documentation for packaging a new `.prg` and for mirroring `pkg-repo`
       (`docs/packaging.md`).
 
-## 0.6 — graphics, X11 and IceWM (no KDE)
+## 0.6 — graphics, X11 and Kelp WM (no KDE)
 
-Decision: the shipped desktop is **IceWM** on X11 — lightweight, familiar
-and far below the RAM budget. No KDE/Qt desktop stack, no Wayland requirement.
+Decision: the shipped desktop is **Kelp WM** (a stripped, pure-X11 fork of
+IceWM 4.2.0) on X11 — lightweight, familiar and far below the RAM budget,
+with no compositor, animations, Xft or Wayland requirement. No KDE/Qt
+desktop stack.
 
 - [x] AMDGPU kernel module + Polaris firmware package, loaded by
       `/etc/kelp/rc`; Mesa 26.3.3 with radeonsi/ACO plus softpipe fallback
@@ -142,14 +144,15 @@ and far below the RAM budget. No KDE/Qt desktop stack, no Wayland requirement.
       `libX11`/`libXext`/`libXft`/`libXrender`/`libXpm`, `xkeyboard-config`,
       `xkbcomp`, `xorg-server` (modesetting + evdev + fbdev drivers),
       `libevdev`, `fontconfig` + DejaVu fonts, `xinit`/`startx` helper.
-- [x] **IceWM** as the default session (with default theme, menu and
-      `/etc/skel/.icewm` prefs), **underterm** as the default terminal
+- [x] **Kelp WM** as the default session (stripped IceWM 4.2.0 fork with
+      cached title pixmaps, batched X events, priority boost, built-in
+      `startup`, default theme/menu and `/etc/skel/.icewm` prefs), **underterm** as the default terminal
       (`underterm-x11` v1.8.0, CPU-drawn, true colour, ligatures, kitty
       graphics and scrollback), and `kelp-desktop` in `ALL_PACKAGES` and the
       live ISO.
 - [x] Session entry point `kelp-startx` with per-session evdev input
       configuration, DRM card selection/fallback to fbdev, and default
-      IceWM/underterm setup; bare `startx` skips the generated input config.
+      Kelp WM/underterm setup; bare `startx` skips the generated input config.
 - [x] Opt-in `dmenu` and `rofi` launchers (with xcb-util, libxkbcommon and
       startup-notification) built and published, outside the default session.
 - [x] ALSA-only userspace (`alsa-lib`) and HDA/USB audio modules probed by

@@ -180,7 +180,7 @@ rm -rf "$STAGE/usr/lib/firefox/README.txt"
 [ -e "$STAGE/usr/bin/firefox" ] || [ -L "$STAGE/usr/bin/firefox" ] \
     || die "firefox: missing /usr/bin/firefox symlink after install"
 
-# Desktop launcher and icon for IceWM/XDG menus. Unofficial branding is used;
+# Desktop launcher and icon for Kelp WM/XDG menus. Unofficial branding is used;
 # no mozilla.org trademark artifacts are redistributed.
 install -d "$STAGE/usr/share/applications" \
     "$STAGE/usr/share/icons/hicolor/128x128/apps"

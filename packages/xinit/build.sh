@@ -28,7 +28,7 @@ make -j"$JOBS"
 make DESTDIR="$STAGE" install
 
 # The session entry (/etc/X11/xinit/xinitrc) comes from kelp-desktop, which
-# starts icewm-session; do not ship upstream's twm/xclock/xterm demo file.
+# starts Kelp WM (/usr/bin/kelp-wm); do not ship upstream's twm/xclock/xterm demo file.
 rm -f "$STAGE/etc/X11/xinit/xinitrc"
 
 rm -f "$STAGE"/usr/lib/*.la

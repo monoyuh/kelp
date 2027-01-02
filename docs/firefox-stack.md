@@ -5,7 +5,7 @@ the default base install or the live ISO; the Firefox workflow publishes it
 to `pkg-repo` as an opt-in package. Kelp stays glibc-only and
 source-built: no distro browsers, no bundled Rust/Cargo downloads, and no
 default PipeWire/Flatpak/D-Bus daemon requirement. The D-Bus library and
-daemon are built only so ATK/GTK3 can link; the default IceWM/underterm
+daemon are built only so ATK/GTK3 can link; the default Kelp WM/underterm
 session does not start a bus.
 
 ## Dependency recipes
@@ -106,7 +106,7 @@ opt-in and is not added to the default ISO.
   [audio-stack.md](audio-stack.md)).
 - Flatpak is not shipped in the live ISO or default install; the opt-in
   `flatpak` package stack is documented in [flatpak.md](flatpak.md).
-- No D-Bus daemon is started by the IceWM/underterm desktop; libdbus-1 is
+- No D-Bus daemon is started by the Kelp WM/underterm desktop; libdbus-1 is
   present only for GTK3/ATK linkage.
 - `firefox` remains opt-in: the Firefox workflow publishes it into `pkg-repo`,
   and users install it with `dive add firefox`.

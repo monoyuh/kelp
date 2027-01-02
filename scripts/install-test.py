@@ -268,7 +268,7 @@ def main() -> int:
         ("drwx------", "user home mode 0700"),
         ("1000", "su tester uid"),
         ("__SKEL_OK__", "skeleton copied recursively into user home"),
-        ("1000:1000 755 /home/tester/.icewm/startup", "user IceWM startup copied and executable"),
+        ("1000:1000 755 /home/tester/.icewm/startup", "user Kelp WM startup copied and executable"),
         ("1000:1000 644 /home/tester/.config/underterm/config", "user underterm config copied"),
         ("__RICE_OK__", "KelpAurora rice copied into user home"),
         ("__BOOT_MOUNTED__", "/boot mounted with limine.conf"),

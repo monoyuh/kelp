@@ -896,7 +896,7 @@ fn chown_tree(path: &Path, uid: u32, gid: u32) -> Result<(), String> {
 }
 
 /// Copy a skeleton entry into a new home, preserving directory structure and
-/// permission bits (notably the executable IceWM startup script and hidden
+/// permission bits (notably the executable Kelp WM startup script and hidden
 /// `.icewm`/`.config` directories). Symlinks and special files are skipped.
 fn copy_skel_tree(src: &Path, dest: &Path) -> Result<(), String> {
     let meta = fs::symlink_metadata(src)

@@ -3,7 +3,7 @@
 `btop`, `afetch`, `hyfetch`, `cava` and `vscodium` are **opt-in** packages.
 They are built and published in the binary repository, but they are not
 installed by the live ISO or the default disk install, and they do not change
-the default IceWM session or `kelp-desktop` dependencies.
+the default Kelp WM session or `kelp-desktop` dependencies.
 
 Install them with `dive` like any other optional package:
 

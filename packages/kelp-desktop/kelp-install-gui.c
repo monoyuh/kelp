@@ -2,7 +2,7 @@
  * kelp-install-gui — small X11 graphical front end for kelp-install.
  *
  * It links only against Xlib, Xft, fontconfig and FreeType (all already in
- * the live X11/IceWM image) and has no toolkit or daemon dependency. The GUI
+ * the live X11/Kelp WM image) and has no toolkit or daemon dependency. The GUI
  * collects a target disk, hostname, user and passwords, asks for confirmation,
  * writes a temporary mode-0600 config file and runs /usr/bin/kelp-install.
  * The CLI installer remains the canonical implementation and is also
@@ -630,7 +630,7 @@ static void draw_result(void) {
         text_at(font_small, &c_muted, 152, 234,
                 "Remove the installation media, then reboot into the installed system.");
         text_at(font_small, &c_dim, 152, 258,
-                "The installed system keeps this IceWM desktop and account setup.");
+                "The installed system keeps this Kelp WM desktop and account setup.");
     }
     draw_log_tail(152, 288, 456, 246);
     if (ok) {
@@ -879,7 +879,7 @@ static void print_help(void) {
         "\n"
         "Usage: kelp-install-gui [--list-disks]\n"
         "\n"
-        "Starts an X11 installer window (run from IceWM with Super+i or the\n"
+        "Starts an X11 installer window (run from Kelp WM with Super+i or the\n"
         "menu entry \"Install Kelp to disk\"). Selecting a disk and account\n"
         "details then Erase disk & install runs /usr/bin/kelp-install with a\n"
         "temporary mode-0600 config file. All data on the selected disk is\n"

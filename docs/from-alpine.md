@@ -28,7 +28,7 @@ The tradeoff is a slightly larger libc (~3 MB vs ~600 KB). That is noise next
 to a desktop install, and the base root is still minimal: BusyBox, glibc, the
 Rust tools, Limine, a kernel with Polaris firmware, `nano`/`ncurses` and
 config files, with nothing extra running by default (the live ISO adds the
-X11/IceWM desktop).
+X11/Kelp WM desktop).
 
 ## Command map
 
@@ -77,7 +77,7 @@ the final reboot syscall.
 Kelp 0.4.0 is a live base system with serial/console shell, `dive`, kernel,
 binary repository and an experimental `kelp-install` disk installer with
 root/user password setup plus the small X11 `kelp-install-gui` front end.
-The single live ISO (and installed copy) includes the X11/IceWM desktop
+The single live ISO (and installed copy) includes the X11/Kelp WM desktop
 with the KelpAurora theme, `underterm`, Mesa/GLX, AMDGPU Polaris firmware,
 and Intel Wi-Fi firmware with `wpa_supplicant`/`libnl`; the `kelp-netd`/
 `kelp-net` network manager handles hotplug DHCP on wired, USB-tethered and

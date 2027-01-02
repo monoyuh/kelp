@@ -1,7 +1,8 @@
 # X11 desktop stack
 
-The shipped desktop is a small X11 desktop: **IceWM**, **underterm** as the
-default terminal, no display manager, no KDE/Qt, no Wayland requirement.
+The shipped desktop is a small X11 desktop: **Kelp WM** (a stripped,
+pure-X11 fork of IceWM 4.2.0), **underterm** as the default terminal, no
+display manager, no compositor, no KDE/Qt, no Wayland requirement.
 This note records the build order and package names used to assemble it.
 The desktop chain is enabled in `ALL_PACKAGES` and baked into the live ISO via
 `kelp-desktop`; `kelp-install` copies the live rootfs, so installed systems
@@ -33,8 +34,8 @@ later recipes link against earlier `$WORK/stage/<pkg>` trees):
 | `libX11` | Xlib + `libX11-xcb` | autotools | core client library; produces `libX11-xcb.so` too |
 | `libXext` | X11 extensions | autotools | XShm/XShape etc. |
 | `libXrender` | Xrender | autotools | needs `libX11` |
-| `libXfixes`, `libXdamage`, `libXcomposite`, `libXrandr`, `libXinerama`, `libXcursor`, `libXRes`, `libXi`, `libICE`, `libSM` | small X11 client libraries | autotools | split recipes; add as needed by Xorg/IceWM; `libXcursor`/`libXrandr` need `libXrender`/`libXfixes` |
-| `libXpm` | XPM images | autotools | needs Xlib/Xext; useful for IceWM icons/theme |
+| `libXfixes`, `libXdamage`, `libXcomposite`, `libXrandr`, `libXinerama`, `libXcursor`, `libXRes`, `libXi`, `libICE`, `libSM` | small X11 client libraries | autotools | split recipes; add as needed by Xorg/underterm; `libXcursor`/`libXrandr` need `libXrender`/`libXfixes` |
+| `libXpm` | XPM images | autotools | needs Xlib/Xext; used by Kelp WM for cached XPM icons/theme |
 | `libfontenc`, `libXfont2`, `libxkbfile` | Xorg font/keymap support | autotools | needed by xorg-server |
 
 Staged with pinned checksums under `packages/` and enabled in
@@ -58,10 +59,22 @@ Staged with pinned checksums under `packages/` and enabled in
   `libxkbfile` (1.2.0, meson), `xkbcomp` (1.5.0), `xauth` (1.1.5),
   `xinit` (1.4.4, `startx` configured with underterm as default terminal and
   `/usr/bin/X` as server).
-- **window manager**: `icewm` (4.2.0, C++/gcc-runtime, XFT/Xinerama/Xrandr,
-  imlib2 + XPM image backend, `--with-xterm=underterm`, no sound/i18n/FDO
-  menus/rsvg yet). The `.tar.lz` release is unpacked with `lzip` (CI build
-  dependency).
+- **window manager**: `kelp-wm` (in-tree stripped fork of IceWM 4.2.0,
+  C++/gcc-runtime, hand-written `Makefile` + `config.h`). It links only
+  Xlib, Xext (SHAPE) and Xpm (XPM icons cached as pixmaps) plus libstdc++:
+  no Xft/fontconfig/freetype, XRender/XComposite/XDamage/XFixes/Xcursor,
+  XRandR/Xinerama, Imlib2/gdk-pixbuf, session manager, NLS or sound. Titles
+  use the X server's core fonts, rendering is instant (no animations), the
+  event loop batches X events with one flush, and the WM raises its own
+  scheduling priority (SCHED_RR when permitted, else nice -10). The runtime
+  data (XPM theme, icons, taskbar art, default configs) is vendored under
+  `packages/kelp-wm/files/usr/share/icewm` with the upstream `/usr/share/icewm`
+  and `~/.icewm` layout preserved. Measured idle vs. 100%-CPU latency,
+  memory/binary footprint and the benchmark client (`packages/kelp-wm/bench/xbench.c`)
+  are documented in [kelp-wm-performance.md](kelp-wm-performance.md).
+- **core fonts**: `font-misc-misc` (minimal X.Org misc fixed subset:
+  6x13, 7x13, 7x13bold, 9x15bold and cursor PCFs plus `fonts.dir` and
+  `fonts.alias`). Xorg and Kelp WM need no fontconfig cache for these.
 - **Xorg foundations**: `pixman` (0.46.4, meson) and `libdrm` (2.4.134,
   meson, no udev/tests/man pages, AMDGPU explicitly enabled for
   `libdrm_amdgpu`, Intel driver disabled without libpciaccess). `libelf`
@@ -88,7 +101,7 @@ Staged with pinned checksums under `packages/` and enabled in
   `xf86-video-fbdev` (0.5.1, `/dev/fb0` fallback).
 - **session defaults**: `kelp-desktop` (overlay plus the small
   `/usr/bin/kelp-install-gui` binary, in `ALL_PACKAGES` and the live ISO):
-  the **KelpAurora** flat deep-emerald IceWM theme (a colours-only theme in
+  the **KelpAurora** flat deep-emerald Kelp WM theme (a colours-only theme in
   `/usr/share/icewm/themes/KelpAurora/default.theme` with no wallpaper or
   image decoder dependency; taskbar monitor applets off, Kelp menu and keys)
   and the optional graphical installer front end are installed for
@@ -109,13 +122,14 @@ Staged with pinned checksums under `packages/` and enabled in
   (override with `KELP_XORG_CONFIG`), exports the underterm config when the
   user has none,
   and runs `/usr/bin/startx`; `/etc/X11/xinit/xinitrc` starts
-  `icewm-session`, and IceWM's `startup` hook opens underterm running
-  `fastfetch` then leaves an interactive shell in that window. The KelpAurora
+  `kelp-wm`, which runs the `~/.icewm/startup` hook itself (no session
+  process); that hook opens underterm running `fastfetch` then leaves an
+  interactive shell in that window. The KelpAurora
   theme, prefs/menu/keys and a DejaVu Mono underterm config are installed for
   `/etc/skel` and `/root`; the taskbar CPU/memory/network/mailbox monitors
   are off by default so the idle desktop does not poll `/proc` on a timer.
   The base image's `kelp-perf`, `kelp-zram` and `kelp-bench` helpers are on
-  the IceWM menu and Super+p/Super+z/Super+b; Super+i opens the installer.
+  the Kelp WM menu and Super+p/Super+z/Super+b; Super+i opens the installer.
   Naming the DRM node explicitly matters because this Xorg has neither udev
   nor PCI access to auto-discover a GPU. The installer copies the whole
   `/etc/skel` tree (including `.icewm` and `.config/underterm`) into a new
@@ -125,7 +139,7 @@ Staged with pinned checksums under `packages/` and enabled in
 Optional launcher packages (`dmenu`, `rofi`, the xcb-util family,
 `libxkbcommon` and `startup-notification`) are also built and published from
 `ALL_PACKAGES`, but they are not installed by the live ISO, are not
-dependencies of `kelp-desktop`, and do not alter the default IceWM session.
+dependencies of `kelp-desktop`, and do not alter the default Kelp WM session.
 See [launchers.md](launchers.md).
 
 Each recipe merges its dependencies' staged trees into a private prefix with
@@ -136,7 +150,7 @@ Each recipe merges its dependencies' staged trees into a private prefix with
 configure needs `tclsh`) and pinned Meson 1.7.2 (from a Python venv; see
 above) as build-time-only tools for these recipes. The
 `iso` job also runs `scripts/desktop-smoke.py`, which boots the live image in
-QEMU, starts `kelp-startx` on tty1 and checks that Xorg, IceWM and underterm
+QEMU, starts `kelp-startx` on tty1 and checks that Xorg, Kelp WM and underterm
 come up without fatal Xorg errors, plus `scripts/nonroot-x-smoke.py`, which
 creates a uid 1000 user, starts `kelp-startx` on tty2 through a fresh
 session/controlling tty, and verifies the X server runs as that user and
@@ -224,11 +238,12 @@ build scripts. Hardware GPU drivers beyond `amdgpu` remain deferred.
 | Package | Depends | Notes |
 | --- | --- | --- |
 | `underterm` | `libX11 libXext libXft libXrender libxcb imlib2 zlib fontconfig freetype harfbuzz` | Recipe already staged at `packages/underterm/` (pinned v1.8.0, X11-only). Builds `underterm-x11`, installs `underterm` symlink, terminfo (`underterm`, `underterm-256color`), desktop entry and config. Enabled in `ALL_PACKAGES` in dependency order. |
-| `icewm` | X11 client libs + `libXft`/`fontconfig`/`freetype` | C++ build; needs `gcc-runtime` (`libstdc++`). Ships only the fallback `default` theme (upstream's other colour themes are trimmed); KelpAurora, menu and `/etc/skel/.icewm` prefs come from `kelp-desktop`. |
+| `kelp-wm` | `libX11 libXext libXpm` (+ `glibc gcc-runtime`) | In-tree C++ fork of IceWM 4.2.0 built by its own `Makefile`; pure X11, core X11 bitmap fonts, XPM icon cache, no Xft/XRender/compositor/session manager/animations. Ships the fallback `default` theme, icons and default config templates; KelpAurora, menu, keys and `/etc/skel/.icewm` prefs come from `kelp-desktop`. |
+| `font-misc-misc` | none | Minimal misc-fixed core fonts (`6x13`, `7x13`, `7x13bold`, `9x15bold`, `cursor`) with `fonts.dir`/`fonts.alias` for Kelp WM and Xorg. |
 | `xterm` | X11 + Xft/fontconfig | Optional fallback terminal; no need to ship by default if underterm works. |
 | clipboard/screenshot tools | X11 | Add small `xclip`/`xsel` and `scrot`/`maim` equivalents only when needed |
 
-`icewm` and `underterm` work with the software fallback (softpipe) and with
+`kelp-wm` and `underterm` work with the software fallback (softpipe) and with
 the AMDGPU/radeonsi stack above. Intel (`i915`) and NVIDIA (`nouveau`) GPU
 drivers, hardware video acceleration (VA-API) and Vulkan/RADV are still
 deferred.
@@ -243,9 +258,9 @@ deferred.
    `libpciaccess` for `xf86Pci.h`/modesetting/fbdev, and
    `libxcvt`/`libdrm`/`pixman`/`libXfont2`/`libxkbfile`/`xkbcomp`/
    `xkeyboard-config` all precede it.
-3. Enabled `underterm` and `icewm`, added `kelp-startx` (bare `startx` skips
+3. Enabled `underterm` and `kelp-wm`, added `kelp-startx` (bare `startx` skips
    the generated evdev input config and breaks input without udev), and
-   installed default IceWM/underterm configuration for `/etc/skel` and
+   installed default Kelp WM/underterm configuration for `/etc/skel` and
    `/root`.
 
 The desktop can be reinstalled on a running system with `dive add kelp-desktop`.

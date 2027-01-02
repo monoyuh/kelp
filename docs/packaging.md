@@ -110,7 +110,7 @@ later recipes):
 Kelp has no compiler on target, so `.prg` packages ship runtime files only;
 licenses, docs, locales, terminfo, fonts and other runtime data are kept.
 glibc also drops its debug/symbol tables and the unused CJK/legacy `gconv`
-conversion tables at build time, and IceWM ships only its fallback `default`
+conversion tables at build time, and Kelp WM ships only its fallback `default`
 theme (KelpAurora comes from `kelp-desktop`).
 `installed_size` in the index entry is computed from the filtered tree. If
 filtering leaves no runtime files at all (the header-only build dependencies

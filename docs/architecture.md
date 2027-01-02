@@ -257,11 +257,11 @@ ISO.
   disk with a root password and a normal user, reboots the installed system,
   logs in as root over the serial getty, and asserts fstab PARTUUIDs,
   `root=PARTUUID=` cmdline, `/etc/shadow` hashes and permissions, the user
-  account and home, `/etc/skel` IceWM/underterm defaults, zram, `/boot` ESP
+  account and home, `/etc/skel` Kelp WM/underterm defaults, zram, `/boot` ESP
   contents (`limine.conf`), AMDGPU Polaris and Intel Wi-Fi
   firmware/modules/supplicant, the X11 desktop binaries and `dive`.
 - `scripts/desktop-smoke.py` boots the live ISO with 1024 MB RAM, starts
-  `kelp-startx`, checks Xorg/IceWM/underterm and a GLX context, then runs a
+  `kelp-startx`, checks Xorg/Kelp WM/underterm and a GLX context, then runs a
   non-root X11 smoke test (`scripts/nonroot-x-smoke.py`). The workflow step is
   currently non-blocking (`continue-on-error`) so its log is reported without
   holding up package publication.

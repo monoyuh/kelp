@@ -47,7 +47,9 @@ for path in bin/busybox bin/sh sbin/init init usr/bin/dive \
             usr/sbin/wpa_supplicant usr/sbin/wpa_cli usr/sbin/wpa_passphrase \
             etc/wpa_supplicant/wpa_supplicant.conf.example \
             usr/bin/Xorg usr/bin/startx usr/bin/kelp-startx usr/bin/glxcheck \
-            usr/bin/icewm usr/bin/underterm usr/bin/fastfetch \
+            usr/bin/kelp-wm usr/bin/underterm usr/bin/fastfetch \
+            usr/share/fonts/misc/fonts.dir usr/share/fonts/misc/fonts.alias \
+            usr/share/icewm/themes/default/default.theme \
             usr/share/icewm/themes/KelpAurora/default.theme \
             etc/skel/.icewm/preferences etc/skel/.icewm/menu \
             etc/skel/.icewm/keys etc/skel/.icewm/theme \

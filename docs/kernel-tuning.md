@@ -175,7 +175,7 @@ plain `zstd` write silently fell back.
 
 `kelp-bench` runs a quick dependency-light CPU/memory/disk smoke benchmark
 using BusyBox `dd`, `awk`, `sed`, `tail` and OpenSSL (when present). It is
-also available from the IceWM menu and `Super+b`.
+also available from the Kelp WM menu and `Super+b`.
 
 `kelp-init` also bounds RAM-backed filesystems: `/run` 64 MiB, `/tmp` 1 GiB
 and `/dev/shm` 50% of RAM. The limits are ceilings, not reservations, so they

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # rofi — X11 application launcher/window switcher. Opt-in package: not
-# installed in the live ISO or default IceWM session. Built X11/XCB-only
+# installed in the live ISO or default Kelp WM session. Built X11/XCB-only
 # (no Wayland, IMDKit or libcheck), with the bundled libnkutils git-version
 # helper skipped so no native GLib tools are needed. The bash-only
 # rofi-theme-selector is not shipped; rofi-sensible-terminal is made POSIX

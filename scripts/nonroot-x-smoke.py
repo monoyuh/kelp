@@ -91,7 +91,7 @@ def main() -> int:
             "i=0\n"
             "while [ \"$i\" -lt 45 ]; do\n"
             # underterm sets its process name (comm) to undtrm via prctl.
-            "  if [ -S /tmp/.X11-unix/X0 ] && cat /proc/[0-9]*/comm 2>/dev/null | grep -q '^icewm$' && cat /proc/[0-9]*/comm 2>/dev/null | grep -qE '^(undtrm|underterm)'; then break; fi\n"
+            "  if [ -S /tmp/.X11-unix/X0 ] && cat /proc/[0-9]*/comm 2>/dev/null | grep -q '^kelp-wm$' && cat /proc/[0-9]*/comm 2>/dev/null | grep -qE '^(undtrm|underterm)'; then break; fi\n"
             "  sleep 1; i=$((i+1))\n"
             "done\n"
             "echo __NR_READY__\n"
@@ -112,7 +112,7 @@ def main() -> int:
             "ls -la /home/tester/.Xauthority 2>&1\n"
             "echo ---procs---\n"
             # startx execs /usr/bin/X (a symlink to Xorg), so the server's comm is X.
-            "for p in /proc/[0-9]*; do echo \"${p##*/} $(stat -c %u \"$p\" 2>/dev/null) $(cat \"$p/comm\" 2>/dev/null)\"; done | grep -E ' (X|Xorg|icewm|undtrm|underterm|startx|xinit)' | grep -v grep\n"
+            "for p in /proc/[0-9]*; do echo \"${p##*/} $(stat -c %u \"$p\" 2>/dev/null) $(cat \"$p/comm\" 2>/dev/null)\"; done | grep -E ' (X|Xorg|kelp-wm|undtrm|underterm|startx|xinit)' | grep -v grep\n"
             "echo ---errors---\n"
             "grep -E '^(\\[[^]]*\\] )?\\(EE\\)|Fatal server error' /home/tester/.local/state/xorg/Xorg.0.log 2>/dev/null\n"
             "echo ---glx---\n"
@@ -182,7 +182,7 @@ def main() -> int:
         proc_lines = lines[pbegin + 1:pend]
     except ValueError:
         proc_lines = []
-    found = {"Xorg": False, "icewm": False, "underterm": False}
+    found = {"Xorg": False, "kelp-wm": False, "underterm": False}
     for line in proc_lines:
         parts = line.split(None, 2)
         if len(parts) < 3 or not parts[0].isdigit() or parts[1] != "1000":
@@ -190,8 +190,8 @@ def main() -> int:
         comm = parts[2].strip()
         if comm == "X" or comm.startswith("Xorg"):
             found["Xorg"] = True
-        if comm == "icewm":
-            found["icewm"] = True
+        if comm == "kelp-wm":
+            found["kelp-wm"] = True
         if comm == "undtrm" or comm.startswith("underterm"):
             found["underterm"] = True
     for name, ok in found.items():

@@ -1,0 +1,5 @@
+# Kelp WM default menu, used when ~/.icewm/menu does not exist.
+# KelpAurora sessions install a richer menu via /etc/skel/.icewm/menu.
+prog "Underterm" "utilities-terminal" underterm
+separator
+restart "Restart Kelp WM" "view-refresh" kelp-wm --restart

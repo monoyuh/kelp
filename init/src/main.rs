@@ -549,7 +549,7 @@ fn shutdown(services: &mut [Service]) -> ! {
             }
         }
     }
-    // Interactive shells put foreground jobs (Xorg, IceWM, Firefox) in their
+    // Interactive shells put foreground jobs (Xorg, Kelp WM, Firefox) in their
     // own job-control process groups, so also signal every remaining process.
     // The kernel excludes PID 1 itself from kill(-1, ...).
     unsafe {

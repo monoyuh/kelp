@@ -1,4 +1,4 @@
 #!/bin/sh
-# Kelp 0.6 default X session: IceWM with underterm as the terminal.
+# Kelp 0.6 default X session: Kelp WM with underterm as the terminal.
 [ -r /etc/profile ] && . /etc/profile
-exec /usr/bin/icewm-session
+exec /usr/bin/kelp-wm

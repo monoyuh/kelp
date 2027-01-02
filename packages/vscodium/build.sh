@@ -4,7 +4,7 @@
 # Installed under /usr/share/codium with the upstream `bin/codium` launcher
 # symlinked into /usr/bin. Only the en-US locale is kept; Chromium third-party
 # notices are retained for license compliance. A desktop entry and the
-# bundled app icon are installed for IceWM/desktop menus.
+# bundled app icon are installed for Kelp WM/desktop menus.
 set -euo pipefail
 source "$ROOT/scripts/lib.sh"
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Flatpak — application sandboxing framework. Optional and not installed in
-# the live ISO or default IceWM session. Built with system bwrap,
+# the live ISO or default Kelp WM session. Built with system bwrap,
 # xdg-dbus-proxy and fusermount3, seccomp, xauth and libzstd; dconf,
 # malcontent, SELinux, Wayland security-context, systemd and the system
 # helper are disabled. Tests, man pages and API docs are not built.

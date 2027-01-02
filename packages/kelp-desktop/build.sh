@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # kelp-desktop — Kelp Linux X11 session overlay plus the small graphical
 # installer front end. Ships the kelp-startx launcher with generated evdev
-# input configs and fbdev fallback, the KelpAurora IceWM theme and defaults
+# input configs and fbdev fallback, the KelpAurora Kelp WM theme and defaults
 # for /etc/skel and /root, underterm's DejaVu Mono config, and
 # /usr/bin/kelp-install-gui (compiled here against the staged X11/Xft stack).
 # Enabled in ALL_PACKAGES and baked into the live ISO.
@@ -49,7 +49,7 @@ chmod 0644 "$STAGE/usr/share/kelp/xorg-fbdev.conf" \
     "$STAGE/usr/share/icewm/themes/KelpAurora/default.theme"
 
 # The new-user skeleton is the canonical home config; root in the live image
-# gets the same IceWM defaults and the startx wrapper picks the underterm
+# gets the same Kelp WM defaults and the startx wrapper picks the underterm
 # config when root has no ~/.config/underterm/config yet.
 mkdir -p "$STAGE/etc/skel/.config/underterm" "$STAGE/root/.icewm"
 cp -a "$STAGE/usr/share/kelp/underterm-config" \

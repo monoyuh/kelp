@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # afetch — tiny C99 fetch tool. Plain Makefile build; pthread is part of
 # glibc on Kelp (>= 2.34), so the Makefile's -lpthread is neutralised.
-# Opt-in package: not part of the live ISO or default IceWM session.
+# Opt-in package: not part of the live ISO or default Kelp WM session.
 set -euo pipefail
 source "$ROOT/scripts/lib.sh"
 

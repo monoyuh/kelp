@@ -1,0 +1,4 @@
+# Kelp WM default keybindings, used when ~/.icewm/keys does not exist.
+# Valid key names come from X11/keysymdef.h without the XK_ prefix;
+# modifiers are Alt, AltGr, Ctrl, Shift, Meta, Super and Hyper.
+key "Alt+Ctrl+t"            underterm

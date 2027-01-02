@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # dmenu — suckless dynamic menu for X11, plus dmenu_path/dmenu_run and the
 # stest helper. Opt-in package: not installed in the live ISO or default
-# IceWM session. The Makefile is pointed at the staged X11/Xft/Fontconfig
+# Kelp WM session. The Makefile is pointed at the staged X11/Xft/Fontconfig
 # prefix because its default config references host /usr/X11R6 paths.
 set -euo pipefail
 source "$ROOT/scripts/lib.sh"

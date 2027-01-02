@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Boot the Kelp live ISO in QEMU and verify the X11/IceWM desktop starts.
+"""Boot the Kelp live ISO in QEMU and verify the X11/Kelp WM desktop starts.
 
-Starts `kelp-startx` on tty1 from the serial shell, waits for Xorg/IceWM and
+Starts `kelp-startx` on tty1 from the serial shell, waits for Xorg/Kelp WM and
 the underterm startup terminal, then checks Xorg log for fatal errors and
 captures a framebuffer screenshot via the QEMU monitor.
 
@@ -131,7 +131,7 @@ def main() -> int:
             "ls -l /dev/fb0 /dev/dri 2>&1\n"
             "ls -l /dev/input 2>&1\n"
             # BusyBox ash's command -v only reports its first argument.
-            "for c in Xorg startx xinit icewm icewm-session underterm fastfetch kelp-startx kelp-install-gui kelp-perf kelp-zram kelp-bench; do printf '%s: ' \"$c\"; command -v \"$c\" || echo MISSING; done\n"
+            "for c in Xorg startx xinit kelp-wm underterm fastfetch kelp-startx kelp-install-gui kelp-perf kelp-zram kelp-bench; do printf '%s: ' \"$c\"; command -v \"$c\" || echo MISSING; done\n"
             "for c in flatpak firefox dmenu rofi; do command -v \"$c\" >/dev/null 2>&1 && echo '__OPT''IONAL_PRESENT__' \"$c\"; done\n"
             "(sh -c 'exec </dev/tty1 >/tmp/kelp-startx.log 2>&1; exec /usr/bin/kelp-startx') &\n"
             "echo __DESK_STARTED__\n"
@@ -142,7 +142,7 @@ def main() -> int:
             "i=0\n"
             "while [ \"$i\" -lt 45 ]; do\n"
             # underterm sets its process name (comm) to undtrm via prctl.
-            "  if [ -S /tmp/.X11-unix/X0 ] && cat /proc/[0-9]*/comm 2>/dev/null | grep -q '^icewm$' && cat /proc/[0-9]*/comm 2>/dev/null | grep -qE '^(undtrm|underterm)'; then break; fi\n"
+            "  if [ -S /tmp/.X11-unix/X0 ] && cat /proc/[0-9]*/comm 2>/dev/null | grep -q '^kelp-wm$' && cat /proc/[0-9]*/comm 2>/dev/null | grep -qE '^(undtrm|underterm)'; then break; fi\n"
             "  sleep 1; i=$((i+1))\n"
             "done\n"
             "echo __DESK_READY__\n"
@@ -161,7 +161,7 @@ def main() -> int:
             "grep -E 'modesetting|fbdev|Using config file' /var/log/Xorg.0.log 2>/dev/null | head -8\n"
             "echo ---procs---\n"
             # startx execs /usr/bin/X (a symlink to Xorg), so the server's comm is X.
-            "for p in /proc/[0-9]*; do echo \"${p##*/} $(stat -c %u \"$p\" 2>/dev/null) $(cat \"$p/comm\" 2>/dev/null)\"; done | grep -E ' (X|Xorg|icewm|undtrm|underterm|startx|xinit)' | grep -v grep\n"
+            "for p in /proc/[0-9]*; do echo \"${p##*/} $(stat -c %u \"$p\" 2>/dev/null) $(cat \"$p/comm\" 2>/dev/null)\"; done | grep -E ' (X|Xorg|kelp-wm|undtrm|underterm|startx|xinit)' | grep -v grep\n"
             "echo ---glx---\n"
             "DISPLAY=:0 XAUTHORITY=/root/.Xauthority /usr/bin/glxcheck 2>&1\n"
             "echo __DESK_DONE__\n"
@@ -198,7 +198,7 @@ def main() -> int:
     session = "\n".join(lines[start + 1:end])
     checks = [
         ("/usr/bin/Xorg", "Xorg installed"),
-        ("/usr/bin/icewm", "IceWM installed"),
+        ("/usr/bin/kelp-wm", "Kelp WM installed"),
         ("/usr/bin/underterm", "underterm installed"),
         ("/usr/bin/kelp-install-gui", "GUI installer installed"),
         ("/usr/bin/kelp-perf", "kelp-perf installed"),
@@ -244,7 +244,7 @@ def main() -> int:
         proc_lines = lines[pbegin + 1:pend]
     except ValueError:
         proc_lines = []
-    found = {"Xorg": False, "icewm": False, "underterm": False}
+    found = {"Xorg": False, "kelp-wm": False, "underterm": False}
     for line in proc_lines:
         parts = line.split(None, 2)
         if len(parts) < 3 or not parts[0].isdigit() or parts[1] != "0":
@@ -252,8 +252,8 @@ def main() -> int:
         comm = parts[2].strip()
         if comm == "X" or comm.startswith("Xorg"):
             found["Xorg"] = True
-        if comm == "icewm":
-            found["icewm"] = True
+        if comm == "kelp-wm":
+            found["kelp-wm"] = True
         if comm == "undtrm" or comm.startswith("underterm"):
             found["underterm"] = True
     for name, ok in found.items():

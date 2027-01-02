@@ -48,7 +48,7 @@ Kelp is a from-scratch Linux distribution — not Arch, not Alpine, not a respin
 | **glibc, never musl** | Alpine is tiny and fast, but many proprietary and Wine/Proton binaries assume glibc. Kelp keeps the small footprint without a second libc or compatibility layer: ordinary glibc binaries run directly on the host. |
 | **Binary packages built in CI** | `dive` installs zstd `.prg` archives from a static repository, resolves dependencies and unpacks in-process — no `tar`/`gzip` subprocesses, no daemon, no lock files, and no checksum hashing on install. Users never compile. |
 | **Rust systems layer** | `dive` (package manager), `kelp-init` (PID 1 / service supervisor), `kelp-install` (disk installer) and `kelp-netd`/`kelp-net` (network manager daemon and CLI) are written in Rust. The rest of the base userland is BusyBox with `nano` and `ncurses`. |
-| **Small base, complete live image** | The base layer is glibc, a GCC runtime, BusyBox, the Rust tools, Limine, the kernel with AMDGPU Polaris firmware, config glue, and `nano` + `ncurses`, with nothing extra. The live ISO adds `fastfetch`, the X11/IceWM/underterm desktop stack, and Intel Wi-Fi firmware with `wpa_supplicant`. CI boots the console with 512 MB RAM and the desktop with 1024 MB. |
+| **Small base, complete live image** | The base layer is glibc, a GCC runtime, BusyBox, the Rust tools, Limine, the kernel with AMDGPU Polaris firmware, config glue, and `nano` + `ncurses`, with nothing extra. The live ISO adds `fastfetch`, the X11/Kelp WM/underterm desktop stack, and Intel Wi-Fi firmware with `wpa_supplicant`. CI boots the console with 512 MB RAM and the desktop with 1024 MB. |
 | **Built for x86-64-v3** | GCC is configured with `--with-arch=x86-64-v3` and Rust with `-C target-cpu=x86-64-v3`, so AVX2/FMA/BMI2 are used throughout without per-package flags. The kernel itself stays generic x86-64, with boot stubs pinned to plain x86-64. |
 | **Responsiveness first** | Userland is built at `-O3`; the kernel is built at `-O3` with the **BORE** scheduler, full preemption, `HZ=1000`, a zstd-compressed image and `performance` as the default CPU governor; transparent hugepages (plus read-only file THP), MGLRU, io_uring, zram swap, BBR + `fq` and tuned VM/IO/CPU defaults are on by default. |
 | **Speed over hardening** | PIE and stack protector are off by default for C/C++/glibc builds, CPU mitigations, KASLR, CET/IBT, audit and the security/LSM stack are disabled, and `dive` skips archive/file SHA-256 verification. `mitigations=off nokaslr nowatchdog` is on every boot entry. See the warnings below. |
@@ -57,7 +57,7 @@ Kelp is a from-scratch Linux distribution — not Arch, not Alpine, not a respin
 ## Status and warnings
 
 > [!IMPORTANT]
-> **Status: v0.4.0 — pre-1.0 and in active development.** The base system, `dive`, `kelp-init`, kernel, live ISO, binary repository and X11/IceWM desktop work; console smoke tests (BIOS and UEFI), a BIOS install-and-reboot test, unit/CLI tests and the package build run in CI. The desktop and opt-in Flatpak smoke tests also run in CI, but as non-blocking steps while they stabilize. Defaults, package formats and command-line interfaces can change before 1.0, and the install path is still evolving: `kelp-install` is experimental. Optional audio-stack (PulseAudio, PipeWire, WirePlumber, pavucontrol) and tools (btop, afetch, hyfetch, cava, VSCodium) packages are built and published by CI but are not part of the live image.
+> **Status: v0.4.0 — pre-1.0 and in active development.** The base system, `dive`, `kelp-init`, kernel, live ISO, binary repository and X11/Kelp WM desktop work; console smoke tests (BIOS and UEFI), a BIOS install-and-reboot test, unit/CLI tests and the package build run in CI. The desktop and opt-in Flatpak smoke tests also run in CI, but as non-blocking steps while they stabilize. Defaults, package formats and command-line interfaces can change before 1.0, and the install path is still evolving: `kelp-install` is experimental. Optional audio-stack (PulseAudio, PipeWire, WirePlumber, pavucontrol) and tools (btop, afetch, hyfetch, cava, VSCodium) packages are built and published by CI but are not part of the live image.
 
 > [!WARNING]
 > **Installing erases the entire target disk.** Double-check the device name. The installer deliberately refuses to touch `/dev/sdb` and `/dev/sdc`, and there is **no disk encryption** (intentionally traded for speed). Without `--root-password` the installed console remains a passwordless root shell, exactly like the live ISO. Keep backups and expect rough edges.
@@ -142,9 +142,9 @@ via `key_mgmt=SAE`. An older installed system can add the same support with
 
 ### Desktop
 
-The live image — and therefore an installed copy — includes the X11/IceWM desktop (`kelp-desktop`): Xorg, evdev/fbdev drivers, `xinit`, IceWM with the colors-only **KelpAurora** theme, `underterm`, DejaVu fonts, Mesa, `glxcheck` and the graphical installer front end. There is no display manager and no Wayland requirement; start the session from the console with `kelp-startx`, **not** bare `startx`.
+The live image — and therefore an installed copy — includes the X11/Kelp WM desktop (`kelp-desktop`): Xorg, evdev/fbdev drivers, `xinit`, **Kelp WM** (a stripped, pure-X11 fork of IceWM 4.2.0) with the colors-only **KelpAurora** theme and core X11 bitmap fonts, `underterm`, DejaVu fonts for the terminal, Mesa, `glxcheck` and the graphical installer front end. There is no display manager and no Wayland requirement; start the session from the console with `kelp-startx`, **not** bare `startx`.
 
-Xorg is built without udev, so only `kelp-startx` generates the per-session evdev keyboard/pointer configuration from sysfs, waits briefly for the background AMD GPU probe on AMD machines, chooses the modesetting driver on an amdgpu/first DRM card (or falls back to fbdev), and starts the session. Running bare `startx` starts Xorg without that input configuration, so the mouse and keyboard may not work. IceWM's startup hook opens `underterm` running `fastfetch` and leaves an interactive shell in that window. The IceWM menu and keys expose the installer (`Super+i`), `kelp-perf status` (`Super+p`), `kelp-bench` (`Super+b`) and `kelp-zram status` (`Super+z`).
+Xorg is built without udev, so only `kelp-startx` generates the per-session evdev keyboard/pointer configuration from sysfs, waits briefly for the background AMD GPU probe on AMD machines, chooses the modesetting driver on an amdgpu/first DRM card (or falls back to fbdev), and starts the session. Running bare `startx` starts Xorg without that input configuration, so the mouse and keyboard may not work. Kelp WM runs the `~/.icewm/startup` hook itself (no separate session process), which opens `underterm` running `fastfetch` and leaves an interactive shell in that window. The Kelp WM menu and keys expose the installer (`Super+i`), `kelp-perf status` (`Super+p`), `kelp-bench` (`Super+b`) and `kelp-zram status` (`Super+z`).
 
 To assemble a bare root without the desktop, install only `kelp-base` and `kernel` with `dive --root ...`; if the desktop packages were removed, reinstall them with `dive add kelp-desktop`.
 
@@ -163,17 +163,17 @@ See [docs/kernel-tuning.md](docs/kernel-tuning.md) for the exact sysctl/sysfs kn
 > [!WARNING]
 > Installing wipes the whole target disk. Double-check the device name. This build deliberately refuses to touch `/dev/sdb` and `/dev/sdc`. `kelp-install` is experimental and the install path is still evolving, so keep backups and expect changes in later releases.
 
-The GUI front end (`kelp-install-gui`, IceWM menu or `Super+i`) detects whole disks, collects the hostname, user and passwords plus a confirmation, then runs the same CLI with a temporary mode-0600 config file. Both interfaces share the same disk checks, including the `/dev/sdb` and `/dev/sdc` guard.
+The GUI front end (`kelp-install-gui`, Kelp WM menu or `Super+i`) detects whole disks, collects the hostname, user and passwords plus a confirmation, then runs the same CLI with a temporary mode-0600 config file. Both interfaces share the same disk checks, including the `/dev/sdb` and `/dev/sdc` guard.
 
 ```sh
 kelp-install /dev/sdX          # asks you to type 'yes'
 kelp-install --yes --hostname kelp --root-password 'secret' \
     --user alice --user-password 'secret' /dev/nvme0n1
 kelp-install --config install.conf /dev/sda
-kelp-install-gui               # X11 front end (also from the IceWM menu)
+kelp-install-gui               # X11 front end (also from the Kelp WM menu)
 ```
 
-`kelp-install` creates a GPT with an EFI System Partition (`/boot`, FAT32, 256 MiB by default), a 1 MiB BIOS boot partition and an ext2 root partition, copies the live root filesystem, writes `/etc/fstab` and `/etc/hostname`, and installs Limine for both UEFI and legacy BIOS boot. The installed kernel mounts the root partition directly by `PARTUUID` (no initramfs: AHCI, NVMe, USB storage and ext4 are built in). The installed system inherits the live desktop and its `/etc/skel` IceWM/underterm defaults.
+`kelp-install` creates a GPT with an EFI System Partition (`/boot`, FAT32, 256 MiB by default), a 1 MiB BIOS boot partition and an ext2 root partition, copies the live root filesystem, writes `/etc/fstab` and `/etc/hostname`, and installs Limine for both UEFI and legacy BIOS boot. The installed kernel mounts the root partition directly by `PARTUUID` (no initramfs: AHCI, NVMe, USB storage and ext4 are built in). The installed system inherits the live desktop and its `/etc/skel` Kelp WM/underterm defaults.
 
 `--root-password` stores a SHA-512 crypt hash in `/etc/shadow` (mode 0600) and switches the installed console getty from the live passwordless shell to a real `/bin/login` prompt. `--user NAME` additionally creates UID/GID 1000, `/home/NAME`, and a recursive copy of `/etc/skel` (it requires `--root-password` and `--user-password`). Use `-` in place of a password to read one line from stdin instead of the argument list. `--config FILE` reads a simple `key=value` file (`disk`, `hostname`, `efi_size`, `root_password`, `user`, `user_password`, `yes`); command-line flags override it. Without `--root-password`, the installed console remains a passwordless root shell, same as the live ISO.
 
@@ -188,7 +188,7 @@ Packages ship runtime files only: since Kelp has no compiler on target, `scripts
 | | |
 |---|---|
 | **Base layer** | `glibc` 2.44 (runtime and loader), `gcc-runtime`, `busybox` 1.38 (`ash`, coreutils, `getty`, `ip`, `vi`, `mke2fs`, `fdisk`, `wget`, …), `nano` + `ncurses`, the Rust tools (`dive`, `kelp-init`, `kelp-install`, `kelp-netd`/`kelp-net`), `limine`, the `kernel` with AMDGPU Polaris 10/11/12 firmware, and `kelp-base` (boot scripts, service definitions, `udhcpc.script`, `kelp-perf`/`kelp-zram`/`kelp-bench`) |
-| **Live image extras** | `fastfetch`, `kelp-desktop` (Xorg 26.1, evdev/fbdev input drivers, `xinit`/`kelp-startx`, IceWM 4.2.0 with the KelpAurora theme, `underterm` 1.8.0, DejaVu fonts, `xkeyboard-config`, `glxcheck`, `kelp-install-gui`, Mesa 26.3.3 with radeonsi/ACO plus softpipe fallback, X11 GLX/EGL/GBM, no libglvnd or Vulkan, and their runtime X11/Mesa dependency tree) and Intel Wi-Fi support (`linux-firmware-iwlwifi`, `wpa_supplicant`, `libnl`) |
+| **Live image extras** | `fastfetch`, `kelp-desktop` (Xorg 26.1, evdev/fbdev input drivers, `xinit`/`kelp-startx`, Kelp WM (stripped pure-X11 IceWM 4.2.0 fork: core X11 fonts, XPM icon cache, no Xft/XRender/compositor/session manager) with the KelpAurora theme, core X11 bitmap fonts, `underterm` 1.8.0, DejaVu fonts, `xkeyboard-config`, `glxcheck`, `kelp-install-gui`, Mesa 26.3.3 with radeonsi/ACO plus softpipe fallback, X11 GLX/EGL/GBM, no libglvnd or Vulkan, and their runtime X11/Mesa dependency tree) and Intel Wi-Fi support (`linux-firmware-iwlwifi`, `wpa_supplicant`, `libnl`) |
 
 Header-only build packages (`xorgproto`, `xcb-proto`, `xtrans`) and opt-in packages are never installed into the live rootfs; `xorgproto` and `xtrans` are build-only and keep publishing their full staged headers for build-time consumers.
 
@@ -285,10 +285,10 @@ At boot `/etc/kelp/rc` runs `kelp-perf --boot` (profile from `/etc/kelp/perf.con
 
 ### Desktop and graphics
 
-The desktop is **IceWM** on Xorg 26.1 with **underterm** as the default terminal — no display manager, no KDE/Qt, no Wayland requirement.
+The desktop is **Kelp WM** on Xorg 26.1 with **underterm** as the default terminal — no display manager, no compositor, no KDE/Qt, no Wayland requirement. Kelp WM is a stripped, pure-X11 fork of IceWM 4.2.0 that keeps the familiar IceWM configuration (`~/.icewm`, `/etc/icewm`, `/usr/share/icewm`) and window model while dropping Xft/fontconfig, XRender/composite, Imlib2, session management, sound and every animation.
 
 - `kelp-startx` is the supported session entry point. Since Xorg is built without udev, it generates a per-session evdev input config from sysfs, waits briefly for the background AMD GPU probe on AMD machines, selects the modesetting driver on an amdgpu-bound DRM card (otherwise the first DRM card, or fbdev fallback), exports the underterm defaults, and runs `startx`. Bare `startx` starts Xorg without that generated input configuration.
-- IceWM runs the colors-only **KelpAurora** theme with taskbar monitor applets off by default. Its startup hook opens `underterm` running `fastfetch`, then leaves an interactive shell; its menu and keys expose the installer (`Super+i`), `kelp-perf status` (`Super+p`), `kelp-bench` (`Super+b`), `kelp-zram status` (`Super+z`), and `underterm` (`Super+Enter` or `Ctrl+Alt+t`).
+- Kelp WM runs the colors-only **KelpAurora** theme with taskbar monitor applets off by default. It links only Xlib, Xext (SHAPE) and Xpm, caches title bars/icons as drawables, batches X events with a single flush per batch, runs `startup` itself and raises its own scheduling priority (SCHED_RR when permitted, otherwise nice -10) so input handling stays responsive under saturating CPU load. Its startup hook opens `underterm` running `fastfetch`, then leaves an interactive shell; its menu and keys expose the installer (`Super+i`), `kelp-perf status` (`Super+p`), `kelp-bench` (`Super+b`), `kelp-zram status` (`Super+z`), and `underterm` (`Super+Enter` or `Ctrl+Alt+t`). Measured idle/loaded latency, footprint and the benchmark method are in [docs/kelp-wm-performance.md](docs/kelp-wm-performance.md).
 - Mesa 26.3.3 provides radeonsi (ACO, no LLVM) and softpipe, X11 GLX/EGL/GBM, without libglvnd or Vulkan. `glxcheck` opens a GLX context and prints the renderer so rendering can be verified without a full benchmark.
 - Optional `dmenu` and `rofi` launcher packages are published but not installed; see [docs/launchers.md](docs/launchers.md). `firefox` is likewise opt-in.
 
@@ -352,15 +352,16 @@ ROADMAP.md        what comes after the base system
 - [Architecture](docs/architecture.md) — build pipeline, init, installer, `dive` internals
 - [Packaging](docs/packaging.md) — writing recipes, building `.prg` packages and mirroring `pkg-repo`
 - [Kernel tuning](docs/kernel-tuning.md) — BORE/-O3 patches, config knobs and runtime sysctls
-- [X11 desktop stack](docs/x11-stack.md) — X11 dependency order, underterm/IceWM, AMDGPU/Mesa notes
+- [X11 desktop stack](docs/x11-stack.md) — X11 dependency order, underterm/Kelp WM, AMDGPU/Mesa notes
+- [Kelp WM performance](docs/kelp-wm-performance.md) — idle vs. 100% CPU latency, footprint, priority boost and benchmark method
 - [Firefox stack](docs/firefox-stack.md) — GTK3/NSS/ALSA layers and the Firefox ESR package workflow
 - [Flatpak stack](docs/flatpak.md) — optional Flatpak, libostree, bubblewrap and runtime caveats
 - [Intel Wi-Fi](docs/wifi.md) — firmware manifest, boot probing and manual `wpa_supplicant` setup (included in the live ISO)
-- [Desktop launchers](docs/launchers.md) — optional dmenu and rofi packages and IceWM/underterm usage
+- [Desktop launchers](docs/launchers.md) — optional dmenu and rofi packages and Kelp WM/underterm usage
 - [Audio stack](docs/audio-stack.md) — optional PulseAudio, PipeWire, WirePlumber and pavucontrol packages
 - [Tools and visualizer](docs/tools.md) — optional btop, afetch, hyfetch, cava and VSCodium packages
 - [Switching from Alpine](docs/from-alpine.md) — command map and design differences
-- [Roadmap](ROADMAP.md) — from solid base to X11/IceWM desktop and Wine/Steam
+- [Roadmap](ROADMAP.md) — from solid base to X11/Kelp WM desktop and Wine/Steam
 
 ## License
 

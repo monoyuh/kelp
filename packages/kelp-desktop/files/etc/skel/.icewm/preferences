@@ -1,21 +1,21 @@
-# Kelp Aurora IceWM preferences (Xft fonts from DejaVu, flat dark-emerald
-# theme). The theme lives in /usr/share/icewm/themes/KelpAurora.
+# Kelp Aurora preferences (core X11 fonts, flat dark-emerald theme). The theme lives in /usr/share/icewm/themes/KelpAurora.
 Theme = "KelpAurora/default.theme"
-TitleFontNameXft = "DejaVu Sans:size=11:bold"
-MenuFontNameXft = "DejaVu Sans:size=10:bold"
-StatusFontNameXft = "DejaVu Sans Mono:size=10:bold"
-ClockFontNameXft = "DejaVu Sans Mono:size=10:bold"
-QuickSwitchFontNameXft = "DejaVu Sans Mono:size=10:bold"
-NormalButtonFontNameXft = "DejaVu Sans:size=10"
-ActiveButtonFontNameXft = "DejaVu Sans:size=10:bold"
-NormalTaskBarFontNameXft = "DejaVu Sans:size=10"
-ActiveTaskBarFontNameXft = "DejaVu Sans:size=10:bold"
-ToolButtonFontNameXft = "DejaVu Sans:size=10"
-NormalWorkspaceFontNameXft = "DejaVu Sans:size=10"
-ActiveWorkspaceFontNameXft = "DejaVu Sans:size=10:bold"
-ToolTipFontNameXft = "DejaVu Sans:size=9"
-InputFontNameXft = "DejaVu Sans:size=10"
-ListBoxFontNameXft = "DejaVu Sans:size=10"
+# Core X11 fonts from font-misc-misc; Kelp WM is built without Xft.
+TitleFontName = "9x15bold"
+MenuFontName = "9x15bold"
+StatusFontName = "7x13bold"
+ClockFontName = "7x13bold"
+QuickSwitchFontName = "9x15bold"
+NormalButtonFontName = "7x13"
+ActiveButtonFontName = "7x13bold"
+NormalTaskBarFontName = "7x13"
+ActiveTaskBarFontName = "7x13bold"
+ToolButtonFontName = "7x13"
+NormalWorkspaceFontName = "7x13"
+ActiveWorkspaceFontName = "7x13bold"
+ToolTipFontName = "7x13"
+InputFontName = "7x13"
+ListBoxFontName = "7x13"
 
 WorkspaceNames = " main ", " work ", " play "
 

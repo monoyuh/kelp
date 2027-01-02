@@ -3,7 +3,7 @@
 Flatpak is ported as an **opt-in** package stack for Kelp. It is built and
 published in the binary repository, but it is not installed by the live ISO,
 is not part of the default disk install, and does not change the default
-IceWM/underterm session. Kelp remains glibc-only, X11-only, ALSA-only, and
+Kelp WM/underterm session. Kelp remains glibc-only, X11-only, ALSA-only, and
 without systemd, udev, D-Bus or PulseAudio/PipeWire by default.
 
 ## Installing
@@ -125,13 +125,13 @@ store:
   correctly. The Flatpak profile hook is installed as
   `/etc/profile.d/flatpak.sh`, and Kelp's `/etc/profile` sources
   `/etc/profile.d/*.sh`, so starting a new login shell (or sourcing the file
-  manually) adds flatpak export directories to `XDG_DATA_DIRS` for IceWM and
-  rofi menus. Completions are installed under `/usr/share`; the IceWM session
+  manually) adds flatpak export directories to `XDG_DATA_DIRS` for Kelp WM and
+  rofi menus. Completions are installed under `/usr/share`; the Kelp WM session
   remains unchanged.
 
 These limits are intentional for the minimal Kelp base: the Flatpak stack
 is isolated behind `dive add flatpak` and never alters the default live ISO
-or IceWM session.
+or Kelp WM session.
 
 ## Testing
 
