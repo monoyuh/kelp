@@ -52,7 +52,7 @@ stripped from the shipped `.prg` (see [packaging.md](packaging.md)).
 | `libassuan` | 3.0.2 | shared library, generated `assuan.h`, pkg-config |
 | `gpgme` | 2.0.1 | shared C library, generated `gpgme.h`, pkg-config; bindings/tools/docs off |
 | `fuse3` | 3.18.3 | `libfuse3`, `fusermount3`, `mount.fuse3`, `/etc/fuse.conf`; no setuid root, tests, examples or io_uring |
-| `bubblewrap` | 0.13.1 | `/usr/bin/bwrap` with libcap; no SELinux/tests/man/completions |
+| `bubblewrap` | 0.13.1-1 | `/usr/bin/bwrap` launcher around `/usr/libexec/bubblewrap/bwrap` (libcap; no SELinux/tests/man/completions); launcher handles the live ISO rootfs, see below |
 | `xdg-dbus-proxy` | 0.1.9 | `/usr/bin/xdg-dbus-proxy`; tests/man off |
 | `libostree` | 2026.8 | shared library, headers, pkg-config; curl/GPGME/OpenSSL/libarchive; no soup/SELinux/Avahi/libmount/systemd/rofiles-fuse |
 | `flatpak` | 1.18.6 | CLI, `libflatpak`, portal/session/validator/OCI helpers, D-Bus metadata, triggers, profile scripts and completions; the Python-based `flatpak-bisect`/`flatpak-coredumpctl` helpers are omitted because Kelp ships no Python |
@@ -90,6 +90,18 @@ store:
   (the Kelp kernel enables namespaces); otherwise `bwrap`/`flatpak run`
   will fail with a sandbox/namespace error. There is no udev rule or
   setuid fallback.
+- **Live ISO rootfs needs the bwrap launcher.** The live ISO's `/` is the
+  kernel initramfs `rootfs`, whose namespace root cannot be moved by
+  `pivot_root(2)`; stock bubblewrap fails there with
+  `bwrap: pivot_root: Invalid argument`. The `bubblewrap` package therefore
+  installs the real binary as `/usr/libexec/bubblewrap/bwrap` and puts a small
+  launcher at `/usr/bin/bwrap`. When `/` is `rootfs`, the launcher enters a
+  private mount namespace, stacks a recursive bind mount of `/` on
+  `/run/.bwrap-rootfs` (or a per-uid `/tmp/.bwrap-rootfs.UID` via an
+  unprivileged user namespace), chroots into it and re-execs the real bwrap,
+  so the usual pivot_root flow succeeds. Installed systems boot from a
+  regular disk root and the launcher simply execs
+  `/usr/libexec/bubblewrap/bwrap`.
 - **fusermount3 is not setuid.** `fuse3` is installed without setuid root
   ownership. Some operations that need `revokefs-fuse` may fail if the
   kernel/user setup does not permit unprivileged FUSE mounts. There are no
@@ -120,3 +132,14 @@ store:
 These limits are intentional for the minimal Kelp base: the Flatpak stack
 is isolated behind `dive add flatpak` and never alters the default live ISO
 or IceWM session.
+
+## Testing
+
+`scripts/flatpak-smoke.py --repo build/repo` boots the live ISO in QEMU,
+serves the freshly built repository to the guest over QEMU user networking,
+runs `dive sync` and `dive add flatpak`, and checks `dive list`,
+`flatpak --version`, `bwrap --version`, `flatpak --user remotes`,
+`flatpak --help` and a real bubblewrap sandbox. Without `--repo` the guest
+uses dive's default published repository. CI runs the script from the `iso`
+job as a non-blocking (`continue-on-error`) step so the live-ISO launcher and
+the opt-in stack are exercised on every build.

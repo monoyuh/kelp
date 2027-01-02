@@ -153,8 +153,10 @@ mitigations, KASLR or watchdog overhead.
 The cpio includes `/boot/vmlinuz-linux` so the live system can install its
 kernel onto a target disk. USB HID/xHCI/EHCI, PS/2 keyboard, AHCI, NVMe and
 common wired NIC drivers are built into the kernel (not modules) because
-there is no udev or automatic module loading; `/etc/kelp/rc` uses BusyBox
-`modprobe` explicitly for `amdgpu` and HDA/USB audio. `services.toml` starts the
+there is no udev or automatic module loading; `/etc/kelp/rc` launches
+`/etc/kelp/hw-probe.sh` in the background, which uses BusyBox `modprobe` for
+`amdgpu` and HDA/USB audio without blocking console or network startup.
+`services.toml` starts the
 serial getty only when `/dev/ttyS0` exists so machines without a serial port
 do not respawn a failing getty. The same `services.toml` starts
 `/etc/kelp/net.sh`, which watches `/sys/class/net` for physical wired
@@ -236,3 +238,10 @@ ISO.
   non-root X11 smoke test (`scripts/nonroot-x-smoke.py`). The workflow step is
   currently non-blocking (`continue-on-error`) so its log is reported without
   holding up package publication.
+- `scripts/flatpak-smoke.py` boots the live ISO, serves the freshly built
+  `build/repo` over QEMU user networking (`--repo`, guest URL
+  `http://10.0.2.2:PORT`), writes it to `/etc/dive/repos.conf`, runs
+  `dive sync` and `dive add flatpak`, and checks `dive list`, `flatpak
+  --version`, `bwrap --version`, `flatpak --user remotes`, `flatpak --help`
+  and a real `bwrap --ro-bind / / --dev /dev --proc /proc ...` sandbox. It is
+  also `continue-on-error` while the runtime check stabilizes.

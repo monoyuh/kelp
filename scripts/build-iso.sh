@@ -30,7 +30,7 @@ log "Installing the base system into the live root with dive"
 for path in bin/busybox bin/sh sbin/init init usr/bin/dive \
             usr/bin/kelp-install usr/bin/limine usr/share/limine/BOOTX64.EFI \
             lib64/ld-linux-x86-64.so.2 etc/kelp/services.toml \
-            etc/kelp/rc etc/kelp/perf.conf etc/kelp/zram.conf \
+            etc/kelp/rc etc/kelp/hw-probe.sh etc/kelp/perf.conf etc/kelp/zram.conf \
             usr/bin/kelp-perf usr/bin/kelp-zram usr/bin/kelp-bench \
             usr/bin/kelp-install-gui \
             boot/vmlinuz-linux \

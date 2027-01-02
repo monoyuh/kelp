@@ -165,6 +165,36 @@ else
     echo "kelp-startx: cannot use writable config directory $CONFDIR; starting X without generated input config" >&2
 fi
 
+# amdgpu is loaded asynchronously by /etc/kelp/hw-probe.sh so boot never
+# waits on GPU firmware. If this machine has an AMD display device, give the
+# probe a bounded moment to bind amdgpu before choosing a DRM card; otherwise
+# X could pick simpledrm's card0 while amdgpu is still loading.
+wait_for_amdgpu() {
+    [ -e /run/kelp-hw-probe.done ] && return 0
+    has_amd=0
+    for dev in /sys/bus/pci/devices/*; do
+        [ -r "$dev/vendor" ] || continue
+        [ "$(cat "$dev/vendor" 2>/dev/null || true)" = "0x1002" ] || continue
+        case "$(cat "$dev/class" 2>/dev/null || true)" in
+            0x03*) has_amd=1; break ;;
+        esac
+    done
+    [ "$has_amd" -eq 1 ] || return 0
+    i=0
+    while [ "$i" -lt 10 ]; do
+        for link in /sys/class/drm/card*/device/driver; do
+            [ -L "$link" ] || continue
+            case "$(readlink "$link" 2>/dev/null || true)" in
+                */amdgpu) return 0 ;;
+            esac
+        done
+        [ -e /run/kelp-hw-probe.done ] && return 0
+        sleep 1
+        i=$((i + 1))
+    done
+}
+wait_for_amdgpu
+
 # startx [client] [options] -- [server options]. Leave the server program
 # implicit so startx's Linux VT detection adds "vtN -keeptty" for the tty we
 # were started from (passing /usr/bin/X explicitly skips that logic).
