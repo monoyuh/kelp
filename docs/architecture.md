@@ -19,12 +19,13 @@ scripts/make-index.py ──► build/repo/{index.json, x86_64/*.prg}
         │
         ▼
 scripts/build-iso.sh
-  ├─ build/bin/dive --root build/iso-root --repo build/repo add kelp-base kernel fastfetch kelp-desktop
+  ├─ build/bin/dive --root build/iso-root --repo build/repo add \
+  │     kelp-base kernel fastfetch kelp-desktop linux-firmware-iwlwifi wpa_supplicant
   ├─ cpio + zstd ──► build/iso/boot/initramfs-linux.img
   └─ Limine + xorriso ──► kelp-<ver>-x86_64.iso
         │
         ▼
-scripts/smoke-test.py (QEMU, 512 MB)  ──►  build/smoke.log
+scripts/smoke-test.py (QEMU, 512 MB)
 ```
 
 ## Toolchain
@@ -155,7 +156,12 @@ kernel onto a target disk. USB HID/xHCI/EHCI, PS/2 keyboard, AHCI, NVMe and
 common wired NIC drivers are built into the kernel (not modules) because
 there is no udev or automatic module loading; `/etc/kelp/rc` launches
 `/etc/kelp/hw-probe.sh` in the background, which uses BusyBox `modprobe` for
-`amdgpu` and HDA/USB audio without blocking console or network startup.
+`amdgpu` and HDA/USB audio without blocking console or network startup. The
+same probe loads the modular Intel Wi-Fi stack only on Intel wireless PCI
+hardware when the `linux-firmware-iwlwifi` blobs are present. The blobs and
+`wpa_supplicant` ship in the single live rootfs built by `build-iso.sh` at
+`build/iso-root`, and `kelp-install` copies them to the installed system, so
+Intel Wi-Fi works out of the box without a separate ISO.
 `services.toml` starts the
 serial getty only when `/dev/ttyS0` exists so machines without a serial port
 do not respawn a failing getty. The same `services.toml` starts
@@ -219,20 +225,24 @@ ISO.
   epochs and `~` pre-releases) and `resolve.rs` (`Dep` specs `<`, `<=`, `=`,
   `>=`, `>`).
 - Shell/Python syntax checks for every script.
-- QEMU smoke test boots the ISO with 512 MB RAM on both BIOS and UEFI, waits
-  for `kelp-init: boot complete`, runs commands in the serial shell
+- QEMU smoke test boots the ISO with 512 MB RAM on both BIOS and UEFI,
+  waits for `kelp-init: boot complete`, runs commands in the serial shell
   (`cat /etc/os-release`, `uname -r`, `dive --version`, `dive list`,
   `/proc/swaps`, `ip -4 addr show dev eth0`, `/etc/resolv.conf`, `free -m`,
   BORE/THP/split-lock sysfs checks) between `__SMOKE_BEGIN__`/`__SMOKE_DONE__`
   markers, checks the installed package set, active zram swap and DHCP lease
-  on an emulated e1000 NIC, and powers off with `poweroff -f`.
+  on an emulated e1000 NIC, asserts the 51-file Intel firmware manifest,
+  `wpa_supplicant` and its example config, loads
+  `cfg80211`/`mac80211`/`iwlwifi`/`iwlmvm`/`iwlmld`/`iwldvm` via BusyBox
+  `modprobe` against the installed `modules.dep`, and powers off with
+  `poweroff -f`.
 - `scripts/install-test.py` boots the live ISO, installs to a 4 GiB sparse
   disk with a root password and a normal user, reboots the installed system,
   logs in as root over the serial getty, and asserts fstab PARTUUIDs,
   `root=PARTUUID=` cmdline, `/etc/shadow` hashes and permissions, the user
   account and home, `/etc/skel` IceWM/underterm defaults, zram, `/boot` ESP
-  contents (`limine.conf`), AMDGPU Polaris firmware/module/depmod, the X11
-  desktop binaries and `dive`.
+  contents (`limine.conf`), AMDGPU Polaris and Intel Wi-Fi
+  firmware/modules/supplicant, the X11 desktop binaries and `dive`.
 - `scripts/desktop-smoke.py` boots the live ISO with 1024 MB RAM, starts
   `kelp-startx`, checks Xorg/IceWM/underterm and a GLX context, then runs a
   non-root X11 smoke test (`scripts/nonroot-x-smoke.py`). The workflow step is

@@ -244,6 +244,10 @@ def main() -> int:
         "test -x /usr/bin/Xorg && test -x /usr/bin/kelp-startx && test -x /usr/bin/glxcheck && echo __X11_DESKTOP__\n"
         "test -x /etc/kelp/hw-probe.sh && echo __HW_PROBE_OK__\n"
         "i=0; while [ $i -lt 15 ] && [ ! -e /run/kelp-hw-probe.done ]; do sleep 1; i=$((i+1)); done; [ -e /run/kelp-hw-probe.done ] && echo __HW_PROBE_DONE__\n"
+        "for p in linux-firmware-iwlwifi wpa_supplicant libnl; do grep -q \"^$p \" /tmp/dive-list.txt && echo '__WIFI_''PKG__' \"$p\" || echo '__WIFI_''PKG_MISSING__' \"$p\"; done\n"
+        "printf 'iwl-fw-count=%s\\n' \"$(ls /lib/firmware/iwlwifi-*.ucode /lib/firmware/iwlwifi-*.pnvm 2>/dev/null | wc -l)\"\n"
+        "test -x /usr/sbin/wpa_supplicant && test -x /usr/sbin/wpa_cli && test -x /usr/sbin/wpa_passphrase && test -f /etc/wpa_supplicant/wpa_supplicant.conf.example && echo '__WIFI_''WPA__'\n"
+        "for m in iwlwifi iwlmvm iwlmld iwldvm; do find /usr/lib/modules/$(uname -r) -name \"$m.ko*\" | grep -q . && echo '__WIFI_''MOD__' \"$m\" || echo '__WIFI_''MOD_MISSING__' \"$m\"; done\n"
         "echo __TEST_DONE__\n"
     )
     ok, out, err = run_vm(boot_extra, check_script, 180, 90, login=("root", "testroot"))
@@ -283,6 +287,15 @@ def main() -> int:
         ("__X11_DESKTOP__", "Xorg/kelp-startx/glxcheck installed"),
         ("__HW_PROBE_OK__", "hw-probe script installed"),
         ("__HW_PROBE_DONE__", "background hardware probe completed"),
+        ("__WIFI_PKG__ linux-firmware-iwlwifi", "Intel Wi-Fi firmware package installed"),
+        ("__WIFI_PKG__ wpa_supplicant", "wpa_supplicant package installed"),
+        ("__WIFI_PKG__ libnl", "libnl package installed"),
+        ("iwl-fw-count=51", "Intel Wi-Fi firmware set installed"),
+        ("__WIFI_WPA__", "wpa_supplicant tools and example config installed"),
+        ("__WIFI_MOD__ iwlwifi", "iwlwifi module installed"),
+        ("__WIFI_MOD__ iwlmvm", "iwlmvm module installed"),
+        ("__WIFI_MOD__ iwlmld", "iwlmld module installed"),
+        ("__WIFI_MOD__ iwldvm", "iwldvm module installed"),
     ]
     if not relaxed:
         checks.extend(
@@ -305,6 +318,10 @@ def main() -> int:
             return fail(f"forbidden dev/optional package installed ({line})", out, log_path)
         if line.startswith("__OPTIONAL_PRESENT__"):
             return fail(f"optional package binary present ({line})", out, log_path)
+        if line.startswith("__WIFI_PKG_MISSING__"):
+            return fail(f"Wi-Fi package missing from installed system ({line})", out, log_path)
+        if line.startswith("__WIFI_MOD_MISSING__"):
+            return fail(f"Wi-Fi kernel module missing from installed system ({line})", out, log_path)
     print(f"install-test: {mode} PASSED (kvm={kvm})")
     return 0
 

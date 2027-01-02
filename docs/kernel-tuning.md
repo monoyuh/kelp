@@ -79,7 +79,8 @@ sets:
 - **Compatibility**: `NTSYNC` for Wine/Proton, cgroup v2, namespaces,
   seccomp, overlayfs, ext4/VFAT/ISO9660/squashfs/tmpfs, EFI/VESA/simpledrm
   framebuffer console, virtio, common wired NICs (e1000/e1000e/igb/igc/r8169/
-  USB Ethernet) built in, wireless (cfg80211/mac80211) and HDA/USB audio as
+  USB Ethernet) built in, and HDA/USB audio plus the Intel Wi-Fi stack
+  (`cfg80211`, `mac80211`, `iwlwifi`, `iwlmvm`, `iwlmld`, `iwldvm`) as
   modules. `DRM_AMDGPU` is a module with Display Core enabled and is probed
   in the background by `/etc/kelp/hw-probe.sh` (launched from
   `/etc/kelp/rc`) once the root filesystem and Polaris firmware are
@@ -107,13 +108,19 @@ also gets `rdinit=/sbin/init`.
 `/etc/kelp/rc` stays synchronous only for fast local setup (performance
 profile, zram swap, loopback, first `dev-perms.sh --once` pass). It then
 launches `/etc/kelp/hw-probe.sh` in the background. That script modprobes the
-HDA/USB audio modules and, on AMD PCI display hardware, `amdgpu`, waits up to
-15 s for an amdgpu-bound DRM card, relaxes device permissions with
-`dev-perms.sh --once`, and writes `/run/kelp-hw-probe.done`. The console
-getty, wired DHCP and the dev-perms poller therefore start immediately even
-when GPU firmware reads are slow on a spinning disk. `kelp-startx` waits
-(bounded to 10 s) for amdgpu or the done marker before choosing a DRM card,
-so X still binds to amdgpu instead of simpledrm.
+HDA/USB audio modules and, only when an Intel wireless PCI device
+(`vendor` `0x8086`, class `0x028*`) is present and the
+`linux-firmware-iwlwifi` blobs exist under `/lib/firmware`, the
+`iwlwifi`/`iwlmvm`/`iwlmld`/`iwldvm` modules; on AMD PCI display hardware it
+modprobes `amdgpu`, waits up to 15 s for an amdgpu-bound DRM card, relaxes
+device permissions with `dev-perms.sh --once`, and writes
+`/run/kelp-hw-probe.done`. The single live ISO and default install include
+the Intel firmware and modules, while machines without Intel Wi-Fi skip the
+probe and log no firmware errors. The console getty, wired DHCP and the
+dev-perms poller therefore start immediately even when GPU firmware reads
+are slow on a spinning disk.
+`kelp-startx` waits (bounded to 10 s) for amdgpu or the done marker before
+choosing a DRM card, so X still binds to amdgpu instead of simpledrm.
 
 ## Runtime tuning (`kelp-perf`, `kelp-zram`, `kelp-bench`)
 
