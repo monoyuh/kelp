@@ -47,9 +47,10 @@ variables exported:
 | `SOURCES` | downloaded tarballs |
 | `KERNEL_OUT`, `BIN_OUT` | prebuilt kernel and Rust binaries from the same run |
 
-Recipes should be deterministic: no timestamps, no host paths, no downloads
-outside `fetch_source` (which checks `config/sources.sha256`). Pin sources in
-`config/versions.env` and add their SHA-256 to `config/sources.sha256`.
+Recipes should be deterministic: no timestamps, no host paths, and no source
+downloads outside `fetch_source` or a detached Git checkout verified against
+a full commit pin. Pin source versions/commits in `config/versions.env`; add
+archive SHA-256 values to `config/sources.sha256`.
 
 A minimal recipe:
 

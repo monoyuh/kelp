@@ -304,7 +304,7 @@ Nothing is compiled on your machine unless you ask for it. For development, use 
 cargo test --workspace --locked
 ```
 
-Most outputs live under `build/`; the single live ISO is written to `kelp-<version>-x86_64.iso` in the repository root. Sources are pinned in `config/versions.env` and verified against `config/sources.sha256` (and per-file firmware manifests, including `packages/linux-firmware-iwlwifi/files.sha256` and `packages/linux-firmware-rtw88/files.sha256`).
+Most outputs live under `build/`; the single live ISO is written to `kelp-<version>-x86_64.iso` in the repository root. Source versions and Git commits are pinned in `config/versions.env`; source archives and per-file firmware are verified against their SHA-256 manifests, including `config/sources.sha256`, `packages/linux-firmware-iwlwifi/files.sha256` and `packages/linux-firmware-rtw88/files.sha256`.
 
 ### CI pipeline
 

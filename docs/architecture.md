@@ -3,7 +3,7 @@
 ## Build flow
 
 ```
-config/versions.env + config/sources.sha256
+config/versions.env (versions and Git commits) + config/sources.sha256 (archive hashes)
         │
         ▼
 toolchain/build.sh ──► build/toolchain (binutils, GCC 16 C/C++, glibc 2.44 sysroot)
