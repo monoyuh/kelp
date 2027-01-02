@@ -9,7 +9,11 @@ fetch_source "libXext-$LIBXEXT_VERSION.tar.xz" \
 SRC="$(extract_source "libXext-$LIBXEXT_VERSION.tar.xz" "libXext-$LIBXEXT_VERSION")"
 cd "$SRC"
 
-stage_deps32 "$WORK/lib32-libXext-deps" xorgproto xtrans lib32-libX11 lib32-libxcb
+# x11.pc has `Requires.private: xcb`, and xcb.pc has `Requires.private: xau,
+# xdmcp`; pkg-config requires every private dependency's .pc to resolve, so
+# stage the full closure even though only libX11 is linked.
+stage_deps32 "$WORK/lib32-libXext-deps" xorgproto xtrans \
+    lib32-libXau lib32-libXdmcp lib32-libxcb lib32-libX11
 
 ./configure \
     --host="$TARGET32" \

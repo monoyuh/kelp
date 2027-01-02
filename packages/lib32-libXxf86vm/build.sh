@@ -10,7 +10,9 @@ fetch_source "libXxf86vm-$LIBXXF86VM_VERSION.tar.xz" \
 SRC="$(extract_source "libXxf86vm-$LIBXXF86VM_VERSION.tar.xz" "libXxf86vm-$LIBXXF86VM_VERSION")"
 cd "$SRC"
 
-stage_deps32 "$WORK/lib32-libXxf86vm-deps" xorgproto xtrans lib32-libX11 lib32-libXext
+# Full pkg-config closure: x11.pc -> xcb.pc -> xau.pc/xdmcp.pc.
+stage_deps32 "$WORK/lib32-libXxf86vm-deps" xorgproto xtrans \
+    lib32-libXau lib32-libXdmcp lib32-libxcb lib32-libX11 lib32-libXext
 
 ./configure \
     --host="$TARGET32" \

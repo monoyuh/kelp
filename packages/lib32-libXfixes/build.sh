@@ -9,7 +9,9 @@ fetch_source "libXfixes-6.0.2.tar.xz" \
 SRC="$(extract_source "libXfixes-6.0.2.tar.xz" "libXfixes-6.0.2")"
 cd "$SRC"
 
-stage_deps32 "$WORK/lib32-libXfixes-deps" xorgproto xtrans lib32-libX11 lib32-libXext
+# Full pkg-config closure: x11.pc -> xcb.pc -> xau.pc/xdmcp.pc.
+stage_deps32 "$WORK/lib32-libXfixes-deps" xorgproto xtrans \
+    lib32-libXau lib32-libXdmcp lib32-libxcb lib32-libX11 lib32-libXext
 
 ./configure \
     --host="$TARGET32" \
