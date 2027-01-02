@@ -2,26 +2,28 @@
 
   <h1>Kelp Linux</h1>
 
-  <p><strong>Small. Fast. Source-built.</strong><br>
-  A glibc-only, source-built Linux distribution for low-end and Haswell-class x86-64 machines.<br>
-  Rust systems layer (<code>dive</code>, <code>kelp-init</code>, <code>kelp-install</code>), BusyBox userland,
-  CI-built <code>.prg</code> binary packages, and an X11/IceWM desktop with <code>underterm</code>.</p>
+  <p><strong>Hardware should be used the way it was meant to be used.</strong><br>
+  Efficiently and capably — without being forced into an upgrade.<br>
+  Kelp is a lightweight, source-built, glibc-only Linux distribution for x86-64 machines,<br>
+  made to get the most out of the hardware you already own.</p>
 
   <p>
     <a href="https://github.com/monoyuh/kelp/actions/workflows/build.yml"><img src="https://github.com/monoyuh/kelp/actions/workflows/build.yml/badge.svg?branch=main&style=flat-square" alt="Build status"></a>
     <a href="https://github.com/monoyuh/kelp/releases"><img src="https://img.shields.io/github/v/release/monoyuh/kelp?style=flat-square&label=release&color=1f9d6b&labelColor=0b201a" alt="Latest release"></a>
     <a href="LICENSE"><img src="https://img.shields.io/github/license/monoyuh/kelp?style=flat-square&color=1f9d6b&labelColor=0b201a" alt="License"></a>
     <img src="https://img.shields.io/badge/libc-glibc%202.44-1f9d6b?style=flat-square&labelColor=0b201a" alt="glibc 2.44">
-    <img src="https://img.shields.io/badge/arch-x86--64--v3%20(Haswell)-1f9d6b?style=flat-square&labelColor=0b201a" alt="x86-64-v3">
+    <img src="https://img.shields.io/badge/arch-x86--64--v3-1f9d6b?style=flat-square&labelColor=0b201a" alt="x86-64-v3">
     <img src="https://img.shields.io/badge/rust-powered-1f9d6b?style=flat-square&labelColor=0b201a&logo=rust&logoColor=white" alt="Rust powered">
     <img src="https://img.shields.io/github/last-commit/monoyuh/kelp?style=flat-square&label=last%20commit&color=1f9d6b&labelColor=0b201a" alt="Last commit">
   </p>
 
   <p>
+    <a href="#why-kelp">Why Kelp</a> ·
     <a href="#quick-start">Quick start</a> ·
     <a href="#packages">Packages</a> ·
     <a href="#under-the-hood">Under the hood</a> ·
     <a href="#build-it-yourself">Build it</a> ·
+    <a href="#contributing">Contributing</a> ·
     <a href="ROADMAP.md">Roadmap</a>
   </p>
 </div>
@@ -30,26 +32,60 @@
 
 ## Why Kelp?
 
-Kelp is a from-scratch rebuild — not Arch, not Alpine and not a respin of anything. Every binary in the base system is compiled by CI from pinned upstream sources with a toolchain we build ourselves: binutils → Linux headers → GCC (stage 1) → glibc → GCC (stage 2, C/C++).
+Hardware should be used the way it was meant to be used: efficiently and capably, for as long as it serves you. Too much modern software treats a working computer as a reason to buy another one — more RAM, faster storage, a newer CPU — instead of making better use of what is already there.
+
+Kelp is a from-scratch Linux distribution — not Arch, not Alpine, not a respin — that takes the other approach. The base is small, the desktop is lean, the kernel and userland are tuned for responsiveness, and every package is built in CI from pinned upstream sources. A Haswell-era machine is one example of hardware this serves well; a newer computer you would rather keep for years is another. The point is not a particular CPU generation. It is getting full, fast use out of the machine you already own.
+
+**Kelp is for people who:**
+
+- want their existing x86-64 computer to feel fast and fully utilized — Haswell-era systems, newer machines, and everything in between;
+- prefer a small, efficient system: BusyBox, a Rust init and package manager, zram swap, and no heavy background services;
+- want glibc so ordinary binary software — proprietary tools, and eventually Wine/Proton — runs directly instead of through a compatibility layer;
+- like a source-built system they can understand, rebuild and contribute to.
+
+**Current compatibility floor.** Published binaries target **x86-64-v3** (Haswell-class, 2013 or newer: AVX2, FMA, BMI2). The kernel is generic x86-64 so early boot works widely, but the userland requires x86-64-v3; pre-Haswell x86-64 CPUs are not supported by the published binaries today.
+
+### What you get
 
 | | |
 |---|---|
 | **glibc, never musl** | Alpine is tiny and fast, but many proprietary and Wine/Proton binaries assume glibc. Kelp keeps the small footprint without a second libc or compatibility layer: ordinary glibc binaries run directly on the host. |
-| **Binary packages built in CI** | `dive` installs zstd `.prg` archives from a static repository, resolves dependencies, and unpacks in-process — no `tar`/`gzip` subprocesses, no daemon, no lock files, and no checksum hashing on install. Users never compile. |
-| **Rust systems layer** | `dive` (package manager), `kelp-init` (PID 1 / service supervisor) and `kelp-install` (disk installer) are memory-safe Rust. The base userland beyond that is BusyBox with `nano` and `ncurses`. |
-| **Small base, complete live image** | The base layer is glibc, a GCC runtime, BusyBox, the Rust tools, Limine, the kernel with AMDGPU Polaris firmware, config glue, and `nano` + `ncurses`, with nothing extra. The live ISO adds `fastfetch` and the X11/IceWM/underterm desktop stack. CI smoke tests boot the console with 512 MB RAM and the desktop with 1024 MB. |
-| **Haswell floor, built in** | GCC is configured with `--with-arch=x86-64-v3` and Rust with `-C target-cpu=x86-64-v3`, so AVX2/FMA/BMI2 are available throughout without per-package flags. The kernel itself stays generic x86-64, with boot stubs pinned to plain x86-64. |
-| **Speed over hardening** | Performance is the first priority: PIE and stack protector are off by default for C/C++/glibc builds, userland is built at `-O3`, the kernel is built at `-O3` with the **BORE** scheduler, CPU mitigations, KASLR, audit and hardening checks disabled, and `dive` skips archive/file SHA-256 verification. `mitigations=off nokaslr nowatchdog` are on every boot entry. |
-| **Your own boot chain** | Our own glibc cross-toolchain, Linux 6.18 LTS kernel, hybrid BIOS/UEFI Limine ISO, direct `root=PARTUUID` boot without an initramfs on installed systems. |
+| **Binary packages built in CI** | `dive` installs zstd `.prg` archives from a static repository, resolves dependencies and unpacks in-process — no `tar`/`gzip` subprocesses, no daemon, no lock files, and no checksum hashing on install. Users never compile. |
+| **Rust systems layer** | `dive` (package manager), `kelp-init` (PID 1 / service supervisor) and `kelp-install` (disk installer) are written in Rust. The rest of the base userland is BusyBox with `nano` and `ncurses`. |
+| **Small base, complete live image** | The base layer is glibc, a GCC runtime, BusyBox, the Rust tools, Limine, the kernel with AMDGPU Polaris firmware, config glue, and `nano` + `ncurses`, with nothing extra. The live ISO adds `fastfetch` and the X11/IceWM/underterm desktop stack. CI boots the console with 512 MB RAM and the desktop with 1024 MB. |
+| **Built for x86-64-v3** | GCC is configured with `--with-arch=x86-64-v3` and Rust with `-C target-cpu=x86-64-v3`, so AVX2/FMA/BMI2 are used throughout without per-package flags. The kernel itself stays generic x86-64, with boot stubs pinned to plain x86-64. |
+| **Responsiveness first** | Userland is built at `-O3`; the kernel is built at `-O3` with the **BORE** scheduler, full preemption and `HZ=1000`; transparent hugepages, MGLRU, io_uring, zram swap, BBR + `fq` and tuned VM/IO/CPU defaults are on by default. |
+| **Speed over hardening** | PIE and stack protector are off by default for C/C++/glibc builds, CPU mitigations, KASLR, audit and the security/LSM stack are disabled, and `dive` skips archive/file SHA-256 verification. `mitigations=off nokaslr nowatchdog` is on every boot entry. See the warnings below. |
+| **Your own boot chain** | A glibc cross-toolchain and Linux 6.18 LTS kernel built from pinned sources, a hybrid BIOS/UEFI Limine live ISO, and direct `root=PARTUUID` boot without an initramfs on installed systems. No systemd, no udev. |
 
-> [!NOTE]
-> **Status: v0.4.0, active development.** The base system, package manager, init, kernel, live ISO, binary repository, and the X11 + **IceWM** desktop with **underterm** as the default terminal work and are tested in CI. The live session uses the lean **KelpAurora** IceWM rice and includes `kelp-perf` profiles, `kelp-zram` swap management, `kelp-bench`, and the small `kelp-install-gui` front end; `kelp-install` remains experimental (no disk encryption — intentionally traded for speed). There is no network manager, Wi-Fi firmware, Wine, PulseAudio or PipeWire yet: wired DHCP runs automatically, zram swap is enabled at boot, `nano` is the default editor, and `wpa_supplicant` is an optional package. The binary repository also carries opt-in Flatpak, `dmenu`/`rofi` launcher, Firefox ESR 153.9.0esr and Doom packages; header-only build packages and opt-in packages are not shipped in the live ISO. See [ROADMAP.md](ROADMAP.md). Kelp is deliberately **speed-first**: build-time hardening, exploit mitigations and install-time hash checks are traded away for speed and minimal overhead.
+## Status and warnings
 
-<div align="center">
+> [!IMPORTANT]
+> **Status: v0.4.0 — pre-1.0 and in active development.** The base system, `dive`, `kelp-init`, kernel, live ISO, binary repository and X11/IceWM desktop work; console smoke tests (BIOS and UEFI), a BIOS install-and-reboot test, unit/CLI tests and the package build run in CI. The desktop and opt-in Flatpak smoke tests also run in CI, but as non-blocking steps while they stabilize. Defaults, package formats and command-line interfaces can change before 1.0, and the install path is still evolving: `kelp-install` is experimental.
+
+> [!WARNING]
+> **Installing erases the entire target disk.** Double-check the device name. The installer deliberately refuses to touch `/dev/sdb` and `/dev/sdc`, and there is **no disk encryption** (intentionally traded for speed). Without `--root-password` the installed console remains a passwordless root shell, exactly like the live ISO. Keep backups and expect rough edges.
+
+> [!CAUTION]
+> **Kelp is deliberately speed-first, not security-first.** Build-time hardening (PIE, stack protector), CPU exploit mitigations, KASLR, kernel audit/LSM, module signatures and install-time integrity checks are traded away for speed and minimal overhead. `dive` does not verify checksums or signatures on package downloads or installs. Use Kelp on trusted networks and with backups; it is not intended for hostile or high-security environments.
+
+**Requirements at a glance**
+
+| | |
+|---|---|
+| CPU | x86-64-v3 (Haswell-class, 2013 or newer): AVX2, FMA, BMI2 |
+| Firmware | Legacy BIOS or UEFI, x86-64 |
+| RAM | CI smoke-tests the console with 512 MB and the desktop with 1024 MB |
+| Graphics | AMDGPU (Polaris firmware included) or fbdev/software fallback; Intel `i915` and NVIDIA `nouveau` are disabled |
+| Network | Wired Ethernet gets automatic DHCP; `wpa_supplicant` is an opt-in package, but Wi-Fi firmware and automatic wireless setup are not in the base image |
+
+**Not here yet:** a network manager, Wi-Fi firmware and automatic wireless setup, Wine/Proton and 32-bit multilib, PulseAudio/PipeWire (the base is ALSA-only), Vulkan/RADV and hardware video acceleration, Intel/NVIDIA GPU drivers, and disk encryption. See [ROADMAP.md](ROADMAP.md).
 
 ## Quick start
 
-Release [`v0.4.0`](https://github.com/monoyuh/kelp/releases/tag/v0.4.0) ships `kelp-0.4.0-x86_64.iso`, and every successful `Build` workflow run uploads the current ISO as the `kelp-live-iso` artifact.
+Release [`v0.4.0`](https://github.com/monoyuh/kelp/releases/tag/v0.4.0) ships `kelp-0.4.0-x86_64.iso` with a `.sha256` checksum, and every successful `Build` workflow run uploads the current ISO as the `kelp-live-iso` artifact.
+
+### Try it in QEMU
 
 ```sh
 qemu-system-x86_64 -m 1024M -smp 2 -cpu max \
@@ -57,32 +93,49 @@ qemu-system-x86_64 -m 1024M -smp 2 -cpu max \
     -display none -serial stdio -no-reboot -nic user,model=e1000
 ```
 
-`-m 512M` is enough for the console shell; the desktop smoke test uses 1024 MB. Or write the ISO to a USB stick for real hardware (BIOS or UEFI):
+`-m 512M` is enough for the console shell; the desktop smoke test uses 1024 MB.
+
+### Write it to a USB stick
+
+Download the ISO and its checksum into the same directory, verify, then write it to the whole USB device (BIOS or UEFI boot):
 
 ```sh
-dd if=kelp-0.4.0-x86_64.iso of=/dev/sdX bs=4M status=progress conv=fsync
+sha256sum -c kelp-0.4.0-x86_64.iso.sha256
+sudo dd if=kelp-0.4.0-x86_64.iso of=/dev/sdX bs=4M status=progress conv=fsync
 ```
 
-The live system boots straight to a passwordless root shell on tty1 and the serial port, supervised by `kelp-init`. Edit files with `nano` (the default `$EDITOR`/`$VISUAL`), browse with BusyBox, inspect packages with `dive list`, and power off with `poweroff -f`. Common wired NIC drivers (e1000/e1000e/igb/igc/r8169, virtio-net and USB Ethernet) are built in; the `network` service runs `udhcpc` automatically on physical wired Ethernet interfaces and writes `/etc/resolv.conf` from the lease. At boot `/etc/kelp/rc` applies the `kelp-perf` performance profile and starts zram swap (zstd, 50% of RAM capped at 4 GiB; tune or disable in `/etc/kelp/zram.conf`).
+Replace `/dev/sdX` with the device — not a partition — and make sure it is the right one.
 
-Wireless needs firmware and a supplicant: the `wpa_supplicant` package (with `libnl` and `openssl`) is in the binary repository, but Wi-Fi firmware and automatic wireless setup are not in the base image yet.
+### Live session
+
+The live system boots straight to a passwordless root shell on `tty1` (and the serial port, when present), supervised by `kelp-init`. Edit files with `nano` (the default `$EDITOR`/`$VISUAL`), browse with BusyBox, inspect packages with `dive list`, and power off with `poweroff -f`.
+
+Common wired NIC drivers (e1000/e1000e/igb/igc/r8169, virtio-net and USB Ethernet) are built in; the `network` service runs `udhcpc` automatically on physical wired Ethernet interfaces and writes `/etc/resolv.conf` from the lease. At boot `/etc/kelp/rc` applies the `kelp-perf` performance profile and starts zram swap (zstd, 50% of RAM capped at 4 GiB; tune or disable in `/etc/kelp/zram.conf`).
 
 ### Desktop
 
-The live image, and therefore an installed copy, includes the X11/IceWM desktop (`kelp-desktop`): Xorg, evdev/fbdev drivers, `xinit`, IceWM with the colors-only **KelpAurora** theme, `underterm`, DejaVu fonts, Mesa, `glxcheck`, and the graphical installer front end. There is no display manager and no Wayland requirement; start the session from the console with `kelp-startx`, **not** bare `startx`.
+The live image — and therefore an installed copy — includes the X11/IceWM desktop (`kelp-desktop`): Xorg, evdev/fbdev drivers, `xinit`, IceWM with the colors-only **KelpAurora** theme, `underterm`, DejaVu fonts, Mesa, `glxcheck` and the graphical installer front end. There is no display manager and no Wayland requirement; start the session from the console with `kelp-startx`, **not** bare `startx`.
 
-Xorg is built without udev, and only `kelp-startx` generates the per-session evdev keyboard/pointer configuration from sysfs, chooses the modesetting driver on an amdgpu/first DRM card (or falls back to fbdev), and starts the session. Running bare `startx` starts Xorg without that input configuration, so the mouse and keyboard may not work. IceWM's startup hook opens `underterm` running `fastfetch` and leaves an interactive shell in that window. The IceWM menu and keys expose the installer (`Super+i`), `kelp-perf status` (`Super+p`), `kelp-bench` (`Super+b`) and `kelp-zram status` (`Super+z`). To assemble a bare root without the desktop, install only `kelp-base` and `kernel` with `dive --root ...`; if the desktop packages were removed, reinstall them with `dive add kelp-desktop`.
+Xorg is built without udev, so only `kelp-startx` generates the per-session evdev keyboard/pointer configuration from sysfs, chooses the modesetting driver on an amdgpu/first DRM card (or falls back to fbdev), and starts the session. Running bare `startx` starts Xorg without that input configuration, so the mouse and keyboard may not work. IceWM's startup hook opens `underterm` running `fastfetch` and leaves an interactive shell in that window. The IceWM menu and keys expose the installer (`Super+i`), `kelp-perf status` (`Super+p`), `kelp-bench` (`Super+b`) and `kelp-zram status` (`Super+z`).
 
-### Performance and installer tools
+To assemble a bare root without the desktop, install only `kelp-base` and `kernel` with `dive --root ...`; if the desktop packages were removed, reinstall them with `dive add kelp-desktop`.
 
-The base image ships `/usr/bin/kelp-perf` (profiles `performance`, `balanced` and `powersave`; `--boot` reads `/etc/kelp/perf.conf`, default `performance`; `status` prints the active values), `/usr/bin/kelp-zram` (`start`, `stop`, `status`, `resize`) and `/usr/bin/kelp-bench` (a quick CPU/memory/disk smoke benchmark). See [docs/kernel-tuning.md](docs/kernel-tuning.md) for the exact sysctl/sysfs knobs.
+### Performance tools
+
+The base image ships:
+
+- `/usr/bin/kelp-perf` — profiles `performance`, `balanced` and `powersave`; `--boot` reads `/etc/kelp/perf.conf` (default `performance`), and `status` prints the active values.
+- `/usr/bin/kelp-zram` — `start`, `stop`, `status` and `resize` for the zram swap device.
+- `/usr/bin/kelp-bench` — a quick CPU/memory/disk smoke benchmark.
+
+See [docs/kernel-tuning.md](docs/kernel-tuning.md) for the exact sysctl/sysfs knobs.
 
 ### Install to disk
 
 > [!WARNING]
-> Installing wipes the whole target disk. Double-check the device name. This build deliberately refuses to touch `/dev/sdb` and `/dev/sdc`.
+> Installing wipes the whole target disk. Double-check the device name. This build deliberately refuses to touch `/dev/sdb` and `/dev/sdc`. `kelp-install` is experimental and the install path is still evolving, so keep backups and expect changes in later releases.
 
-The GUI front end (`kelp-install-gui`, IceWM menu or `Super+i`) detects whole disks, collects the hostname/accounts and a confirmation, then runs the same CLI with a temporary mode-0600 config file. Both interfaces share the same disk checks, including the `/dev/sdb` and `/dev/sdc` guard.
+The GUI front end (`kelp-install-gui`, IceWM menu or `Super+i`) detects whole disks, collects the hostname, user and passwords plus a confirmation, then runs the same CLI with a temporary mode-0600 config file. Both interfaces share the same disk checks, including the `/dev/sdb` and `/dev/sdc` guard.
 
 ```sh
 kelp-install /dev/sdX          # asks you to type 'yes'
@@ -92,52 +145,39 @@ kelp-install --config install.conf /dev/sda
 kelp-install-gui               # X11 front end (also from the IceWM menu)
 ```
 
-`kelp-install` creates a GPT with an EFI System Partition (`/boot`, FAT32), a 1 MiB BIOS boot partition and an ext2 root, copies the live root filesystem, writes `/etc/fstab` and `/etc/hostname`, and installs Limine for both UEFI and legacy BIOS boot. The installed kernel mounts the root partition directly by `PARTUUID` (no initramfs: AHCI, NVMe, USB storage and ext4 are built in). The installed system inherits the live desktop and its `/etc/skel` IceWM/underterm defaults.
+`kelp-install` creates a GPT with an EFI System Partition (`/boot`, FAT32, 256 MiB by default), a 1 MiB BIOS boot partition and an ext2 root partition, copies the live root filesystem, writes `/etc/fstab` and `/etc/hostname`, and installs Limine for both UEFI and legacy BIOS boot. The installed kernel mounts the root partition directly by `PARTUUID` (no initramfs: AHCI, NVMe, USB storage and ext4 are built in). The installed system inherits the live desktop and its `/etc/skel` IceWM/underterm defaults.
 
-`--root-password` stores a SHA-512 crypt hash in `/etc/shadow` (mode 0600) and switches the installed console getty from the live passwordless shell to a real `/bin/login` prompt. `--user NAME` additionally creates UID/GID 1000, `/home/NAME`, and a recursive copy of `/etc/skel`. Use `-` to read a password from stdin instead of the argument list. `--config FILE` reads a simple `key=value` file (`disk`, `hostname`, `efi_size`, `root_password`, `user`, `user_password`, `yes`); command-line flags override it. Without `--root-password` the installed console remains a passwordless root shell, same as the live ISO.
+`--root-password` stores a SHA-512 crypt hash in `/etc/shadow` (mode 0600) and switches the installed console getty from the live passwordless shell to a real `/bin/login` prompt. `--user NAME` additionally creates UID/GID 1000, `/home/NAME`, and a recursive copy of `/etc/skel` (it requires `--root-password` and `--user-password`). Use `-` in place of a password to read one line from stdin instead of the argument list. `--config FILE` reads a simple `key=value` file (`disk`, `hostname`, `efi_size`, `root_password`, `user`, `user_password`, `yes`); command-line flags override it. Without `--root-password`, the installed console remains a passwordless root shell, same as the live ISO.
 
 ## Packages
 
-A `.prg` package is a zstd-compressed tar archive of files relative to `/`, produced reproducibly (sorted entries, fixed mtime, root ownership). Repositories are static: `index.json` (format 1) plus one archive per package under `x86_64/`.
+A `.prg` package is a zstd-compressed tar archive of files relative to `/`, produced reproducibly (sorted entries, fixed mtime, root ownership). Repositories are static: `index.json` (format 1) plus one archive per package under `x86_64/`. The default repository is the `pkg-repo` branch, refreshed on every successful `main` build.
 
-### Core packages
+### What's included
 
-| Package | What it gives you |
+| | |
 |---|---|
-| `glibc` | glibc 2.44 runtime, loader, headers, startup files |
-| `gcc-runtime` | `libstdc++.so.6`, `libgcc_s.so.1` |
-| `busybox` | `ash`, coreutils, `getty`, `ip`, `vi`, `mke2fs`, `fdisk`, `wget`, … (one binary, relative symlinks) |
-| `dive` | the Rust package manager |
-| `kelp-init` | Rust PID 1 and service supervisor (`/sbin/init`) |
-| `kelp-install` | Rust disk installer (`/usr/bin/kelp-install`) |
-| `limine` | Limine BIOS/UEFI boot files and host tool |
-| `kernel` | Linux 6.18 LTS bzImage and stripped modules |
-| `linux-firmware-amdgpu` | Polaris 10/11/12 firmware blobs for the AMDGPU kernel module |
-| `kelp-base` | `/etc` overlay, `os-release`, `rc`, `services.toml`, `dev-perms.sh`, `/init`, and the `kelp-perf`/`kelp-zram`/`kelp-bench` helpers |
-| `nano` | GNU nano editor (default editor; no vim), syntax highlighting |
-| `ncurses` | `libncursesw` runtime, headers and common terminfo entries |
-| `fastfetch` | system information tool (minimal build with Kelp logo); included in the live image |
+| **Base layer** | `glibc` 2.44, `gcc-runtime`, `busybox` 1.38 (`ash`, coreutils, `getty`, `ip`, `vi`, `mke2fs`, `fdisk`, `wget`, …), `nano` + `ncurses`, the Rust tools (`dive`, `kelp-init`, `kelp-install`), `limine`, the `kernel` with AMDGPU Polaris 10/11/12 firmware, and `kelp-base` (boot scripts, service definitions, `kelp-perf`/`kelp-zram`/`kelp-bench`) |
+| **Live image extras** | `fastfetch` and `kelp-desktop`: Xorg 26.1, evdev/fbdev input drivers, `xinit`/`kelp-startx`, IceWM 4.2.0 with the KelpAurora theme, `underterm` 1.8.0, DejaVu fonts, `xkeyboard-config`, `glxcheck`, `kelp-install-gui`, Mesa 26.3.3 (radeonsi/ACO plus softpipe fallback, X11 GLX/EGL/GBM, no libglvnd or Vulkan) and their runtime X11/Mesa dependency tree |
 
-The live ISO installs `kelp-base`, `kernel`, `fastfetch` and `kelp-desktop`. `kelp-desktop` pulls in Xorg 26.1, `xf86-input-evdev`, `xf86-video-fbdev`, `xinit`, IceWM 4.2.0 with the KelpAurora theme, underterm 1.8.0, DejaVu fonts, `xkeyboard-config`, `glxcheck`, `kelp-install-gui`, Mesa 26.3.3 (radeonsi/ACO plus softpipe fallback, X11 GLX/EGL/GBM, no libglvnd or Vulkan) and their runtime X11/Mesa dependency tree (zlib, glib, harfbuzz, openssl, X libraries, etc.). Header-only build packages (`xorgproto`, `xcb-proto`, `xtrans`) and opt-in packages are never installed into the live rootfs.
+Header-only build packages (`xorgproto`, `xcb-proto`, `xtrans`) and opt-in packages are never installed into the live rootfs.
 
 ### Optional packages
 
-Published in the repository, kept out of the base image so offline installs stay small:
+Published in the repository, kept out of the base image so offline installs stay small. `dive` resolves and installs their dependencies automatically.
 
 | Package | What it gives you |
 |---|---|
-| `wpa_supplicant` | WPA/WPA2/WPA3 (SAE) supplicant, `wpa_cli`, `wpa_passphrase`, and `/etc/wpa_supplicant/wpa_supplicant.conf.example` (pulls in `libnl`; `openssl` is already in the live image via Xorg) |
+| `wpa_supplicant` | WPA/WPA2/WPA3 (SAE) supplicant, `wpa_cli`, `wpa_passphrase`, and `/etc/wpa_supplicant/wpa_supplicant.conf.example` (pulls in `libnl`; `openssl` is already in the live image via Xorg). Wi-Fi firmware and automatic wireless setup are not included. |
 | `ca-certificates` | Mozilla root CA bundle (`/etc/ssl/certs/ca-certificates.crt`, `/etc/ssl/cert.pem`) |
-| `flatpak` | opt-in Flatpak CLI/library and sandbox helpers (`bubblewrap`, `xdg-dbus-proxy`, `fuse3`, libostree/AppStream, gpgme); not in the live ISO or default session. See [docs/flatpak.md](docs/flatpak.md) |
-| `dmenu` | opt-in X11 dynamic menu, `dmenu_path`/`dmenu_run`, `stest` and man pages; not in the live ISO or default session. See [docs/launchers.md](docs/launchers.md) |
-| `rofi` | opt-in X11 application launcher/window switcher with `underterm` terminal support (`rofi-sensible-terminal`); pulls the XCB/XKB launcher libraries and `cairo>=1.18.6-1`. Not in the live ISO or default session. See [docs/launchers.md](docs/launchers.md) |
-| `firefox` | source-built Firefox ESR 153.9.0esr (X11/GTK3, ALSA-only, no PulseAudio/PipeWire/Wayland/D-Bus session requirement); built and published by the separate Firefox workflow, opt-in via `dive add firefox` |
+| `flatpak` | Opt-in Flatpak CLI/library and sandbox helpers (`bubblewrap`, `xdg-dbus-proxy`, `fuse3`, libostree/AppStream, gpgme). Local unsigned remotes and basic CLI use work; there is no systemd user session or D-Bus session bus, no portal integration, and no `gnupg` package yet. See [docs/flatpak.md](docs/flatpak.md). |
+| `dmenu` | Opt-in X11 dynamic menu, `dmenu_path`/`dmenu_run`, `stest` and man pages. Not in the live ISO or default session. See [docs/launchers.md](docs/launchers.md). |
+| `rofi` | Opt-in X11 application launcher and window switcher with `underterm` terminal support (`rofi-sensible-terminal`); pulls the XCB/XKB launcher libraries and `cairo>=1.18.6-1`. Not in the live ISO or default session. See [docs/launchers.md](docs/launchers.md). |
+| `firefox` | Source-built Firefox ESR 153.9.0esr (X11/GTK3, ALSA-only, no PulseAudio/PipeWire/Wayland/WebRTC, no D-Bus session requirement); built and published by the separate Firefox workflow, opt-in via `dive add firefox`. See [docs/firefox-stack.md](docs/firefox-stack.md). |
 | `freedoom` | Freedoom Phase 1 and Phase 2 WAD data (for `doomgeneric`) |
-| `doomgeneric` | Doom engine with a Linux VT/framebuffer backend; install `doomgeneric` + `freedoom` for the base console |
+| `doomgeneric` | Doom engine with a Linux VT/framebuffer backend; install `doomgeneric` + `freedoom` for console Doom |
 
-All package recipes (including the dependency stacks for Flatpak, dmenu/rofi, Firefox and Doom) are built and published by CI; `dive` pulls their dependencies automatically.
-
-Install optional packages with `dive add wpa_supplicant`. There is no `vim`, `e2fsprogs`, `dosfstools`, `htop`, `tmux`, `python3`, `make`, `pkg-config`, `pciutils`, `usbutils`, `parted`, `iproute2`, `iwd`, `dhcpcd`, `openssh` or `git` by default: BusyBox already covers `vi`, `less`, `ip`, `mkfs.vfat`/`mke2fs`, `fdisk` and `wget`. The live desktop dependency closure does include `zlib`, `glib`, `harfbuzz` and `openssl` (via the X11/Mesa stack); `libnl`, `ca-certificates`, Flatpak and the launchers are not installed by default.
+There is no `vim`, `e2fsprogs`, `dosfstools`, `htop`, `tmux`, `python3`, `make`, `pkg-config`, `pciutils`, `usbutils`, `parted`, `iproute2`, `iwd`, `dhcpcd`, `openssh` or `git` by default: BusyBox already covers `vi`, `less`, `ip`, `mkfs.vfat`/`mke2fs`, `fdisk` and `wget`. The live desktop dependency closure does include `zlib`, `glib`, `harfbuzz` and `openssl` (via the X11/Mesa stack); `libnl`, `ca-certificates`, Flatpak and the launchers are not installed by default.
 
 ### Using `dive`
 
@@ -177,7 +217,7 @@ flowchart LR
     E --> G["Installed disk<br/>GPT · Limine · ext2"]
 ```
 
-### Init and services
+### Boot, init and services
 
 `kelp-init` is PID 1. It mounts `/dev` (devtmpfs), `/dev/pts`, `/proc`, `/sys`, `/run`, `/tmp`, `/dev/shm` and cgroup2, pre-creates `/tmp/.X11-unix` (mode 1777, needed by non-root Xorg), sets the hostname from `/etc/hostname`, mounts `/etc/fstab` entries (resolving `PARTUUID=` through `/sys/class/block/*/uevent`, so the ESP lands at `/boot`), runs the one-shot `/etc/kelp/rc`, then supervises the services in `/etc/kelp/services.toml`:
 
@@ -187,15 +227,33 @@ name = "tty1"
 exec = ["/sbin/getty", "-n", "-l", "/bin/sh", "38400", "tty1", "linux"]
 ```
 
-The default service set is the tty1 shell, a serial getty only when `/dev/ttyS0` exists (`respawn = false`), wired DHCP via `/etc/kelp/net.sh`, and the polling `/etc/kelp/dev-perms.sh` helper. Services are respawned on exit with exponential backoff for crash loops. `SIGUSR1` (`halt`) halts, `SIGUSR2`/`SIGINT` (`poweroff`, Ctrl-Alt-Del) power off, and `SIGTERM` (`reboot`) reboots; each signals service children and remaining processes, syncs and remounts `/` read-only first. If the config is missing, empty or invalid, PID 1 falls back to an emergency root shell on tty1. `kelp-init --check-config [PATH]` validates a file without booting.
+The default service set is the tty1 shell, a serial getty only when `/dev/ttyS0` exists (`respawn = false`), wired DHCP via `/etc/kelp/net.sh`, and the polling `/etc/kelp/dev-perms.sh` helper. Services are respawned on exit with exponential backoff for crash loops. `SIGUSR1` (`halt`) halts, `SIGUSR2`/`SIGINT` (`poweroff`, Ctrl-Alt-Del) power off, and `SIGTERM` (`reboot`) reboots; each signals service children and remaining processes, syncs and remounts `/` read-only first. If the config is missing, empty or invalid, PID 1 falls back to an emergency root shell on tty1. `kelp-init --check-config [PATH]` validates a file without booting. RAM-backed filesystems are bounded without reserving memory: `/run` 64 MiB, `/tmp` 1 GiB and `/dev/shm` 50% of RAM.
 
-### Kernel
+### Kernel and performance
 
-Linux 6.18.71 LTS, generated by `config/kernel/gen-config.sh` from the upstream x86-64 defconfig with two patches in `config/kernel/patches/` (the CachyOS **BORE 7.0.4** burst-oriented scheduler, and the `CC_OPTIMIZE_FOR_PERFORMANCE_O3` kernel option that upstream lacks). Built at `-O3` with full preemption (`PREEMPT_DYNAMIC`, live ISO boots with `preempt=full`), `HZ=1000`, and no stack protector, KASLR, CPU mitigations, audit or security/LSM stack (boot entries pass `mitigations=off nokaslr nowatchdog`). Memory and I/O follow CachyOS defaults: transparent hugepages always, multigenerational LRU, CPU-partial SLUB, io_uring, FUSE passthrough/io_uring, plus runtime VM/scheduler tuning by `kelp-perf --boot` from `/etc/kelp/rc` and zram swap from `kelp-zram start`. Also includes `CONFIG_NTSYNC` (NT synchronization primitives for Wine/Proton), zram with the zstd backend compiled in, BBR + fq built in and selected as the network defaults, overlayfs, cgroup v2, namespaces, seccomp, EFI/VESA/fbdev console support, DRM fbdev emulation, simpledrm, virtio PCI/BLK/CONSOLE/NET, and the small QEMU bochs/virtio-gpu DRM drivers built in for VM modesetting. Common wired NIC drivers, USB HID/xHCI/EHCI/OHCI/UHCI, PS/2 keyboard/touchpad, AHCI, NVMe and USB storage are built in because there is no udev or automatic module loading; HDA/USB audio and the Wi-Fi stack are modules, with audio explicitly probed by BusyBox `modprobe` in `/etc/kelp/rc`. No debug info, tracing or module signature payload. AMD GPUs are supported through `amdgpu` (built as a module and loaded by `/etc/kelp/rc` once the root filesystem and Polaris firmware are available, waiting up to 15 s for an amdgpu-bound DRM card) with AMD Display Core, Mesa/radeonsi (ACO) and software fallback; i915 and nouveau remain disabled. Userspace targets x86-64-v3; the kernel itself is generic x86-64 so early boot and EFI stubs never see AVX. Without udev, the supervised `/etc/kelp/dev-perms.sh` service keeps DRM, framebuffer, VT, evdev and ALSA nodes accessible, including GPUs or input devices that appear after boot.
+The kernel is Linux 6.18.71 LTS, generated by `config/kernel/gen-config.sh` from the upstream x86-64 defconfig with two patches in `config/kernel/patches/`: the CachyOS **BORE 7.0.4** burst-oriented scheduler and the `CC_OPTIMIZE_FOR_PERFORMANCE_O3` kernel option that upstream lacks.
 
-### Layout
+- **Responsiveness:** built at `-O3` with full preemption (`PREEMPT_DYNAMIC`, live boots pass `preempt=full`) and `HZ=1000`.
+- **Memory and I/O:** transparent hugepages always, multigenerational LRU, CPU-partial SLUB, io_uring, FUSE passthrough/io_uring, and zram with the zstd backend compiled in.
+- **Networking and compatibility:** BBR + `fq` compiled in and selected as defaults; `CONFIG_NTSYNC` (NT synchronization primitives for Wine/Proton); overlayfs, cgroup v2, namespaces and seccomp; EFI/VESA/fbdev console, DRM fbdev emulation, simpledrm, virtio PCI/BLK/CONSOLE/NET, and QEMU bochs/virtio-gpu DRM for VM modesetting.
+- **Hardware without udev:** common wired NICs (e1000/e1000e/igb/igc/r8169, virtio-net, USB Ethernet), USB HID/xHCI/EHCI/OHCI/UHCI, PS/2 keyboard/touchpad, AHCI, NVMe, USB storage and ext4 are built in. HDA/USB audio and the Wi-Fi stack are modules, probed explicitly with BusyBox `modprobe` from `/etc/kelp/rc`.
+- **GPUs:** `amdgpu` is built as a module with AMD Display Core; `/etc/kelp/rc` loads it once the root filesystem and Polaris firmware are available (waiting up to 15 s for an amdgpu-bound DRM card), with Mesa/radeonsi (ACO) and software fallback. `i915` and `nouveau` remain disabled.
+- **Speed over hardening:** no stack protector, KASLR, CPU mitigations, audit or security/LSM stack; debug info, tracing and module signature payloads are stripped; boot entries pass `mitigations=off nokaslr nowatchdog`.
 
-Traditional FHS, not merged-`/usr`: real `/bin`, `/sbin`, `/lib64`, `/usr/lib`. On x86-64 glibc puts the runtime shared objects and `ld-linux-x86-64.so.2` in `/lib64` and development files (`crt*.o`, `libc.so` scripts, headers) in `/usr/lib` and `/usr/include`.
+Userspace targets x86-64-v3; the kernel itself stays generic x86-64 with boot/EFI stubs pinned to plain x86-64 so early boot never sees AVX. Without udev, the supervised `/etc/kelp/dev-perms.sh` service keeps DRM, framebuffer, VT, evdev and ALSA nodes accessible, including devices that appear after boot.
+
+At boot `/etc/kelp/rc` runs `kelp-perf --boot` (profile from `/etc/kelp/perf.conf`, default `performance`) and `kelp-zram start` (50% of RAM, capped at 4 GiB). Runtime tuning covers swappiness, writeback, THP, network queueing/congestion defaults, CPU frequency/EPP, and block I/O scheduler/readahead; exact knobs are in [docs/kernel-tuning.md](docs/kernel-tuning.md).
+
+### Desktop and graphics
+
+The desktop is **IceWM** on Xorg 26.1 with **underterm** as the default terminal — no display manager, no KDE/Qt, no Wayland requirement.
+
+- `kelp-startx` is the supported session entry point. Since Xorg is built without udev, it generates a per-session evdev input config from sysfs, selects the modesetting driver on an amdgpu-bound DRM card (otherwise the first DRM card, or fbdev fallback), exports the underterm defaults, and runs `startx`. Bare `startx` starts Xorg without that generated input configuration.
+- IceWM runs the colors-only **KelpAurora** theme with taskbar monitor applets off by default. Its startup hook opens `underterm` running `fastfetch`, then leaves an interactive shell; its menu and keys expose the installer (`Super+i`), `kelp-perf status` (`Super+p`), `kelp-bench` (`Super+b`), `kelp-zram status` (`Super+z`), and `underterm` (`Super+Enter` or `Ctrl+Alt+t`).
+- Mesa 26.3.3 provides radeonsi (ACO, no LLVM) and softpipe, X11 GLX/EGL/GBM, without libglvnd or Vulkan. `glxcheck` opens a GLX context and prints the renderer so rendering can be verified without a full benchmark.
+- Optional `dmenu` and `rofi` launcher packages are published but not installed; see [docs/launchers.md](docs/launchers.md). `firefox` is likewise opt-in.
+
+The filesystem layout is traditional FHS, not merged-`/usr`: real `/bin`, `/sbin`, `/lib64`, `/usr/lib`. On x86-64 glibc puts the runtime shared objects and `ld-linux-x86-64.so.2` in `/lib64` and development files (`crt*.o`, `libc.so` scripts, headers) in `/usr/lib` and `/usr/include`.
 
 ## Build it yourself
 
@@ -213,33 +271,24 @@ Most outputs live under `build/`; the final live ISO is written to `kelp-<versio
 
 ### CI pipeline
 
-[`.github/workflows/build.yml`](.github/workflows/build.yml) runs:
+[`.github/workflows/build.yml`](.github/workflows/build.yml) runs on pushes and pull requests to `main`:
 
-1. **test** — shell/Python syntax checks and `cargo test --workspace --locked` for `dive` (40 unit + 16 end-to-end CLI tests against a synthetic repository, including crash-recovery rollback), `kelp-init` (8 tests) and `kelp-install` (16 tests: GPT, quoted/escaped config parsing, protected-disk guards, account shadow updates and login service config).
+1. **test** — shell/Python syntax checks and `cargo test --workspace --locked` for `dive` (unit and end-to-end CLI tests against a synthetic repository, including crash-recovery rollback), `kelp-init` and `kelp-install` (GPT encoding, config parsing, protected-disk guards, account updates and login service config).
 2. **toolchain** — restores the cached glibc toolchain, or builds it from source if the cache key changed; `toolchain.yml` keeps the cache warm on `main` when the toolchain or version files change.
-3. **packages** — builds Rust binaries, the kernel and every recipe (with a `ccache` cache for C/C++ objects), then uploads `build/bin`, `build/repo` and the kernel image.
-4. **iso** — installs the live rootfs from the fresh repository with `dive` (`kelp-base`, `kernel`, `fastfetch`, `kelp-desktop`), asserts the new tools/theme/GUI are present and that dev-only and opt-in packages are absent, builds the initramfs and Limine ISO, and smoke boots it in QEMU with 512 MB RAM on both BIOS and UEFI. The smoke test checks `os-release`, kernel release, `dive`, installed packages, the performance profile (`kelp-perf status`), zram swap (`kelp-zram status`), tool/GUI availability and optional-package absence, automatic DHCP/DNS on an emulated e1000 NIC, BORE, transparent hugepages, split-lock setting and relaxed device permissions. It then runs `scripts/install-test.py` (BIOS): installs to a sparse disk with root and user passwords, reboots the installed system, logs in over serial as root, and checks fstab PARTUUIDs, `/boot`/Limine, shadow hashes and permissions, accounts, `/etc/skel` KelpAurora/underterm defaults, post-install `kelp-perf`/`kelp-zram` state, tool/GUI presence, absence of optional/dev packages, AMDGPU firmware/module, Xorg/`kelp-startx`/`glxcheck` and `dive`. Finally `scripts/desktop-smoke.py` boots the desktop with 1024 MB RAM, starts `kelp-startx`, verifies Xorg/IceWM/KelpAurora/underterm, the new tools/GUI and a GLX context, and runs a non-root X11 smoke test; `scripts/flatpak-smoke.py` boots the live ISO, serves the fresh repository to the guest over QEMU user networking, installs the opt-in `flatpak` stack with `dive`, and runs the Flatpak/bubblewrap CLI and a real bwrap sandbox. Both are currently `continue-on-error` in the workflow so their logs are reported without blocking package publication.
+3. **packages** — builds the Rust binaries, the kernel and every recipe (with a `ccache` cache for C/C++ objects), then uploads `build/bin`, `build/repo` and the kernel image.
+4. **iso** — installs the live rootfs from the fresh repository with `dive` (`kelp-base`, `kernel`, `fastfetch`, `kelp-desktop`), checks that dev-only and opt-in packages are absent, builds the initramfs and Limine ISO, smoke-boots it in QEMU with 512 MB RAM on both BIOS and UEFI, and runs the BIOS install-and-reboot test. It then runs the X11 desktop (1024 MB) and opt-in Flatpak smoke tests as non-blocking steps while they stabilize.
 5. On pushes to `main`, the binary repository is merged into the `pkg-repo` branch with `scripts/merge-repo.py`, preserving separately built packages such as Firefox.
 
 The separate [`.github/workflows/firefox.yml`](.github/workflows/firefox.yml) workflow builds Firefox ESR from source and merges the resulting `.prg` into `pkg-repo`.
 
-## Project pulse
+## Contributing
 
-<div align="center">
-  <p>
-    <a href="https://github.com/monoyuh/kelp/stargazers"><img src="https://img.shields.io/github/stars/monoyuh/kelp?style=for-the-badge&labelColor=0b201a&color=1f9d6b&logo=github" alt="GitHub stars"></a>
-    <a href="https://github.com/monoyuh/kelp/forks"><img src="https://img.shields.io/github/forks/monoyuh/kelp?style=for-the-badge&labelColor=0b201a&color=1f9d6b" alt="GitHub forks"></a>
-    <a href="https://github.com/monoyuh/kelp/graphs/contributors"><img src="https://img.shields.io/github/contributors/monoyuh/kelp?style=for-the-badge&labelColor=0b201a&color=1f9d6b" alt="Contributors"></a>
-    <a href="https://github.com/monoyuh/kelp/issues"><img src="https://img.shields.io/github/issues/monoyuh/kelp?style=for-the-badge&labelColor=0b201a&color=1f9d6b" alt="Open issues"></a>
-  </p>
-  <a href="https://github.com/monoyuh">
-    <img src="https://github-profile-summary-cards.vercel.app/api/cards/profile-details?username=monoyuh&theme=github_dark" alt="monoyuh GitHub profile summary" width="82%">
-  </a>
-  <br><br>
-  <a href="https://github.com/monoyuh/kelp/commits/main">
-    <img src="https://github-readme-activity-graph.vercel.app/graph?username=monoyuh&theme=github-compact&hide_border=true&custom_title=Kelp%20Linux%20activity%20(monoyuh)" alt="Kelp Linux activity graph" width="92%">
-  </a>
-</div>
+Kelp is a small, active project and contributions are welcome — bug reports, hardware test results, documentation fixes, package recipes and code.
+
+- **Bugs and ideas:** open an issue at [monoyuh/kelp/issues](https://github.com/monoyuh/kelp/issues) or a pull request against `main`. For bugs, include the ISO or package version, your hardware and the relevant logs.
+- **Before sending a PR:** run `cargo test --workspace --locked`. CI also checks the build and boot shell scripts and the Python helpers; keep changes consistent with the surrounding recipes and scripts.
+- **Packages:** each package is `packages/<name>/meta.env` plus `build.sh`; see [docs/packaging.md](docs/packaging.md). Pin sources in `config/versions.env`, add checksums to `config/sources.sha256`, add the package to `ALL_PACKAGES` in dependency order, and test it with `./scripts/build-packages.sh <name>` plus `dive --root /tmp/test-root --repo build/repo add <name>`.
+- **Where help is useful:** the unchecked items in [ROADMAP.md](ROADMAP.md) — for example wireless setup, a network manager, the self-hosted Rust toolchain, Intel/NVIDIA drivers, Vulkan, audio, Wine/32-bit multilib, installer follow-ups and an automated hardware test matrix — and real-hardware reports on Haswell-era and other modest x86-64-v3 machines.
 
 ## Repository layout
 
@@ -257,7 +306,7 @@ docs/             architecture notes, packaging guide, desktop/Flatpak docs, ass
 ROADMAP.md        what comes after the base system
 ```
 
-## Docs
+## Documentation
 
 - [Architecture](docs/architecture.md) — build pipeline, init, installer, `dive` internals
 - [Packaging](docs/packaging.md) — writing recipes, building `.prg` packages and mirroring `pkg-repo`
