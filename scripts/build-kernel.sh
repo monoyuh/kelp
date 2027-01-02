@@ -87,7 +87,7 @@ if [ "${REBUILD_KERNEL:-0}" = "1" ] || [ ! -f "$KERNEL_OUT/vmlinuz-linux" ]; the
     make -C "$SRC" ARCH=x86_64 \
         CC="$TOOLCHAIN/bin/$TARGET-gcc" \
         INSTALL_MOD_PATH="$KERNEL_OUT/modules" \
-        INSTALL_MOD_STRIP=1 \
+        INSTALL_MOD_STRIP=--strip-unneeded \
         DEPMOD=depmod \
         modules_install >/dev/null
 
