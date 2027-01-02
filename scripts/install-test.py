@@ -232,7 +232,7 @@ def main() -> int:
         "kelp-zram status\n"
         "printf 'swappiness='; cat /proc/sys/vm/swappiness\n"
         "printf 'thp='; cat /sys/kernel/mm/transparent_hugepage/enabled\n"
-        "printf 'split_lock_mitigate='; cat /proc/sys/kernel/split_lock_mitigate\n"
+        "if [ -e /proc/sys/kernel/split_lock_mitigate ]; then printf 'split_lock_mitigate=%s\\n' \"$(cat /proc/sys/kernel/split_lock_mitigate)\"; else printf 'split_lock_mitigate=%s\\n' compiled-out; fi\n"
         "test -x /usr/bin/kelp-perf && test -x /usr/bin/kelp-zram && test -x /usr/bin/kelp-bench && test -x /usr/bin/kelp-install-gui && echo __TOOLS_OK__\n"
         "test -s /usr/share/icewm/themes/KelpAurora/default.theme && test -s /root/.icewm/theme && test -s /root/.icewm/keys && echo __ROOT_RICE_OK__\n"
         "dive list > /tmp/dive-list.txt\n"
@@ -278,7 +278,7 @@ def main() -> int:
         ("swappiness      : 100", "performance swappiness status"),
         ("swappiness=100", "installed swappiness=100"),
         ("thp=[always]", "installed transparent hugepages always"),
-        ("split_lock_mitigate=0", "installed split-lock mitigation disabled"),
+        ("split_lock_mitigate=compiled-out", "installed split-lock/bus-lock detection compiled out"),
         ("Kelp zram swap", "installed zram status"),
         ("__TOOLS_OK__", "perf/zram/bench/GUI tools installed"),
         ("__ROOT_RICE_OK__", "root KelpAurora rice installed"),

@@ -75,7 +75,7 @@ Kelp is a from-scratch Linux distribution — not Arch, not Alpine, not a respin
 | Graphics | AMDGPU (Polaris firmware included) or fbdev/software fallback; Intel `i915` and NVIDIA `nouveau` are disabled |
 | Network | `kelp-netd`/`kelp-net` manage hotplug DHCP on wired, USB-tethered and wireless NICs; Intel Wi-Fi firmware (`linux-firmware-iwlwifi`) and `wpa_supplicant` ship in the single live image |
 
-**Not here yet:** non-Intel Wi-Fi drivers and Wi-Fi 8/SC2 coverage, Wine/Proton and 32-bit multilib, PulseAudio/PipeWire in the base image (the base is ALSA-only; both are available as opt-in packages), Vulkan/RADV and hardware video acceleration, Intel/NVIDIA GPU drivers, and disk encryption. See [ROADMAP.md](ROADMAP.md).
+**Not here yet:** non-Intel Wi-Fi drivers and Wi-Fi 8/SC2 coverage, Wine/Proton and 32-bit multilib, PulseAudio/PipeWire in the base image (the base is ALSA-only; both are available as opt-in packages), hardware video acceleration (VA-API), Intel/NVIDIA GPU drivers, and disk encryption. See [ROADMAP.md](ROADMAP.md).
 
 ## Quick start
 
@@ -188,9 +188,9 @@ Packages ship runtime files only: since Kelp has no compiler on target, `scripts
 | | |
 |---|---|
 | **Base layer** | `glibc` 2.44 (runtime and loader), `gcc-runtime`, `busybox` 1.38 (`ash`, coreutils, `getty`, `ip`, `vi`, `mke2fs`, `fdisk`, `wget`, …), `nano` + `ncurses`, the Rust tools (`dive`, `kelp-init`, `kelp-install`, `kelp-netd`/`kelp-net`), `limine`, the `kernel` with AMDGPU Polaris 10/11/12 firmware, and `kelp-base` (boot scripts, service definitions, `udhcpc.script`, `kelp-perf`/`kelp-zram`/`kelp-bench`) |
-| **Live image extras** | `fastfetch`, `kelp-desktop` (Xorg 26.1, evdev/fbdev input drivers, `xinit`/`kelp-startx`, IceWM 4.2.0 with the KelpAurora theme, `underterm` 1.8.0, DejaVu fonts, `xkeyboard-config`, `glxcheck`, `kelp-install-gui`, Mesa 26.3.3 with radeonsi/ACO plus softpipe fallback, X11 GLX/EGL/GBM, no libglvnd or Vulkan, and their runtime X11/Mesa dependency tree) and Intel Wi-Fi support (`linux-firmware-iwlwifi`, `wpa_supplicant`, `libnl`) |
+| **Live image extras** | `fastfetch`, `kelp-desktop` (Xorg 26.1, evdev/fbdev input drivers, `xinit`/`kelp-startx`, IceWM 4.2.0 with the KelpAurora theme, `underterm` 1.8.0, DejaVu fonts, `xkeyboard-config`, `glxcheck`, `kelp-install-gui`, Mesa 26.3.3 with radeonsi/ACO, RADV/ACO 64-bit Vulkan plus softpipe fallback, X11 GLX/EGL/GBM, no libglvnd, the Khronos Vulkan loader with X11/XCB WSI, and their runtime X11/Mesa/Vulkan dependency tree) and Intel Wi-Fi support (`linux-firmware-iwlwifi`, `wpa_supplicant`, `libnl`) |
 
-Header-only build packages (`xorgproto`, `xcb-proto`, `xtrans`) and opt-in packages are never installed into the live rootfs; `xorgproto` and `xtrans` are build-only and keep publishing their full staged headers for build-time consumers.
+Header-only build packages (`xorgproto`, `xcb-proto`, `xtrans`, `vulkan-headers`) and opt-in packages are never installed into the live rootfs; `xorgproto`, `xtrans` and `vulkan-headers` are build-only and keep publishing their full staged headers/CMake package for build-time consumers.
 
 ### Wi-Fi packages
 
@@ -289,7 +289,7 @@ The desktop is **IceWM** on Xorg 26.1 with **underterm** as the default terminal
 
 - `kelp-startx` is the supported session entry point. Since Xorg is built without udev, it generates a per-session evdev input config from sysfs, waits briefly for the background AMD GPU probe on AMD machines, selects the modesetting driver on an amdgpu-bound DRM card (otherwise the first DRM card, or fbdev fallback), exports the underterm defaults, and runs `startx`. Bare `startx` starts Xorg without that generated input configuration.
 - IceWM runs the colors-only **KelpAurora** theme with taskbar monitor applets off by default. Its startup hook opens `underterm` running `fastfetch`, then leaves an interactive shell; its menu and keys expose the installer (`Super+i`), `kelp-perf status` (`Super+p`), `kelp-bench` (`Super+b`), `kelp-zram status` (`Super+z`), and `underterm` (`Super+Enter` or `Ctrl+Alt+t`).
-- Mesa 26.3.3 provides radeonsi (ACO, no LLVM) and softpipe, X11 GLX/EGL/GBM, without libglvnd or Vulkan. `glxcheck` opens a GLX context and prints the renderer so rendering can be verified without a full benchmark.
+- Mesa 26.3.3 provides radeonsi (ACO, no LLVM), 64-bit RADV (ACO-only Vulkan on AMD GPUs, `libvulkan_radeon.so` + `radeon_icd.x86_64.json`) and softpipe, X11 GLX/EGL/GBM, without libglvnd. The Khronos `vulkan-loader` (`libvulkan.so.1`) is built with X11/XCB WSI and discovers RADV through `/usr/share/vulkan/icd.d`. Mesa's shader cache is zstd-compressed with a 4 GiB default cap (`MESA_SHADER_CACHE_MAX_SIZE` overrides it at runtime). `glxcheck` opens a GLX context and prints the renderer so rendering can be verified without a full benchmark.
 - Optional `dmenu` and `rofi` launcher packages are published but not installed; see [docs/launchers.md](docs/launchers.md). `firefox` is likewise opt-in.
 
 The filesystem layout is traditional FHS, not merged-`/usr`: real `/bin`, `/sbin`, `/lib64`, `/usr/lib`. On x86-64 glibc puts the runtime shared objects and `ld-linux-x86-64.so.2` in `/lib64` and development files (`crt*.o`, `libc.so` scripts, headers) in `/usr/lib` and `/usr/include` in the build sysroot; `.prg` packages strip those development files at pack time and ship runtime files only.
@@ -327,7 +327,7 @@ Kelp is a small, active project and contributions are welcome — bug reports, h
 - **Bugs and ideas:** open an issue at [monoyuh/kelp/issues](https://github.com/monoyuh/kelp/issues) or a pull request against `main`. For bugs, include the ISO or package version, your hardware and the relevant logs.
 - **Before sending a PR:** run `cargo test --workspace --locked`. CI also checks the build and boot shell scripts and the Python helpers; keep changes consistent with the surrounding recipes and scripts.
 - **Packages:** each package is `packages/<name>/meta.env` plus `build.sh`; see [docs/packaging.md](docs/packaging.md). Pin sources in `config/versions.env`, add checksums to `config/sources.sha256`, add the package to `ALL_PACKAGES` in dependency order, and test it with `./scripts/build-packages.sh <name>` plus `dive --root /tmp/test-root --repo build/repo add <name>`.
-- **Where help is useful:** the unchecked items in [ROADMAP.md](ROADMAP.md) — for example non-Intel Wi-Fi support, the self-hosted Rust toolchain, Intel/NVIDIA drivers, Vulkan, audio, Wine/32-bit multilib, installer follow-ups and an automated hardware test matrix — and real-hardware reports on Haswell-era and other modest x86-64-v3 machines.
+- **Where help is useful:** the unchecked items in [ROADMAP.md](ROADMAP.md) — for example non-Intel Wi-Fi support, the self-hosted Rust toolchain, Intel/NVIDIA drivers, 32-bit Vulkan, hardware video acceleration, audio, Wine/32-bit multilib, installer follow-ups and an automated hardware test matrix — and real-hardware reports on Haswell-era and other modest x86-64-v3 machines.
 
 ## Repository layout
 

@@ -46,6 +46,7 @@ ALL_PACKAGES=(glibc gcc-runtime busybox limine linux-firmware-amdgpu \
     libXfixes imlib2 libXcursor libXrandr libXinerama libXcomposite libXdamage \
     libXi libICE libSM libXpm libXft libfontenc libXt libXmu libxkbfile \
     underterm icewm libXfont2 libelf libdrm libxshmfence libXxf86vm \
+    vulkan-headers vulkan-loader \
     mesa libepoxy libpciaccess libevdev libxcvt mtdev pixman glxcheck \
     \
     lib32-glibc lib32-gcc-runtime \

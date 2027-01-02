@@ -106,6 +106,15 @@ export KELP_CARGO_HOST_LD_CXX=g++
 export KELP_CARGO_HOST_LDFLAGS=
 
 
+# Kelp's cross GCC already defaults to the x86-64-v3 (Haswell) baseline, but
+# rustc's x86_64-unknown-linux-gnu target still defaults to baseline x86-64
+# (SSE2). Firefox's Rust crates (style, layout, WebRender, XPCOM glue) are a
+# large share of the browser, so build them for the same AVX2/FMA/BMI2 floor
+# the rest of Kelp requires. rust.mk appends this environment RUSTFLAGS to
+# target recipes only; host build-script/proc-macro recipes override it, so
+# host tools stay portable to the build machine.
+export RUSTFLAGS="${RUSTFLAGS:-} -C target-cpu=$X86_64_LEVEL"
+
 OBJ="$SRC/obj-kelp"
 rm -rf "$OBJ"
 MOZCONFIG="$WORK/firefox-mozconfig"

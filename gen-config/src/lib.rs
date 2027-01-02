@@ -117,6 +117,12 @@ pub const SETTINGS: &[Setting] = &[
     // the other hardening features it is off for speed.
     Setting::Disable("CONFIG_X86_KERNEL_IBT"),
     Setting::Disable("CONFIG_X86_USER_SHADOW_STACK"),
+    // Split/bus-lock detection installs a #AC trap handler and programs
+    // MSR_TEST_CTRL on CPUs that advertise the feature, even in warn mode.
+    // Compile it out instead of only disabling it via the boot cmdline, so
+    // unaligned atomic accesses never take the #AC path and the sysctl and
+    // per-CPU setup code disappear.
+    Setting::Disable("CONFIG_X86_BUS_LOCK_DETECT"),
     Setting::Disable("CONFIG_STACKPROTECTOR"),
     Setting::Disable("CONFIG_STACKPROTECTOR_REGULAR"),
     Setting::Disable("CONFIG_STACKPROTECTOR_STRONG"),
@@ -532,7 +538,7 @@ mod tests {
             assert!(!symbol.contains('='), "bad symbol: {symbol}");
             assert!(names.insert(*symbol), "duplicate symbol: {symbol}");
         }
-        assert_eq!(SETTINGS.len(), 260);
+        assert_eq!(SETTINGS.len(), 261);
     }
 
     //[test]
@@ -549,6 +555,7 @@ mod tests {
         assert!(SETTINGS.contains(&Setting::Module("CONFIG_IWLWIFI")));
         assert!(SETTINGS.contains(&Setting::Disable("CONFIG_SND_SEQUENCER")));
         assert!(SETTINGS.contains(&Setting::Disable("CONFIG_SND_HDA_HWDEP")));
+        assert!(SETTINGS.contains(&Setting::Disable("CONFIG_X86_BUS_LOCK_DETECT")));
         assert!(SETTINGS.contains(&Setting::SetString("CONFIG_LOCALVERSION", "-kelp")));
     }
 }
