@@ -36,18 +36,39 @@ sets:
   `SCHED_AUTOGROUP`, `SCHED_HRTICK`, `SCHED_SMT`, `SCHED_MC`,
   `SCHED_MM_CID`, `UCLAMP_TASK`. `NO_HZ_IDLE` is kept (not
   `NO_HZ_FULL`, which needs explicit `nohz_full=` and otherwise adds
-  context-tracking overhead).
+  context-tracking overhead). `MQ_IOSCHED_DEADLINE` is enabled explicitly
+  (and Kyber disabled) because `kelp-perf` selects `mq-deadline` for
+  rotational disks. The kernel image is zstd-compressed
+  (`KERNEL_ZSTD`, gzip off) so it decompresses much faster at boot with the
+  host `zstd` already needed for the initramfs.
+- **CPU frequency**: the kernel default governor is `performance`
+  (`CPU_FREQ_DEFAULT_GOV_PERFORMANCE`), active from early boot before
+  `/etc/kelp/rc` runs `kelp-perf`; `schedutil` and `powersave` governors stay
+  built in so the `balanced` and `powersave` profiles still switch correctly.
+  The upstream defconfig's `userspace` default and unused `ondemand`
+  governor are disabled.
 - **Speed over hardening**: kernel `-O3`; CPU mitigations, page-table
-  isolation, retpoline, KASLR, stack protector, VMAP_STACK, hardened
-  usercopy, fortify, init-on-alloc/free, SLUB freelist hardening/randomization,
-  page-allocator shuffling, random kmalloc caches, list hardening, audit and
-  LSM/sysfs security are disabled; debug info, BTF, tracing, kprobes and
-  module signatures are stripped.
-- **Memory / I/O**: transparent hugepages `always`, multi-generational LRU
-  (`LRU_GEN_ENABLED`), CPU-partial SLUB, io_uring, FUSE passthrough and
-  FUSE io_uring, zram with the `ZRAM_BACKEND_ZSTD` compressor compiled in
-  (`ZRAM_DEF_COMP_ZSTD`), swap cache/zswap support (zswap left off by default
-  because zram already compresses swap).
+  isolation, retpoline, KASLR, CET/IBT and user shadow stacks, stack
+  protector, VMAP_STACK, hardened usercopy, fortify, init-on-alloc/free, SLUB
+  freelist hardening/randomization, page-allocator shuffling, random kmalloc
+  caches, list hardening, audit and LSM/sysfs security are disabled; debug
+  info, BTF, tracing, kprobes and module signatures are stripped. The kernel
+  stays generic x86-64: `X86_NATIVE_CPU` is explicitly disabled so the host
+  toolchain's `-march=native` support can never leak into the build.
+- **Memory / I/O**: transparent hugepages `always` plus read-only file THP
+  (`READ_ONLY_THP_FOR_FS`) so khugepaged can collapse executable/library
+  mappings, multi-generational LRU (`LRU_GEN_ENABLED`), CPU-partial SLUB,
+  io_uring, FUSE passthrough and FUSE io_uring, zram with the
+  `ZRAM_BACKEND_ZSTD` compressor compiled in (`ZRAM_DEF_COMP_ZSTD`), swap
+  cache/zswap support (zswap left off by default because zram already
+  compresses swap).
+- **Trimmed defconfig leftovers**: accounting and profiling hooks that the
+  upstream defconfig leaves on (`SCHEDSTATS`, `TASKSTATS` and its delay/IO
+  accounting children, `BSD_PROCESS_ACCT`, `PROFILING`, `KEXEC`/`KEXEC_FILE`,
+  `PSI`, `CGROUP_DEBUG`, `PM_DEBUG`/`PM_TRACE_RTC`) are disabled, as are
+  unused `NETFILTER` and NFS/9p clients. Besides removing scheduler/syscall
+  hooks this also makes the `CONFIG_KEYS` trim effective: `NFS_V4` used to
+  select `KEYS` back on.
 - **Networking**: BBR and `fq` are compiled in and selected as the defaults
   (`TCP_CONG_BBR`, `DEFAULT_BBR`, `NET_SCH_FQ`, `DEFAULT_FQ`), not modules,
   so they work without automatic module loading in the live image.
@@ -56,7 +77,8 @@ sets:
   framebuffer console, virtio, common wired NICs (e1000/e1000e/igb/igc/r8169/
   USB Ethernet) built in, wireless (cfg80211/mac80211) and HDA/USB audio as
   modules. `DRM_AMDGPU` is a module with Display Core enabled and is probed
-  by `/etc/kelp/rc` after the root filesystem and Polaris firmware are
+  in the background by `/etc/kelp/hw-probe.sh` (launched from
+  `/etc/kelp/rc`) once the root filesystem and Polaris firmware are
   available; Intel and NVIDIA GPU drivers remain disabled. The tiny QEMU/KVM
   DRM drivers (`DRM_BOCHS`, `DRM_VIRTIO_GPU`) are built in so VMs get a real
   `/dev/dri/card0` and the Xorg modesetting driver. USB HID, xHCI/EHCI/OHCI/
@@ -75,6 +97,19 @@ preempt=full mitigations=off nokaslr nowatchdog
 flags turn off the mitigations the kernel left compiled in and remove the
 watchdog overhead. Serial consoles use `console=ttyS0,115200`; the live ISO
 also gets `rdinit=/sbin/init`.
+
+## Boot hardware probe
+
+`/etc/kelp/rc` stays synchronous only for fast local setup (performance
+profile, zram swap, loopback, first `dev-perms.sh --once` pass). It then
+launches `/etc/kelp/hw-probe.sh` in the background. That script modprobes the
+HDA/USB audio modules and, on AMD PCI display hardware, `amdgpu`, waits up to
+15 s for an amdgpu-bound DRM card, relaxes device permissions with
+`dev-perms.sh --once`, and writes `/run/kelp-hw-probe.done`. The console
+getty, wired DHCP and the dev-perms poller therefore start immediately even
+when GPU firmware reads are slow on a spinning disk. `kelp-startx` waits
+(bounded to 10 s) for amdgpu or the done marker before choosing a DRM card,
+so X still binds to amdgpu instead of simpledrm.
 
 ## Runtime tuning (`kelp-perf`, `kelp-zram`, `kelp-bench`)
 
@@ -105,15 +140,17 @@ values. The performance profile applies the conservative set below:
 | `net/ipv4/tcp_fastopen` | `3` | client + server TCP Fast Open where supported |
 | `net/core/somaxconn` | `4096` | accept queue headroom |
 | `net/core/netdev_max_backlog` | `5000` | packet backlog headroom |
-| CPU `scaling_governor` / EPP | `performance` | full clocks where firmware exposes it |
-| block `queue/scheduler` | `none` (non-rotational), `mq-deadline` (rotational) | cut I/O scheduling overhead; skipped for devices without an elevator |
+| CPU `scaling_governor` / EPP | `performance` | full clocks where firmware exposes it (also the kernel default) |
+| block `queue/scheduler` | `none` (non-rotational), `mq-deadline` (rotational) | cut I/O scheduling overhead; `mq-deadline` is built in explicitly, skipped for devices without an elevator |
 | block `read_ahead_kb` | `128` (SSD), `512` (HDD) | modest sequential readahead |
 
 The earlier oversized TCP buffers, inotify limits, watermark/compaction and
 queue micro-tuning knobs were dropped after review: they were redundant with
 the compiled-in defaults or too risky across kernels and storage devices.
 `balanced` lowers swappiness/writeback aggressiveness and uses `schedutil`,
-while `powersave` uses `powersave`/power EPP and `madvise` THP.
+while `powersave` uses `powersave`/power EPP and `madvise` THP. All three
+governors used by the profiles (`performance`, `schedutil`, `powersave`) are
+compiled into the kernel.
 
 zram swap (`zstd`, 50% of RAM capped at 4 GiB) is managed by
 `/usr/bin/kelp-zram` (called as `kelp-zram start` from `/etc/kelp/rc`) using
