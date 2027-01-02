@@ -6,7 +6,7 @@
 set -euo pipefail
 source "$ROOT/scripts/lib.sh"
 
-DEPS_PKGS=(zlib expat xorgproto xtrans libXau libXdmcp xcb-proto libxcb
+DEPS_PKGS=(zlib zstd expat xorgproto xtrans libXau libXdmcp xcb-proto libxcb
     libX11 libXext libXfixes libXxf86vm libxshmfence libdrm libelf mesa)
 DEPS="$WORK/glxcheck-deps"
 stage_deps_prefix "$DEPS" "${DEPS_PKGS[@]}"
