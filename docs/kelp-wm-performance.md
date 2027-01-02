@@ -27,9 +27,12 @@ short version:
 ## What keeps the WM responsive
 
 - **The X server does the window work.** Window move/resize/configure/map
-  are plain X11 requests; there is no compositor, no off-screen pixmap per
-  frame and no animation timer. Minimize, restore, workspace switch and
-  window changes are immediate.
+  are plain X11 requests; there is no compositor and no off-screen pixmap
+  per frame. **There is no animation system or animation stub anywhere in
+  Kelp WM, and none is planned:** minimize is a direct iconify
+  (`IconicState` / unmap) and restore is a direct map, with no intermediate
+  frames, timers, shape tweening or `animateIconify`-style theme option.
+  Minimize, restore, workspace switch and window changes are immediate.
 - **Non-blocking event loop.** `YXApplication::handleXEvents()` drains at
   most 128 queued events per pass and issues a single `XFlush()` per
   non-empty batch, then returns to the poll loop so timers, keyboard input
@@ -235,6 +238,12 @@ guest-only share.
 - Client `xdotool`-style resize/move requests are applied (500x300 client
   moved to 300,200 ended at 500x300 absolute +302,+226) and the frame
   title bar/buttons follow.
+- Minimize and restore are immediate: a `WM_CHANGE_STATE` `IconicState`
+  request switched the client from `IsViewable`/`Normal` to
+  `IsUnMapped`/`Iconic` (active window cleared, geometry unchanged) and an
+  EWMH `_NET_ACTIVE_WINDOW` request mapped it back to
+  `IsViewable`/`Normal` and active again; no intermediate animation frames
+  exist in the WM to run.
 - Alt-Tab opens the switcher, cycles focus live, and commits on Alt
   release; the EWMH stacking list matches the top window afterwards.
 - No PNG/icon/font warnings are logged with only the minimal runtime data

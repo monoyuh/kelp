@@ -133,8 +133,9 @@ general use.
 
 Decision: the shipped desktop is **Kelp WM** (a stripped, pure-X11 fork of
 IceWM 4.2.0) on X11 — lightweight, familiar and far below the RAM budget,
-with no compositor, animations, Xft or Wayland requirement. No KDE/Qt
-desktop stack.
+with no compositor, no animation system or animation stub (minimize and
+restore are direct iconify/map operations, not animations), no Xft or
+Wayland requirement. No KDE/Qt desktop stack.
 
 - [x] AMDGPU kernel module + Polaris firmware package, loaded by
       `/etc/kelp/rc`; Mesa 26.3.3 with radeonsi/ACO plus softpipe fallback

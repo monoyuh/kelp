@@ -64,7 +64,9 @@ Staged with pinned checksums under `packages/` and enabled in
   Xlib, Xext (SHAPE) and Xpm (XPM icons cached as pixmaps) plus libstdc++:
   no Xft/fontconfig/freetype, XRender/XComposite/XDamage/XFixes/Xcursor,
   XRandR/Xinerama, Imlib2/gdk-pixbuf, session manager, NLS or sound. Titles
-  use the X server's core fonts, rendering is instant (no animations), the
+  use the X server's core fonts, rendering is instant (there is no
+  animation system, animation option or animation stub; minimize and
+  restore are direct iconify/map operations), the
   event loop batches X events with one flush, and the WM raises its own
   scheduling priority (SCHED_RR when permitted, else nice -10). The runtime
   data (XPM theme, icons, taskbar art, default configs) is vendored under
