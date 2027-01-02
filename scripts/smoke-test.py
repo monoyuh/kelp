@@ -137,6 +137,8 @@ def main() -> int:
         "kelp-perf status\n"
         "kelp-zram status\n"
         "for c in kelp-perf kelp-zram kelp-bench kelp-install-gui; do printf '%s: ' \"$c\"; command -v \"$c\" || echo MISSING; done\n"
+        "test -x /etc/kelp/hw-probe.sh && echo __HW_PROBE_OK__\n"
+        "i=0; while [ $i -lt 15 ] && [ ! -e /run/kelp-hw-probe.done ]; do sleep 1; i=$((i+1)); done; [ -e /run/kelp-hw-probe.done ] && echo __HW_PROBE_DONE__\n"
         "for c in flatpak firefox dmenu rofi; do command -v \"$c\" >/dev/null 2>&1 && echo '__OPT''IONAL_PRESENT__' \"$c\"; done\n"
         "dive list\n"
         "cat /proc/swaps\n"
@@ -196,6 +198,8 @@ def main() -> int:
         ("/usr/bin/kelp-zram", "kelp-zram installed"),
         ("/usr/bin/kelp-bench", "kelp-bench installed"),
         ("/usr/bin/kelp-install-gui", "kelp-install-gui installed"),
+        ("__HW_PROBE_OK__", "hw-probe script installed"),
+        ("__HW_PROBE_DONE__", "background hardware probe completed"),
         ("glibc", "glibc installed"),
         ("busybox", "busybox installed"),
         ("kelp-init", "kelp-init installed"),

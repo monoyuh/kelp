@@ -189,12 +189,14 @@ The kernel builds **`amdgpu` as a module** (`CONFIG_DRM_AMDGPU=m`,
 `CONFIG_DRM_AMD_DC=y`, `CONFIG_FW_LOADER=y`), while `CONFIG_DRM_I915` and
 `CONFIG_DRM_NOUVEAU` stay disabled. Built-in probing would run before the
 root filesystem and `/lib/firmware/amdgpu` are available on installed systems
-that have no initramfs, so `/etc/kelp/rc` detects an AMD PCI display device
-(`vendor 0x1002`, class `0x03*`), runs `modprobe amdgpu`, waits up to 15
-seconds for the amdgpu-bound `/dev/dri/card*` node (which may not be card0
-when simpledrm or bochs already owns card0), and then chmods
-DRM/render/VT/input/ALSA/fbdev nodes; every step is best-effort and never
-blocks boot.
+that have no initramfs, so `/etc/kelp/rc` launches
+`/etc/kelp/hw-probe.sh` in the background. It detects an AMD PCI display
+device (`vendor 0x1002`, class `0x03*`), runs `modprobe amdgpu`, waits up to
+15 seconds for the amdgpu-bound `/dev/dri/card*` node (which may not be card0
+when simpledrm or bochs already owns card0), chmods
+DRM/render/VT/input/ALSA/fbdev nodes, and writes `/run/kelp-hw-probe.done`;
+every step is best-effort and never blocks boot. `kelp-startx` waits briefly
+(up to 10 s) for amdgpu or the done marker before choosing a DRM card.
 
 `linux-firmware-amdgpu` pins the 62 Polaris 10/11/12 blobs from linux-firmware
 tag `20261224` at commit `943d364590d7e386d99efb75146b21bb4b91beaa` (verified

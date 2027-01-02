@@ -242,6 +242,8 @@ def main() -> int:
         "find /usr/lib/modules/$(uname -r) -name 'amdgpu.ko*' | grep -q . && echo __AMDGPU_MODULE__\n"
         "grep -q 'amdgpu.ko' /lib/modules/$(uname -r)/modules.dep 2>/dev/null && echo __AMDGPU_DEPMOD__\n"
         "test -x /usr/bin/Xorg && test -x /usr/bin/kelp-startx && test -x /usr/bin/glxcheck && echo __X11_DESKTOP__\n"
+        "test -x /etc/kelp/hw-probe.sh && echo __HW_PROBE_OK__\n"
+        "i=0; while [ $i -lt 15 ] && [ ! -e /run/kelp-hw-probe.done ]; do sleep 1; i=$((i+1)); done; [ -e /run/kelp-hw-probe.done ] && echo __HW_PROBE_DONE__\n"
         "echo __TEST_DONE__\n"
     )
     ok, out, err = run_vm(boot_extra, check_script, 180, 90, login=("root", "testroot"))
@@ -279,6 +281,8 @@ def main() -> int:
         ("__AMDGPU_MODULE__", "AMDGPU kernel module installed"),
         ("__AMDGPU_DEPMOD__", "AMDGPU module in /lib/modules modules.dep"),
         ("__X11_DESKTOP__", "Xorg/kelp-startx/glxcheck installed"),
+        ("__HW_PROBE_OK__", "hw-probe script installed"),
+        ("__HW_PROBE_DONE__", "background hardware probe completed"),
     ]
     if not relaxed:
         checks.extend(

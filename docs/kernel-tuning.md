@@ -70,7 +70,9 @@ sets:
   `PSI`, `CGROUP_DEBUG`, `PM_DEBUG`/`PM_TRACE_RTC`) are disabled, as are
   unused `NETFILTER` and NFS/9p clients. Besides removing scheduler/syscall
   hooks this also makes the `CONFIG_KEYS` trim effective: `NFS_V4` used to
-  select `KEYS` back on.
+  select `KEYS` back on. The ALSA MIDI sequencer/dummy client, hrtimer timer
+  backend and HD-audio debug hwdep interface are trimmed too; PCM playback
+  and capture are unaffected.
 - **Networking**: BBR and `fq` are compiled in and selected as the defaults
   (`TCP_CONG_BBR`, `DEFAULT_BBR`, `NET_SCH_FQ`, `DEFAULT_FQ`), not modules,
   so they work without automatic module loading in the live image.

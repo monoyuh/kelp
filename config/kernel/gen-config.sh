@@ -337,6 +337,12 @@ disable CONFIG_NET_9P
 disable CONFIG_NET_9P_VIRTIO
 disable CONFIG_9P_FS
 disable CONFIG_NETFILTER
+# ALSA playback/capture does not need the MIDI sequencer, its dummy client,
+# the hrtimer timer backend or the HD-audio debug hwdep interface.
+disable CONFIG_SND_SEQUENCER
+disable CONFIG_SND_SEQ_DUMMY
+disable CONFIG_SND_HRTIMER
+disable CONFIG_SND_HDA_HWDEP
 disable CONFIG_FTRACE
 disable CONFIG_TRACING
 disable CONFIG_KPROBES
