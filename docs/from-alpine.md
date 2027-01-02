@@ -79,7 +79,8 @@ binary repository and an experimental `kelp-install` disk installer with
 root/user password setup plus the small X11 `kelp-install-gui` front end.
 The single live ISO (and installed copy) includes the X11/IceWM desktop
 with the KelpAurora theme, `underterm`, Mesa/GLX, AMDGPU Polaris firmware,
-and Intel Wi-Fi firmware with `wpa_supplicant`/`libnl`; the `kelp-netd`/
+Intel and TP-Link Archer T3U Plus RTL8822BU Wi-Fi firmware with
+`wpa_supplicant`/`libnl`; the `kelp-netd`/
 `kelp-net` network manager handles hotplug DHCP on wired, USB-tethered and
 wireless NICs (through `wpa_supplicant`), plus `kelp-perf` profiles,
 `kelp-zram` and `kelp-bench`; `nano` is included and `ca-certificates` is
@@ -88,7 +89,8 @@ launchers, Firefox ESR, Doom, the audio stack (PulseAudio/PipeWire/WirePlumber/
 pavucontrol) and tools (btop/afetch/hyfetch/cava/VSCodium) packages. The
 base image remains ALSA-only; the audio stack is opt-in and started manually
 (see [audio-stack.md](audio-stack.md) and [tools.md](tools.md)). Still
-missing: non-Intel Wi-Fi drivers, PipeWire/PulseAudio in the base image,
+missing: Wi-Fi drivers beyond the bundled Intel and RTL8822BU adapters,
+PipeWire/PulseAudio in the base image,
 Wine, 32-bit multilib (64-bit Vulkan/RADV is included) and VA-API. See
 [../ROADMAP.md](../ROADMAP.md); packages are added as recipes and built in CI
 like the base ones.

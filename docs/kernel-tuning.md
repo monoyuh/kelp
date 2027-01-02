@@ -84,9 +84,10 @@ starts from the upstream x86-64 defconfig and sets:
 - **Compatibility**: `NTSYNC` for Wine/Proton, cgroup v2, namespaces,
   seccomp, overlayfs, ext4/VFAT/ISO9660/squashfs/tmpfs, EFI/VESA/simpledrm
   framebuffer console, virtio, common wired NICs (e1000/e1000e/igb/igc/r8169/
-  USB Ethernet) built in, and HDA/USB audio plus the Intel Wi-Fi stack
-  (`cfg80211`, `mac80211`, `iwlwifi`, `iwlmvm`, `iwlmld`, `iwldvm`) as
-  modules. `DRM_AMDGPU` is a module with Display Core enabled and is probed
+  USB Ethernet) built in, and HDA/USB audio plus Intel and Realtek Wi-Fi
+  stacks as modules (`cfg80211`, `mac80211`, `iwlwifi`, `iwlmvm`, `iwlmld`,
+  `iwldvm`, `rtw88_core`, `rtw88_usb`, `rtw88_8822b`, `rtw88_8822bu`).
+  `DRM_AMDGPU` is a module with Display Core enabled and is probed
   in the background by `/etc/kelp/hw-probe.sh` (launched from
   `/etc/kelp/rc`) once the root filesystem and Polaris firmware are
   available; Intel and NVIDIA GPU drivers remain disabled. The tiny QEMU/KVM
@@ -115,15 +116,15 @@ no `split_lock_detect=` flag to pass. Serial consoles use
 `/etc/kelp/rc` stays synchronous only for fast local setup (performance
 profile, zram swap, loopback, first `dev-perms.sh --once` pass). It then
 launches `/etc/kelp/hw-probe.sh` in the background. That script modprobes the
-HDA/USB audio modules and, only when an Intel wireless PCI device
-(`vendor` `0x8086`, class `0x028*`) is present and the
-`linux-firmware-iwlwifi` blobs exist under `/lib/firmware`, the
-`iwlwifi`/`iwlmvm`/`iwlmld`/`iwldvm` modules; on AMD PCI display hardware it
+HDA/USB audio modules and, when the corresponding firmware exists, Wi-Fi
+modules: the live-image RTL8822BU path loads `rtw88_8822bu`, while Intel
+`iwlwifi` modules are available when an Intel wireless PCI device
+(`vendor` `0x8086`, class `0x028*`) and `linux-firmware-iwlwifi` blobs exist;
+on AMD PCI display hardware it
 modprobes `amdgpu`, waits up to 15 s for an amdgpu-bound DRM card, relaxes
 device permissions with `dev-perms.sh --once`, and writes
-`/run/kelp-hw-probe.done`. The single live ISO and default install include
-the Intel firmware and modules, while machines without Intel Wi-Fi skip the
-probe and log no firmware errors. The console getty, wired DHCP and the
+`/run/kelp-hw-probe.done`. The live ISO and default install include Intel and
+RTL8822BU firmware. The console getty, wired DHCP and the
 dev-perms poller therefore start immediately even when GPU firmware reads
 are slow on a spinning disk. `dev-perms.sh` polls every second for the first
 30 seconds after boot, then every 5 seconds, and hw-probe.sh runs a final

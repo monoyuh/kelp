@@ -244,10 +244,11 @@ def main() -> int:
         "test -x /usr/bin/Xorg && test -x /usr/bin/kelp-startx && test -x /usr/bin/glxcheck && echo __X11_DESKTOP__\n"
         "test -x /etc/kelp/hw-probe.sh && echo __HW_PROBE_OK__\n"
         "i=0; while [ $i -lt 15 ] && [ ! -e /run/kelp-hw-probe.done ]; do sleep 1; i=$((i+1)); done; [ -e /run/kelp-hw-probe.done ] && echo __HW_PROBE_DONE__\n"
-        "for p in linux-firmware-iwlwifi wpa_supplicant libnl; do grep -q \"^$p \" /tmp/dive-list.txt && echo '__WIFI_''PKG__' \"$p\" || echo '__WIFI_''PKG_MISSING__' \"$p\"; done\n"
+        "for p in linux-firmware-iwlwifi linux-firmware-rtw88 wpa_supplicant libnl; do grep -q \"^$p \" /tmp/dive-list.txt && echo '__WIFI_''PKG__' \"$p\" || echo '__WIFI_''PKG_MISSING__' \"$p\"; done\n"
         "printf 'iwl-fw-count=%s\\n' \"$(ls /lib/firmware/iwlwifi-*.ucode /lib/firmware/iwlwifi-*.pnvm 2>/dev/null | wc -l)\"\n"
+        "test -s /lib/firmware/rtw88/rtw8822b_fw.bin && echo '__RTW_''FW__'\n"
         "test -x /usr/sbin/wpa_supplicant && test -x /usr/sbin/wpa_cli && test -x /usr/sbin/wpa_passphrase && test -f /etc/wpa_supplicant/wpa_supplicant.conf.example && echo '__WIFI_''WPA__'\n"
-        "for m in iwlwifi iwlmvm iwlmld iwldvm; do find /usr/lib/modules/$(uname -r) -name \"$m.ko*\" | grep -q . && echo '__WIFI_''MOD__' \"$m\" || echo '__WIFI_''MOD_MISSING__' \"$m\"; done\n"
+        "for m in iwlwifi iwlmvm iwlmld iwldvm rtw88_core rtw88_usb rtw88_8822b rtw88_8822bu; do find /usr/lib/modules/$(uname -r) -name \"$m.ko*\" | grep -q . && echo '__WIFI_''MOD__' \"$m\" || echo '__WIFI_''MOD_MISSING__' \"$m\"; done\n"
         "test -x /usr/bin/kelp-netd && test -x /usr/bin/kelp-net && test -x /etc/kelp/udhcpc.script && grep -q '/usr/bin/kelp-netd' /etc/kelp/services.toml && echo __NET_OK__\n"
         "echo __TEST_DONE__\n"
     )
@@ -289,14 +290,20 @@ def main() -> int:
         ("__HW_PROBE_OK__", "hw-probe script installed"),
         ("__HW_PROBE_DONE__", "background hardware probe completed"),
         ("__WIFI_PKG__ linux-firmware-iwlwifi", "Intel Wi-Fi firmware package installed"),
+        ("__WIFI_PKG__ linux-firmware-rtw88", "Realtek rtw88 firmware package installed"),
         ("__WIFI_PKG__ wpa_supplicant", "wpa_supplicant package installed"),
         ("__WIFI_PKG__ libnl", "libnl package installed"),
         ("iwl-fw-count=51", "Intel Wi-Fi firmware set installed"),
+        ("__RTW_FW__", "RTL8822BU firmware installed"),
         ("__WIFI_WPA__", "wpa_supplicant tools and example config installed"),
         ("__WIFI_MOD__ iwlwifi", "iwlwifi module installed"),
         ("__WIFI_MOD__ iwlmvm", "iwlmvm module installed"),
         ("__WIFI_MOD__ iwlmld", "iwlmld module installed"),
         ("__WIFI_MOD__ iwldvm", "iwldvm module installed"),
+        ("__WIFI_MOD__ rtw88_core", "rtw88 core module installed"),
+        ("__WIFI_MOD__ rtw88_usb", "rtw88 USB module installed"),
+        ("__WIFI_MOD__ rtw88_8822b", "rtw88 8822B chipset module installed"),
+        ("__WIFI_MOD__ rtw88_8822bu", "rtw88 8822BU USB module installed"),
         ("__NET_OK__", "kelp-netd/kelp-net/udhcpc.script installed and service wired"),
     ]
     if not relaxed:

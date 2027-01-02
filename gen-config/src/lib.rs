@@ -303,16 +303,18 @@ pub const SETTINGS: &[Setting] = &[
     Setting::Module("CONFIG_CFG80211"),
     Setting::Module("CONFIG_MAC80211"),
     Setting::Enable("CONFIG_WLAN"),
-    // Intel Wi-Fi ships in the live ISO: linux-firmware-iwlwifi provides the
-    // firmware and wpa_supplicant the userspace client. The iwlwifi family stays
-    // modular and /etc/kelp/hw-probe.sh loads it at boot only when an Intel
-    // wireless PCI device and the firmware blobs are present, so other machines
-    // never probe the driver.
+    // Keep Intel PCIe adapters supported alongside the bundled RTL8822BU
+    // USB adapter.
     Setting::Enable("CONFIG_WLAN_VENDOR_INTEL"),
     Setting::Module("CONFIG_IWLWIFI"),
     Setting::Module("CONFIG_IWLDVM"),
     Setting::Module("CONFIG_IWLMVM"),
     Setting::Module("CONFIG_IWLMLD"),
+    // The live image targets the TP-Link Archer T3U Plus (RTL8822BU USB).
+    // Keep the mainline rtw88 driver modular and load it after firmware is
+    // available, so unrelated machines do not probe it during early boot.
+    Setting::Enable("CONFIG_WLAN_VENDOR_REALTEK"),
+    Setting::Module("CONFIG_RTW88_8822BU"),
     // Wired NIC drivers are built in: the live initramfs has no udev/modprobe,
     // so otherwise `udhcpc -i eth0` would find no interface on real hardware.
     Setting::Enable("CONFIG_VIRTIO_NET"),
@@ -538,7 +540,7 @@ mod tests {
             assert!(!symbol.contains('='), "bad symbol: {symbol}");
             assert!(names.insert(*symbol), "duplicate symbol: {symbol}");
         }
-        assert_eq!(SETTINGS.len(), 261);
+        assert_eq!(SETTINGS.len(), 263);
     }
 
     //[test]
@@ -553,6 +555,8 @@ mod tests {
         assert!(SETTINGS.contains(&Setting::Enable("CONFIG_DRM_AMD_DC")));
         assert!(SETTINGS.contains(&Setting::Enable("CONFIG_NTSYNC")));
         assert!(SETTINGS.contains(&Setting::Module("CONFIG_IWLWIFI")));
+        assert!(SETTINGS.contains(&Setting::Enable("CONFIG_WLAN_VENDOR_REALTEK")));
+        assert!(SETTINGS.contains(&Setting::Module("CONFIG_RTW88_8822BU")));
         assert!(SETTINGS.contains(&Setting::Disable("CONFIG_SND_SEQUENCER")));
         assert!(SETTINGS.contains(&Setting::Disable("CONFIG_SND_HDA_HWDEP")));
         assert!(SETTINGS.contains(&Setting::Disable("CONFIG_X86_BUS_LOCK_DETECT")));

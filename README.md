@@ -48,7 +48,7 @@ Kelp is a from-scratch Linux distribution — not Arch, not Alpine, not a respin
 | **glibc, never musl** | Alpine is tiny and fast, but many proprietary and Wine/Proton binaries assume glibc. Kelp keeps the small footprint without a second libc or compatibility layer: ordinary glibc binaries run directly on the host. |
 | **Binary packages built in CI** | `dive` installs zstd `.prg` archives from a static repository, resolves dependencies and unpacks in-process — no `tar`/`gzip` subprocesses, no daemon, no lock files, and no checksum hashing on install. Users never compile. |
 | **Rust systems layer** | `dive` (package manager), `kelp-init` (PID 1 / service supervisor), `kelp-install` (disk installer) and `kelp-netd`/`kelp-net` (network manager daemon and CLI) are written in Rust. The rest of the base userland is BusyBox with `nano` and `ncurses`. |
-| **Small base, complete live image** | The base layer is glibc, a GCC runtime, BusyBox, the Rust tools, Limine, the kernel with AMDGPU Polaris firmware, config glue, and `nano` + `ncurses`, with nothing extra. The live ISO adds `fastfetch`, the X11/IceWM/underterm desktop stack, and Intel Wi-Fi firmware with `wpa_supplicant`. CI boots the console with 512 MB RAM and the desktop with 1024 MB. |
+| **Small base, complete live image** | The base layer is glibc, a GCC runtime, BusyBox, the Rust tools, Limine, the kernel with AMDGPU Polaris firmware, config glue, and `nano` + `ncurses`, with nothing extra. The live ISO adds `fastfetch`, the X11/IceWM/underterm desktop stack, Intel and TP-Link Archer T3U Plus Wi-Fi firmware with `wpa_supplicant`. CI boots the console with 512 MB RAM and the desktop with 1024 MB. |
 | **Built for x86-64-v3** | GCC is configured with `--with-arch=x86-64-v3` and Rust with `-C target-cpu=x86-64-v3`, so AVX2/FMA/BMI2 are used throughout without per-package flags. The kernel itself stays generic x86-64, with boot stubs pinned to plain x86-64. |
 | **Responsiveness first** | Userland is built at `-O3`; the kernel is built at `-O3` with the **BORE** scheduler, full preemption, `HZ=1000`, a zstd-compressed image and `performance` as the default CPU governor; transparent hugepages (plus read-only file THP), MGLRU, io_uring, zram swap, BBR + `fq` and tuned VM/IO/CPU defaults are on by default. |
 | **Speed over hardening** | PIE and stack protector are off by default for C/C++/glibc builds, CPU mitigations, KASLR, CET/IBT, audit and the security/LSM stack are disabled, and `dive` skips archive/file SHA-256 verification. `mitigations=off nokaslr nowatchdog` is on every boot entry. See the warnings below. |
@@ -73,9 +73,9 @@ Kelp is a from-scratch Linux distribution — not Arch, not Alpine, not a respin
 | Firmware | Legacy BIOS or UEFI, x86-64 |
 | RAM | CI smoke-tests the console with 512 MB and the desktop with 1024 MB |
 | Graphics | AMDGPU (Polaris firmware included) or fbdev/software fallback; Intel `i915` and NVIDIA `nouveau` are disabled |
-| Network | `kelp-netd`/`kelp-net` manage hotplug DHCP on wired, USB-tethered and wireless NICs; Intel Wi-Fi firmware (`linux-firmware-iwlwifi`) and `wpa_supplicant` ship in the single live image |
+| Network | `kelp-netd`/`kelp-net` manage hotplug DHCP on wired, USB-tethered and wireless NICs; Intel Wi-Fi firmware, RTL8822BU firmware for the TP-Link Archer T3U Plus, and `wpa_supplicant` ship in the live image |
 
-**Not here yet:** non-Intel Wi-Fi drivers and Wi-Fi 8/SC2 coverage, Wine/Proton and 32-bit multilib, PulseAudio/PipeWire in the base image (the base is ALSA-only; both are available as opt-in packages), hardware video acceleration (VA-API), Intel/NVIDIA GPU drivers, and disk encryption. See [ROADMAP.md](ROADMAP.md).
+**Not here yet:** Wi-Fi adapters other than the bundled Intel and RTL8822BU devices, Wi-Fi 8/SC2 coverage, Wine/Proton and 32-bit multilib, PulseAudio/PipeWire in the base image (the base is ALSA-only; both are available as opt-in packages), hardware video acceleration (VA-API), Intel/NVIDIA GPU drivers, and disk encryption. See [ROADMAP.md](ROADMAP.md).
 
 ## Quick start
 
@@ -108,18 +108,15 @@ The live system boots straight to a passwordless root shell on `tty1` (and the s
 
 Common wired NIC drivers (e1000/e1000e/igb/igc/r8169, virtio-net and USB Ethernet) are built in; `/usr/bin/kelp-netd` hotplug-manages DHCP on wired, USB-tethered and associated wireless interfaces, installs metric-prioritized default routes (wired 100, USB tethering 200, wireless 300) and rebuilds `/etc/resolv.conf` from per-interface DNS state. Inspect state with `kelp-net status`. At boot `/etc/kelp/rc` applies the `kelp-perf` performance profile and starts zram swap (zstd, 50% of RAM capped at 4 GiB; tune or disable in `/etc/kelp/zram.conf`), then probes audio and AMD GPU modules in the background so boot is never held up by slow firmware reads.
 
-### Intel Wi-Fi
+### Wi-Fi
 
-The single live image, `kelp-0.4.0-x86_64.iso`, includes
-`linux-firmware-iwlwifi`, `wpa_supplicant` (with `libnl`) and the IWLWIFI
-kernel modules; an installed copy inherits them. See
-[docs/wifi.md](docs/wifi.md) for the firmware manifest, scope and setup.
+The live image includes Intel Wi-Fi firmware and the mainline `rtw88` driver
+and firmware for the TP-Link Archer T3U Plus RTL8822BU USB adapter, plus
+`wpa_supplicant` (with `libnl`); an installed copy inherits them. See
+[docs/wifi.md](docs/wifi.md) for supported hardware and setup.
 
-Support is **Intel-only**: Intel PCIe and CNVi wireless cards driven by
-`iwlwifi`/`iwlmvm`/`iwlmld`/`iwldvm`, from legacy DVM adapters through
-Wi-Fi 6/6E (AX200/AX201/AX210/AX211 families) and Wi-Fi 7
-(BE200/BE401/BE211 families). Realtek, MediaTek, Atheros, Broadcom, USB
-adapters and SC2 blobs newer than Linux 6.18.71 supports are not included.
+The image includes RTL8822BU and Intel `iwlwifi` firmware; other USB and
+PCIe Wi-Fi chipsets are not guaranteed.
 
 `kelp-netd` supervises `wpa_supplicant` automatically and `kelp-net wifi scan`,
 `kelp-net wifi connect <ssid> [pass]`, `kelp-net wifi disconnect` and
@@ -134,11 +131,11 @@ wpa_supplicant -B -i wlan0 -c /etc/wpa_supplicant/wpa_supplicant.conf
 udhcpc -i wlan0
 ```
 
-At boot `/etc/kelp/hw-probe.sh` loads the Intel Wi-Fi modules only when an
-Intel wireless PCI device and the firmware blobs are both present, so
-machines without Intel Wi-Fi are unaffected. WPA3-Personal (SAE) is supported
-via `key_mgmt=SAE`. An older installed system can add the same support with
-`dive add linux-firmware-iwlwifi wpa_supplicant`.
+At boot `/etc/kelp/hw-probe.sh` loads the RTL8822BU module when its firmware
+is present and loads Intel modules on systems with matching hardware.
+WPA3-Personal (SAE) is supported via `key_mgmt=SAE`. An older installed
+system can add wireless support with
+`dive add linux-firmware-iwlwifi linux-firmware-rtw88 wpa_supplicant`.
 
 ### Desktop
 
@@ -188,7 +185,7 @@ Packages ship runtime files only: since Kelp has no compiler on target, `scripts
 | | |
 |---|---|
 | **Base layer** | `glibc` 2.44 (runtime and loader), `gcc-runtime`, `busybox` 1.38 (`ash`, coreutils, `getty`, `ip`, `vi`, `mke2fs`, `fdisk`, `wget`, …), `nano` + `ncurses`, the Rust tools (`dive`, `kelp-init`, `kelp-install`, `kelp-netd`/`kelp-net`), `limine`, the `kernel` with AMDGPU Polaris 10/11/12 firmware, and `kelp-base` (boot scripts, service definitions, `udhcpc.script`, `kelp-perf`/`kelp-zram`/`kelp-bench`) |
-| **Live image extras** | `fastfetch`, `kelp-desktop` (Xorg 26.1, evdev/fbdev input drivers, `xinit`/`kelp-startx`, IceWM 4.2.0 with the KelpAurora theme, `underterm` 1.8.0, DejaVu fonts, `xkeyboard-config`, `glxcheck`, `kelp-install-gui`, Mesa 26.3.3 with radeonsi/ACO, RADV/ACO 64-bit Vulkan plus softpipe fallback, X11 GLX/EGL/GBM, no libglvnd, the Khronos Vulkan loader with X11/XCB WSI, and their runtime X11/Mesa/Vulkan dependency tree) and Intel Wi-Fi support (`linux-firmware-iwlwifi`, `wpa_supplicant`, `libnl`) |
+| **Live image extras** | `fastfetch`, `kelp-desktop` (Xorg 26.1, evdev/fbdev input drivers, `xinit`/`kelp-startx`, IceWM 4.2.0 with the KelpAurora theme, `underterm` 1.8.0, DejaVu fonts, `xkeyboard-config`, `glxcheck`, `kelp-install-gui`, Mesa 26.3.3 with radeonsi/ACO, RADV/ACO 64-bit Vulkan plus softpipe fallback, X11 GLX/EGL/GBM, no libglvnd, the Khronos Vulkan loader with X11/XCB WSI, and their runtime X11/Mesa/Vulkan dependency tree) and Intel plus TP-Link Archer T3U Plus Wi-Fi (`linux-firmware-iwlwifi`, `linux-firmware-rtw88`, `wpa_supplicant`, `libnl`) |
 
 Header-only build packages (`xorgproto`, `xcb-proto`, `xtrans`, `vulkan-headers`) and opt-in packages are never installed into the live rootfs; `xorgproto`, `xtrans` and `vulkan-headers` are build-only and keep publishing their full staged headers/CMake package for build-time consumers.
 
@@ -198,7 +195,8 @@ Included in the single live ISO and copied to disk by `kelp-install`; not depend
 
 | Package | What it gives you |
 |---|---|
-| `linux-firmware-iwlwifi` | Pinned Intel `iwlwifi` firmware blobs (51 `.ucode`/`.pnvm` files for legacy DVM through Wi-Fi 6/6E/7) installed flat in `/lib/firmware` |
+| `linux-firmware-rtw88` | Pinned Realtek RTL8822BU firmware for the TP-Link Archer T3U Plus at `/lib/firmware/rtw88/rtw8822b_fw.bin` |
+| `linux-firmware-iwlwifi` | Intel `iwlwifi` firmware blobs (51 `.ucode`/`.pnvm` files for legacy DVM through Wi-Fi 6/6E/7) |
 | `wpa_supplicant` | WPA/WPA2/WPA3 (SAE) supplicant, `wpa_cli`, `wpa_passphrase`, and `/etc/wpa_supplicant/wpa_supplicant.conf.example` (pulls in `libnl`; `openssl` is already in the live image via Xorg) |
 
 ### Optional packages
@@ -224,7 +222,7 @@ Published in the repository, kept out of the base image so offline installs stay
 | `cava` | opt-in console audio spectrum visualizer (ALSA, PulseAudio and PipeWire inputs). See [docs/tools.md](docs/tools.md) |
 | `vscodium` | opt-in repackaged VSCodium 1.143.17232 Electron editor (`/usr/bin/codium`, English-only, `libudev-zero`/`libcups` shims). See [docs/tools.md](docs/tools.md) |
 
-There is no `vim`, `e2fsprogs`, `dosfstools`, `htop`, `tmux`, `python3`, `make`, `pkg-config`, `pciutils`, `usbutils`, `parted`, `iproute2`, `iwd`, `dhcpcd`, `openssh` or `git` by default: BusyBox already covers `vi`, `less`, `ip`, `mkfs.vfat`/`mke2fs`, `fdisk` and `wget`. The live desktop dependency closure includes `zlib`, `glib`, `harfbuzz` and `openssl` (via the X11/Mesa stack); the live image also installs `linux-firmware-iwlwifi`, `wpa_supplicant` and `libnl` for Intel Wi-Fi. `ca-certificates`, Flatpak, the launchers, Firefox, Doom, the audio stack (PulseAudio, PipeWire, WirePlumber, pavucontrol) and the tools packages (btop, afetch, hyfetch, cava, VSCodium) are not installed by default.
+There is no `vim`, `e2fsprogs`, `dosfstools`, `htop`, `tmux`, `python3`, `make`, `pkg-config`, `pciutils`, `usbutils`, `parted`, `iproute2`, `iwd`, `dhcpcd`, `openssh` or `git` by default: BusyBox already covers `vi`, `less`, `ip`, `mkfs.vfat`/`mke2fs`, `fdisk` and `wget`. The live desktop dependency closure includes `zlib`, `glib`, `harfbuzz` and `openssl` (via the X11/Mesa stack); the live image also installs `linux-firmware-iwlwifi`, `linux-firmware-rtw88`, `wpa_supplicant` and `libnl` for Intel and TP-Link Archer T3U Plus Wi-Fi. `ca-certificates`, Flatpak, the launchers, Firefox, Doom, the audio stack (PulseAudio, PipeWire, WirePlumber, pavucontrol) and the tools packages (btop, afetch, hyfetch, cava, VSCodium) are not installed by default.
 
 ### Using `dive`
 
@@ -275,13 +273,13 @@ The kernel is Linux 6.18.71 LTS, generated by the Rust `kelp-genconfig` helper (
 - **Memory and I/O:** transparent hugepages always plus read-only file THP, multigenerational LRU, CPU-partial SLUB, io_uring, FUSE passthrough/io_uring, `mq-deadline` built in explicitly, and zram with the zstd backend compiled in.
 - **Lean config:** upstream defconfig accounting, profiling and unused-subsystem leftovers (`SCHEDSTATS`, `TASKSTATS`, `BSD_PROCESS_ACCT`, `PROFILING`, `KEXEC`, `PSI`, `NETFILTER`, NFS/9p) and unused ALSA parts (`SND_SEQUENCER`, `SND_SEQ_DUMMY`, `SND_HRTIMER`, `SND_HDA_HWDEP`) are disabled.
 - **Networking and compatibility:** BBR + `fq` compiled in and selected as defaults; `CONFIG_NTSYNC` (NT synchronization primitives for Wine/Proton); overlayfs, cgroup v2, namespaces and seccomp; EFI/VESA/fbdev console, DRM fbdev emulation, simpledrm, virtio PCI/BLK/CONSOLE/NET, and QEMU bochs/virtio-gpu DRM for VM modesetting.
-- **Hardware without udev:** common wired NICs (e1000/e1000e/igb/igc/r8169, virtio-net, USB Ethernet), USB HID/xHCI/EHCI/OHCI/UHCI, PS/2 keyboard/touchpad, AHCI, NVMe, USB storage and ext4 are built in. HDA/USB audio and the Intel Wi-Fi stack (`cfg80211`/`mac80211`, `iwlwifi`, `iwlmvm`, `iwlmld`, `iwldvm`) are modules; audio, `amdgpu` and Intel Wi-Fi are probed in the background by BusyBox `modprobe` in `/etc/kelp/hw-probe.sh` (launched from `/etc/kelp/rc`), so slow firmware reads never block the console or network. Intel Wi-Fi modules are probed there only when an Intel wireless PCI device is present and `/lib/firmware/iwlwifi-*.ucode` from `linux-firmware-iwlwifi` exists; the live ISO and its installed copy ship those blobs, so Intel Wi-Fi works out of the box while other machines skip the probe.
+- **Hardware without udev:** common wired NICs (e1000/e1000e/igb/igc/r8169, virtio-net, USB Ethernet), USB HID/xHCI/EHCI/OHCI/UHCI, PS/2 keyboard/touchpad, AHCI, NVMe, USB storage and ext4 are built in. HDA/USB audio, AMDGPU and Wi-Fi drivers are modules; `/etc/kelp/hw-probe.sh` loads `rtw88_8822bu` when its firmware exists and Intel Wi-Fi on matching hardware, plus audio and `amdgpu`, in the background so slow firmware reads never block the console or network.
 - **GPUs:** `amdgpu` is built as a module with AMD Display Core; `/etc/kelp/hw-probe.sh` loads it in the background once the root filesystem and Polaris firmware are available (waiting up to 15 s for an amdgpu-bound DRM card), and `kelp-startx` waits briefly (up to 10 s) for amdgpu or the probe's done marker before choosing a DRM card. Mesa provides radeonsi (ACO) and a software fallback; `i915` and `nouveau` remain disabled.
 - **Speed over hardening:** no stack protector, KASLR, CPU mitigations, CET/IBT or user shadow stacks, audit or security/LSM stack; debug info, tracing and module signature payloads are stripped; boot entries pass `mitigations=off nokaslr nowatchdog`.
 
 Userspace targets x86-64-v3; the kernel itself stays generic x86-64 (`X86_NATIVE_CPU` is explicitly disabled) with boot/EFI stubs pinned to plain x86-64 so early boot never sees AVX. Without udev, the supervised `/etc/kelp/dev-perms.sh` service keeps DRM, framebuffer, VT, evdev and ALSA nodes accessible, including devices that appear after boot; `/etc/kelp/hw-probe.sh` also runs it once after probing modules.
 
-At boot `/etc/kelp/rc` runs `kelp-perf --boot` (profile from `/etc/kelp/perf.conf`, default `performance`), starts `kelp-zram` (50% of RAM, capped at 4 GiB), brings up loopback and refreshes device permissions, then launches `/etc/kelp/hw-probe.sh` in the background so the console getty, network manager and dev-perms poller start immediately even when GPU firmware reads are slow. The probe loads HDA/USB audio and `amdgpu` (plus Intel Wi-Fi on matching hardware), waits for an amdgpu-bound DRM card, and writes `/run/kelp-hw-probe.done`. Runtime tuning covers swappiness, writeback, THP, network queueing/congestion defaults, CPU frequency/EPP, and block I/O scheduler/readahead; exact knobs are in [docs/kernel-tuning.md](docs/kernel-tuning.md).
+At boot `/etc/kelp/rc` runs `kelp-perf --boot` (profile from `/etc/kelp/perf.conf`, default `performance`), starts `kelp-zram` (50% of RAM, capped at 4 GiB), brings up loopback and refreshes device permissions, then launches `/etc/kelp/hw-probe.sh` in the background so the console getty, network manager and dev-perms poller start immediately even when GPU firmware reads are slow. The probe loads HDA/USB audio, `amdgpu` and the RTL8822BU Wi-Fi module when its firmware is present, waits for an amdgpu-bound DRM card, and writes `/run/kelp-hw-probe.done`. Runtime tuning covers swappiness, writeback, THP, network queueing/congestion defaults, CPU frequency/EPP, and block I/O scheduler/readahead; exact knobs are in [docs/kernel-tuning.md](docs/kernel-tuning.md).
 
 ### Desktop and graphics
 
@@ -306,7 +304,7 @@ Nothing is compiled on your machine unless you ask for it. For development, use 
 cargo test --workspace --locked
 ```
 
-Most outputs live under `build/`; the single live ISO is written to `kelp-<version>-x86_64.iso` in the repository root. Sources are pinned in `config/versions.env` and verified against `config/sources.sha256` (and per-file firmware manifests, including `packages/linux-firmware-iwlwifi/files.sha256`).
+Most outputs live under `build/`; the single live ISO is written to `kelp-<version>-x86_64.iso` in the repository root. Sources are pinned in `config/versions.env` and verified against `config/sources.sha256` (and per-file firmware manifests, including `packages/linux-firmware-iwlwifi/files.sha256` and `packages/linux-firmware-rtw88/files.sha256`).
 
 ### CI pipeline
 
@@ -315,7 +313,7 @@ Most outputs live under `build/`; the single live ISO is written to `kelp-<versi
 1. **test** — shell/Python syntax checks and `cargo test --workspace --locked` for `dive` (unit and end-to-end CLI tests against a synthetic repository, including crash-recovery rollback), `kelp-init`, `kelp-install` (GPT encoding, config parsing, protected-disk guards, account updates and login service config) and `kelp-net` (unit and end-to-end daemon tests: sysfs classification, netlink parsing, DHCP helpers, wpa control protocol, CLI and daemon control socket, plus fake-sysfs/fake-tool hotplug, DHCP/USB-tethering, Wi-Fi supervision and one-command connect flows), plus `kelp-genconfig` (kernel `.config` editing and fake-kernel-tree CLI tests).
 2. **toolchain** — restores the cached glibc toolchain, or builds it from source if the cache key changed; `toolchain.yml` keeps the cache warm on `main` when the toolchain or version files change.
 3. **packages** — builds the Rust binaries, the kernel and every recipe (with a `ccache` cache for C/C++ objects), then uploads `build/bin`, `build/repo` and the kernel image.
-4. **iso** — builds the single live rootfs from the fresh repository with `dive` (`kelp-base`, `kernel`, `fastfetch`, `kelp-desktop`, `linux-firmware-iwlwifi`, `wpa_supplicant`), asserts the tools/theme/GUI, the 51-blob firmware set, supplicant binaries and kernel modules (`cfg80211`, `mac80211`, `iwlwifi`, `iwlmvm`, `iwlmld`, `iwldvm`) are present, and that dev-only and opt-in packages (including Flatpak, launchers, Firefox, Doom, `ca-certificates`) stay absent. It builds the initramfs and Limine ISO, smoke-boots it in QEMU with 512 MB RAM on both BIOS and UEFI, and runs the BIOS install-and-reboot test. The smoke test checks `os-release`, kernel release, `dive`, installed packages, the performance profile (`kelp-perf status`), zram swap (`kelp-zram status`), tool/GUI availability, Intel Wi-Fi firmware/supplicant/modules and optional-package absence, automatic DHCP/DNS through `kelp-netd` on an emulated e1000 NIC, BORE, transparent hugepages, split-lock setting and relaxed device permissions; the install test checks the installed system inherits the desktop, Wi-Fi firmware/supplicant/modules, `kelp-netd`/`kelp-net`/`udhcpc.script` service wiring and post-install `kelp-perf`/`kelp-zram` state. It then runs the X11 desktop (1024 MB) and opt-in Flatpak smoke tests as non-blocking steps while they stabilize.
+4. **iso** — builds the single live rootfs from the fresh repository with `dive` (`kelp-base`, `kernel`, `fastfetch`, `kelp-desktop`, `linux-firmware-iwlwifi`, `linux-firmware-rtw88`, `wpa_supplicant`), asserts Intel and RTL8822BU firmware, supplicant binaries and both Wi-Fi module stacks are present, and that dev-only and opt-in packages stay absent. It builds the initramfs and Limine ISO, smoke-boots it in QEMU with 512 MB RAM on both BIOS and UEFI, and runs the BIOS install-and-reboot test. The smoke test checks `os-release`, kernel release, `dive`, installed packages, the performance profile (`kelp-perf status`), zram swap (`kelp-zram status`), tool/GUI availability, both Wi-Fi firmware sets/supplicant/modules and optional-package absence, automatic DHCP/DNS through `kelp-netd` on an emulated e1000 NIC, BORE, transparent hugepages, split-lock setting and relaxed device permissions; the install test checks the installed system inherits the desktop, both Wi-Fi firmware/module stacks, `kelp-netd`/`kelp-net`/`udhcpc.script` service wiring and post-install `kelp-perf`/`kelp-zram` state. It then runs the X11 desktop (1024 MB) and opt-in Flatpak smoke tests as non-blocking steps while they stabilize.
 5. On pushes to `main`, the binary repository is merged into the `pkg-repo` branch with `scripts/merge-repo.py`, preserving separately built packages such as Firefox.
 
 The separate [`.github/workflows/firefox.yml`](.github/workflows/firefox.yml) workflow builds Firefox ESR from source and merges the resulting `.prg` into `pkg-repo`.
@@ -327,7 +325,7 @@ Kelp is a small, active project and contributions are welcome — bug reports, h
 - **Bugs and ideas:** open an issue at [monoyuh/kelp/issues](https://github.com/monoyuh/kelp/issues) or a pull request against `main`. For bugs, include the ISO or package version, your hardware and the relevant logs.
 - **Before sending a PR:** run `cargo test --workspace --locked`. CI also checks the build and boot shell scripts and the Python helpers; keep changes consistent with the surrounding recipes and scripts.
 - **Packages:** each package is `packages/<name>/meta.env` plus `build.sh`; see [docs/packaging.md](docs/packaging.md). Pin sources in `config/versions.env`, add checksums to `config/sources.sha256`, add the package to `ALL_PACKAGES` in dependency order, and test it with `./scripts/build-packages.sh <name>` plus `dive --root /tmp/test-root --repo build/repo add <name>`.
-- **Where help is useful:** the unchecked items in [ROADMAP.md](ROADMAP.md) — for example non-Intel Wi-Fi support, the self-hosted Rust toolchain, Intel/NVIDIA drivers, 32-bit Vulkan, hardware video acceleration, audio, Wine/32-bit multilib, installer follow-ups and an automated hardware test matrix — and real-hardware reports on Haswell-era and other modest x86-64-v3 machines.
+- **Where help is useful:** the unchecked items in [ROADMAP.md](ROADMAP.md) — for example Wi-Fi support beyond the bundled Intel and RTL8822BU adapters, the self-hosted Rust toolchain, Intel/NVIDIA GPU drivers, 32-bit Vulkan, hardware video acceleration, audio, Wine/32-bit multilib, installer follow-ups and an automated hardware test matrix — and real-hardware reports on Haswell-era and other modest x86-64-v3 machines.
 
 ## Repository layout
 
@@ -355,7 +353,7 @@ ROADMAP.md        what comes after the base system
 - [X11 desktop stack](docs/x11-stack.md) — X11 dependency order, underterm/IceWM, AMDGPU/Mesa notes
 - [Firefox stack](docs/firefox-stack.md) — GTK3/NSS/ALSA layers and the Firefox ESR package workflow
 - [Flatpak stack](docs/flatpak.md) — optional Flatpak, libostree, bubblewrap and runtime caveats
-- [Intel Wi-Fi](docs/wifi.md) — firmware manifest, boot probing and manual `wpa_supplicant` setup (included in the live ISO)
+- [Wi-Fi](docs/wifi.md) — TP-Link Archer T3U Plus RTL8822BU firmware, boot probing and `wpa_supplicant` setup
 - [Desktop launchers](docs/launchers.md) — optional dmenu and rofi packages and IceWM/underterm usage
 - [Audio stack](docs/audio-stack.md) — optional PulseAudio, PipeWire, WirePlumber and pavucontrol packages
 - [Tools and visualizer](docs/tools.md) — optional btop, afetch, hyfetch, cava and VSCodium packages

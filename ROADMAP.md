@@ -62,7 +62,7 @@ general use.
 - [x] zram swap at boot (zstd, 50% RAM capped at 4 GiB, `/etc/kelp/zram.conf`).
 - [ ] Installer follow-ups: resize/grow root. (NIC drivers are built in;
       `/etc/kelp/hw-probe.sh` loads Wi-Fi/audio/amdgpu modules on installed
-      boot when the hardware and firmware are present; the Intel Wi-Fi
+      boot when the hardware and firmware are present; the RTL8822BU
       firmware and supplicant are copied from the live image.) Disk
       encryption is not planned: Kelp trades security for speed.
 - [x] CI install test (`scripts/install-test.py`): install to a sparse disk in
@@ -83,9 +83,9 @@ general use.
 - [x] Live ISO closure trimmed: header-only `xorgproto`/`xcb-proto`/`xtrans`
       and opt-in packages (Flatpak, launchers, Firefox, Doom, CA
       certificates) stay out of the live rootfs and are asserted against in
-      CI. Intel Wi-Fi firmware (`linux-firmware-iwlwifi`), `wpa_supplicant`
-      and the modular `iwlwifi` stack are part of the single live ISO, so
-      supported wireless hardware works without a separate image.
+      CI. Intel Wi-Fi plus TP-Link Archer T3U Plus RTL8822BU firmware
+      (`linux-firmware-iwlwifi`, `linux-firmware-rtw88`), `wpa_supplicant`
+      and the modular `rtw88` stack are part of the single live ISO.
       Optional audio-stack (PulseAudio/PipeWire/WirePlumber/pavucontrol)
       and tools (btop/afetch/hyfetch/cava/VSCodium) packages are likewise
       published but not installed in the live image.
@@ -99,13 +99,13 @@ general use.
       per-interface DNS and atomic `/etc/resolv.conf` rebuilds, disconnect
       cleanup, and `wpa_supplicant` supervision plus `/run/kelp-net.sock`
       control API for scanning/connecting/forgetting.
-- [~] Wi-Fi: Intel firmware (`linux-firmware-iwlwifi`) and `wpa_supplicant`
-      (with `libnl`) ship in the single live ISO and installed copy;
-      `/etc/kelp/hw-probe.sh` loads the iwlwifi modules only when Intel
-      wireless hardware and the firmware blobs are present. `kelp-netd`
-      drives `wpa_supplicant` and `kelp-net wifi ...` manages saved networks.
-      Still open: non-Intel firmware/drivers and Wi-Fi 8/SC2 coverage beyond
-      Linux 6.18.71. We do not ship `iwd` or `dhcpcd`.
+- [~] Wi-Fi: Intel firmware (`linux-firmware-iwlwifi`) and RTL8822BU firmware
+      (`linux-firmware-rtw88`) for the TP-Link Archer T3U Plus, plus
+      `wpa_supplicant` (with `libnl`), ship in the live ISO and installed copy.
+      `/etc/kelp/hw-probe.sh` loads the matching modules when their hardware
+      and firmware are present. `kelp-netd` drives `wpa_supplicant` and
+      `kelp-net wifi ...` manages saved networks. Broader non-Intel coverage
+      and Wi-Fi 8/SC2 remain open. We do not ship `iwd` or `dhcpcd`.
 
 ## 0.5 — usable general-purpose userspace
 

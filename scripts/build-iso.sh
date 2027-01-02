@@ -4,8 +4,8 @@
 # The root filesystem is installed from the freshly built binary repository
 # with `dive` itself (dogfooding: the same package manager users run), then
 # packed as a zstd-compressed cpio initramfs so the kernel mounts it as root.
-# The single live image includes Intel Wi-Fi firmware and wpa_supplicant, so
-# supported wireless hardware works out of the box without a second ISO.
+# The single live image includes Intel Wi-Fi firmware and the Realtek
+# RTL8822BU firmware used by the TP-Link Archer T3U Plus.
 # A hybrid BIOS/UEFI ISO is produced with Limine.
 set -euo pipefail
 # shellcheck source=lib.sh
@@ -30,7 +30,7 @@ mkdir -p "$ROOTFS" "$ISO_DIR/boot" "$ISO_DIR/EFI/BOOT"
 log "Installing the base system into the live root with dive"
 "$DIVE" --root "$ROOTFS" --repo "$REPO_OUT" --quiet add \
     kelp-base kernel fastfetch kelp-desktop \
-    linux-firmware-iwlwifi wpa_supplicant
+    linux-firmware-iwlwifi linux-firmware-rtw88 wpa_supplicant
 
 for path in bin/busybox bin/sh sbin/init init usr/bin/dive \
             usr/bin/kelp-install usr/bin/limine usr/share/limine/BOOTX64.EFI \
@@ -41,6 +41,7 @@ for path in bin/busybox bin/sh sbin/init init usr/bin/dive \
             usr/bin/kelp-netd usr/bin/kelp-net etc/kelp/udhcpc.script \
             boot/vmlinuz-linux \
             lib/firmware/amdgpu/polaris10_mc.bin \
+            lib/firmware/rtw88/rtw8822b_fw.bin \
             lib/firmware/iwlwifi-cc-a0-77.ucode \
             lib/firmware/iwlwifi-bz-b0-fm-c0-101.ucode \
             lib/firmware/iwlwifi-bz-b0-gf-a0.pnvm \
@@ -98,17 +99,20 @@ grep -q '"/usr/lib/libvulkan_radeon.so"' \
     "$ROOTFS/usr/share/vulkan/icd.d/radeon_icd.x86_64.json" \
     || die "RADV ICD manifest does not reference /usr/lib/libvulkan_radeon.so"
 
-# Intel Wi-Fi support is part of the single live image: firmware, supplicant
-# and the modular iwlwifi family must all be present and installable.
-for pkg in linux-firmware-iwlwifi wpa_supplicant libnl openssl; do
+# Intel and Realtek RTL8822BU Wi-Fi support are both part of this image.
+for pkg in linux-firmware-iwlwifi linux-firmware-rtw88 \
+           wpa_supplicant libnl openssl; do
     pkg_installed "$pkg" || die "live rootfs is missing $pkg"
 done
+firmware_file="$ROOTFS/lib/firmware/rtw88/rtw8822b_fw.bin"
+[ -s "$firmware_file" ] || die "live rootfs is missing RTL8822BU firmware"
 firmware_count="$(find "$ROOTFS/lib/firmware" -maxdepth 1 -type f \
     \( -name 'iwlwifi-*.ucode' -o -name 'iwlwifi-*.pnvm' \) | wc -l)"
 [ "$firmware_count" -eq 51 ] \
     || die "live rootfs has $firmware_count iwlwifi firmware files (expected 51)"
 release="$(cat "$KERNEL_OUT/kernelrelease")"
-for mod in cfg80211 mac80211 iwlwifi iwlmvm iwlmld iwldvm; do
+for mod in cfg80211 mac80211 iwlwifi iwlmvm iwlmld iwldvm \
+           rtw88_core rtw88_usb rtw88_8822b rtw88_8822bu; do
     [ -n "$(find "$ROOTFS/usr/lib/modules/$release" -name "$mod.ko*" -print -quit 2>/dev/null)" ] \
         || die "live rootfs is missing kernel module $mod"
 done

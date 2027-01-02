@@ -2,8 +2,8 @@
 # One-shot hardware probe, launched in the background by /etc/kelp/rc once
 # the root filesystem (and /lib/firmware) is mounted.
 #
-# amdgpu, the HDA/USB audio drivers and the Intel Wi-Fi stack are modules
-# because installed systems have no initramfs. Probing them here instead of
+# amdgpu, HDA/USB audio drivers and Wi-Fi stacks are modules because installed
+# systems have no initramfs. Probing them here instead of
 # synchronously in rc keeps the console getty, network and dev-perms services
 # from waiting on disk or firmware reads; every step is best-effort. A done
 # marker lets kelp-startx wait briefly for amdgpu before choosing a DRM card.
@@ -35,14 +35,17 @@ has_intel_wifi() {
     return 1
 }
 
-# The live ISO (and the installed copy) ships linux-firmware-iwlwifi with the
-# manifest-installed iwlwifi blobs. Keep the guard so a system where the
-# package was removed does not probe the driver without firmware.
+# Intel firmware is optional; only probe the Intel driver when its firmware
+# package has been installed.
 has_iwlwifi_firmware() {
     for fw in /lib/firmware/iwlwifi-*.ucode; do
         [ -e "$fw" ] && return 0
     done
     return 1
+}
+
+has_rtw88_firmware() {
+    [ -s /lib/firmware/rtw88/rtw8822b_fw.bin ]
 }
 
 # True once an amdgpu-bound DRM card node exists. Checking only for card0
@@ -66,13 +69,16 @@ if command -v modprobe >/dev/null 2>&1; then
     # Audio is ALSA-only with no udev to autoload PCI/USB sound modules.
     modprobe snd_hda_intel 2>/dev/null || true
     modprobe snd_usb_audio 2>/dev/null || true
-    # Load the Intel Wi-Fi core and every opmode only on Intel wireless
-    # hardware with firmware installed; other machines skip the probe.
+    # Keep Intel Wi-Fi available when its optional firmware package is
+    # installed; the hardware-targeted image instead ships RTL8822BU firmware.
     if has_intel_wifi && has_iwlwifi_firmware; then
         modprobe iwlwifi 2>/dev/null || true
         modprobe iwlmvm 2>/dev/null || true
         modprobe iwlmld 2>/dev/null || true
         modprobe iwldvm 2>/dev/null || true
+    fi
+    if has_rtw88_firmware; then
+        modprobe rtw88_8822bu 2>/dev/null || true
     fi
     if has_amd_gpu && modprobe amdgpu 2>/dev/null; then
         # Firmware loading and modeset init can take a moment on spinning
