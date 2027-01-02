@@ -63,7 +63,7 @@ rm -rf "$STAGE/usr/share/doc" "$STAGE/usr/share/man"
 find "$STAGE/usr/lib" -maxdepth 1 -type f -name 'libsigc-2.0.so.*' \
     -exec "$TOOLCHAIN/bin/$TARGET-strip" --strip-unneeded {} +
 for f in usr/lib/libsigc-2.0.so.0 usr/lib/pkgconfig/sigc++-2.0.pc \
-         usr/include/sigc++-2.0/sigc++.h; do
+         usr/include/sigc++-2.0/sigc++/sigc++.h; do
     [ -e "$STAGE/$f" ] || [ -L "$STAGE/$f" ] \
         || { echo "libsigcpp: missing $f" >&2; exit 1; }
 done

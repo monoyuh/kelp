@@ -16,24 +16,25 @@ done
 export ROOT BUILD SOURCES TOOLCHAIN SYSROOT WORK REPO_OUT BIN_OUT KERNEL_OUT ARCH JOBS TARGET
 
 ALL_PACKAGES=(glibc gcc-runtime busybox limine linux-firmware-amdgpu \
-    linux-firmware-iwlwifi dive \
+    linux-firmware-iwlwifi linux-firmware-rtw88 dive \
     kelp-init kelp-install kelp-net kernel \
     ca-certificates libnl openssl wpa_supplicant ncurses nano fastfetch \
     freedoom doomgeneric kelp-base \
     \
-    expat zlib libpng freetype fontconfig dejavu-fonts \
+    expat zlib zstd libpng freetype fontconfig dejavu-fonts \
     pcre2 libffi sqlite glib dbus harfbuzz \
     xorgproto libXau libXdmcp xcb-proto libxcb xtrans libX11 libXext libXrender \
     libXfixes imlib2 libXcursor libXrandr libXinerama libXcomposite libXdamage \
     libXi libICE libSM libXpm libXft libfontenc libXt libXmu libxkbfile \
     underterm icewm libXfont2 libelf libdrm libxshmfence libXxf86vm \
+    vulkan-headers vulkan-loader \
     mesa libepoxy libpciaccess libevdev libxcvt mtdev pixman glxcheck \
     xauth xkbcomp xkeyboard-config xorg-server \
     libXtst libxml2 gdk-pixbuf fribidi cairo pango at-spi2-core gtk3 \
     nspr nss alsa-lib \
     xf86-input-evdev xf86-video-fbdev xinit kelp-desktop \
     \
-    xz zstd libcap libseccomp libarchive curl json-glib libfyaml libxmlb \
+    xz libcap libseccomp libarchive curl json-glib libfyaml libxmlb \
     appstream libgpg-error libassuan gpgme fuse3 bubblewrap xdg-dbus-proxy \
     libostree flatpak \
     \

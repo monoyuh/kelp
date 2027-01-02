@@ -71,6 +71,8 @@ apply_profile() {
             swappiness=100; page_cluster=0; cache_pressure=50
             dirty_ratio=10; dirty_bg=5
             dirty_writeback=1000; dirty_expire=3000
+            watermark_boost=0; compaction_proactiveness=0
+            stat_interval=10; page_lock_unfairness=1
             thp_enabled=always; thp_defrag=madvise
             governor=performance; epp=performance
             turbo=0; boost=1
@@ -81,6 +83,8 @@ apply_profile() {
             swappiness=60; page_cluster=3; cache_pressure=100
             dirty_ratio=20; dirty_bg=10
             dirty_writeback=1500; dirty_expire=3000
+            watermark_boost=15000; compaction_proactiveness=20
+            stat_interval=1; page_lock_unfairness=5
             thp_enabled=always; thp_defrag=madvise
             governor=schedutil; epp=balance_performance
             turbo=0; boost=1
@@ -91,6 +95,8 @@ apply_profile() {
             swappiness=10; page_cluster=3; cache_pressure=100
             dirty_ratio=20; dirty_bg=10
             dirty_writeback=3000; dirty_expire=6000
+            watermark_boost=15000; compaction_proactiveness=20
+            stat_interval=1; page_lock_unfairness=5
             thp_enabled=madvise; thp_defrag=madvise
             governor=powersave; epp=power
             turbo=1; boost=0
@@ -114,7 +120,16 @@ apply_profile() {
     tune /proc/sys/vm/dirty_background_ratio "$dirty_bg"
     tune /proc/sys/vm/dirty_writeback_centisecs "$dirty_writeback"
     tune /proc/sys/vm/dirty_expire_centisecs "$dirty_expire"
+    # Avoid kswapd boost reclaim spikes and background compaction churn,
+    # batch vmstat updates, and shorten page-lock wait chains on faults.
+    # balanced/powersave restore the kernel defaults (15000/20/1/5).
+    tune /proc/sys/vm/watermark_boost_factor "$watermark_boost"
+    tune /proc/sys/vm/compaction_proactiveness "$compaction_proactiveness"
+    tune /proc/sys/vm/stat_interval "$stat_interval"
+    tune /proc/sys/vm/page_lock_unfairness "$page_lock_unfairness"
     tune /proc/sys/vm/max_map_count 1048576
+    # Kelp's kernel compiles split/bus-lock detection out entirely; this is
+    # a harmless fallback when booting a kernel that still enables it.
     tune /proc/sys/kernel/split_lock_mitigate 0
     tune /proc/sys/kernel/sched_child_runs_first 1
     tune /sys/kernel/mm/transparent_hugepage/enabled "$thp_enabled"

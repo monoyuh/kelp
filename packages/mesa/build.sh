@@ -3,7 +3,9 @@
 # Built without LLVM and without libglvnd: radeonsi uses ACO for shader
 # compilation, softpipe provides the no-LLVM software fallback, and Mesa
 # installs its own libGL.so.1/libEGL.so.1/libgbm.so.1 plus the
-# radeonsi/swrast DRI megadrivers. Vulkan/RADV is intentionally not built.
+# radeonsi/swrast DRI megadrivers. RADV (Vulkan on AMD GPU) is built with
+# ACO only (no LLVM) and installs libvulkan_radeon.so plus the x86_64 ICD
+# manifest; zstd compresses the on-disk shader cache (4 GiB cap).
 set -euo pipefail
 source "$ROOT/scripts/lib.sh"
 
@@ -17,7 +19,7 @@ done
 python3 -c 'import mako, yaml, packaging' 2>/dev/null \
     || die "mesa: python3 needs mako, PyYAML and packaging"
 
-DEPS_PKGS=(zlib expat xorgproto xtrans libXau libXdmcp xcb-proto libxcb
+DEPS_PKGS=(zlib zstd expat xorgproto xtrans libXau libXdmcp xcb-proto libxcb
     libX11 libXext libXfixes libXxf86vm libxshmfence libdrm libelf)
 DEPS="$WORK/mesa-deps"
 stage_deps_prefix "$DEPS" "${DEPS_PKGS[@]}"
@@ -62,12 +64,15 @@ meson setup "$BUILDDIR" "$SRC" \
     -Dgbm=enabled \
     -Dglvnd=disabled \
     -Dllvm=disabled \
+    -Damd-use-llvm=false \
     -Dgallium-drivers=radeonsi,softpipe \
-    -Dvulkan-drivers= \
+    -Dvulkan-drivers=amd \
+    -Dshader-cache=enabled \
+    -Dshader-cache-max-size=4G \
     -Dtools= \
     -Dgallium-rusticl=false \
     -Dgallium-va=disabled \
-    -Dzstd=disabled \
+    -Dzstd=enabled \
     -Dvalgrind=disabled \
     -Dlibunwind=disabled \
     -Dlmsensors=disabled \
@@ -87,6 +92,8 @@ find "$STAGE/usr/lib" -type f \
 
 for f in usr/lib/libGL.so.1 usr/lib/libEGL.so.1 usr/lib/libgbm.so.1 \
          "usr/lib/libgallium-$MESA_VERSION.so" \
+         usr/lib/libvulkan_radeon.so \
+         usr/share/vulkan/icd.d/radeon_icd.x86_64.json \
          usr/lib/dri/libdril_dri.so usr/lib/dri/radeonsi_dri.so \
          usr/lib/dri/swrast_dri.so usr/lib/dri/kms_swrast_dri.so \
          usr/lib/gbm/dri_gbm.so \
@@ -110,5 +117,10 @@ if [ -e "$STAGE/usr/lib/libGLX.so.0" ]; then
     echo "mesa: unexpected libGLX.so.0 with glvnd disabled" >&2
     exit 1
 fi
+# The loader finds RADV through this manifest; it must point at the staged
+# ICD library path (prefix /usr, libdir lib).
+grep -q '"/usr/lib/libvulkan_radeon.so"' \
+    "$STAGE/usr/share/vulkan/icd.d/radeon_icd.x86_64.json" \
+    || { echo "mesa: radeon ICD manifest has unexpected library_path" >&2; exit 1; }
 find "$STAGE" \( -type f -o -type l \) | sort | sed 's/^/mesa: /' >&2
 echo "mesa: staged $MESA_VERSION"

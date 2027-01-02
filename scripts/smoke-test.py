@@ -125,16 +125,16 @@ def main() -> int:
     # Give getty a moment to hand the tty to /bin/sh, then run the checks in
     # the live shell. Lines echoed by the tty include the prompt, so the
     # markers are recognized as standalone output lines.
-    # QEMU has no Intel wireless PCI device, so hw-probe.sh intentionally
-    # leaves the Wi-Fi modules unloaded; load them explicitly to verify that
-    # the shipped firmware, modules and supplicant work together.
+    # QEMU has no wireless adapters, so load both driver stacks explicitly
+    # to verify the shipped firmware, modules and supplicant are present.
     wifi_cmds = (
         "modprobe iwlwifi 2>/dev/null || true\n"
         "modprobe iwlmvm 2>/dev/null || true\n"
         "modprobe iwlmld 2>/dev/null || true\n"
         "modprobe iwldvm 2>/dev/null || true\n"
+        "modprobe rtw88_8822bu 2>/dev/null || true\n"
         "wpa_supplicant -v 2>&1 | head -n 1\n"
-        "for m in cfg80211 mac80211 iwlwifi iwlmvm iwlmld iwldvm; do grep -q \"^$m \" /proc/modules && echo '__MOD_PRES''ENT__' \"$m\" || echo '__MOD_MISS''ING__' \"$m\"; done\n"
+        "for m in cfg80211 mac80211 iwlwifi iwlmvm iwlmld iwldvm rtw88_core rtw88_usb rtw88_8822b rtw88_8822bu; do grep -q \"^$m \" /proc/modules && echo '__MOD_PRES''ENT__' \"$m\" || echo '__MOD_MISS''ING__' \"$m\"; done\n"
     )
     time.sleep(1.5)
     send(
@@ -156,8 +156,9 @@ def main() -> int:
         "for c in wpa_supplicant wpa_cli wpa_passphrase; do command -v \"$c\" >/dev/null 2>&1 || echo '__MISS''ING__' \"$c\"; done\n"
         "test -f /etc/wpa_supplicant/wpa_supplicant.conf.example && echo '__WPA_CONF_''EXAMPLE__'\n"
         "printf 'iwl-fw-count=%s\\n' \"$(ls /lib/firmware/iwlwifi-*.ucode /lib/firmware/iwlwifi-*.pnvm 2>/dev/null | wc -l)\"\n"
+        "test -s /lib/firmware/rtw88/rtw8822b_fw.bin && echo '__RTW_FW__'\n"
         "dive list\n"
-        "for p in linux-firmware-iwlwifi wpa_supplicant libnl; do dive list | grep -q \"^$p \" && echo '__WIFI_P''KG__' \"$p\" || echo '__WIFI_P''KG_MISSING__' \"$p\"; done\n"
+        "for p in linux-firmware-iwlwifi linux-firmware-rtw88 wpa_supplicant libnl; do dive list | grep -q \"^$p \" && echo '__WIFI_P''KG__' \"$p\" || echo '__WIFI_P''KG_MISSING__' \"$p\"; done\n"
         "cat /proc/swaps\n"
         "i=0; while [ $i -lt 30 ] && ! ip -4 addr show dev eth0 2>/dev/null | grep -q '10\\.0\\.2\\.15'; do sleep 1; i=$((i+1)); done\n"
         "ip -4 addr show dev eth0\n"
@@ -166,7 +167,7 @@ def main() -> int:
         "kelp-net status\n"
         "printf 'sched_bore='; cat /proc/sys/kernel/sched_bore\n"
         "printf 'thp='; cat /sys/kernel/mm/transparent_hugepage/enabled\n"
-        "printf 'split_lock_mitigate='; cat /proc/sys/kernel/split_lock_mitigate\n"
+        "if [ -e /proc/sys/kernel/split_lock_mitigate ]; then printf 'split_lock_mitigate=%s\\n' \"$(cat /proc/sys/kernel/split_lock_mitigate)\"; else printf 'split_lock_mitigate=%s\\n' compiled-out; fi\n"
         "printf 'dev-perms='; stat -c '%a' /dev/tty0; \n"
         "printf 'dri-perms=%s\\n' \"$(stat -c %a /dev/dri/card0 2>/dev/null)\"\n"
         "i=0; while [ $i -lt 30 ] && [ \"$(stat -c %a /dev/input/event0 2>/dev/null)\" != 666 ]; do sleep 1; i=$((i+1)); done; [ -e /dev/input/event0 ] && printf 'input-perms=%s\\n' \"$(stat -c %a /dev/input/event0)\"\n"
@@ -235,7 +236,7 @@ def main() -> int:
         ("bound", "kelp-net status reports DHCP bound"),
         ("sched_bore=1", "BORE scheduler active"),
         ("thp=[always]", "transparent hugepages always"),
-        ("split_lock_mitigate=0", "split-lock mitigation disabled"),
+        ("split_lock_mitigate=compiled-out", "split-lock/bus-lock detection compiled out"),
         ("dev-perms=666", "tty device permissions relaxed"),
         ("dri-perms=666", "DRM card permissions relaxed"),
         ("input-perms=666", "evdev node permissions relaxed"),
@@ -248,20 +249,26 @@ def main() -> int:
         if line.startswith("__OPTIONAL_PRESENT__"):
             return fail(f"optional package present in live image ({line})", output)
 
-    # The single live image (and its installed copy) ships Intel Wi-Fi.
+    # The image ships Intel Wi-Fi and the target Realtek RTL8822BU adapter.
     wifi_checks = [
-        ("__WIFI_PKG__ linux-firmware-iwlwifi", "linux-firmware-iwlwifi package installed"),
+        ("__WIFI_PKG__ linux-firmware-iwlwifi", "Intel Wi-Fi firmware package installed"),
+        ("__WIFI_PKG__ linux-firmware-rtw88", "Realtek rtw88 firmware package installed"),
         ("__WIFI_PKG__ wpa_supplicant", "wpa_supplicant package installed"),
         ("__WIFI_PKG__ libnl", "libnl package installed"),
         ("wpa_supplicant v", "wpa_supplicant runnable"),
         ("__WPA_CONF_EXAMPLE__", "wpa_supplicant example config installed"),
         ("iwl-fw-count=51", "Intel Wi-Fi firmware set installed"),
+        ("__RTW_FW__", "RTL8822BU firmware installed"),
         ("__MOD_PRESENT__ cfg80211", "cfg80211 module loads"),
         ("__MOD_PRESENT__ mac80211", "mac80211 module loads"),
         ("__MOD_PRESENT__ iwlwifi", "iwlwifi module loads"),
         ("__MOD_PRESENT__ iwlmvm", "iwlmvm module loads"),
         ("__MOD_PRESENT__ iwlmld", "iwlmld module loads"),
         ("__MOD_PRESENT__ iwldvm", "iwldvm module loads"),
+        ("__MOD_PRESENT__ rtw88_core", "rtw88 core module loads"),
+        ("__MOD_PRESENT__ rtw88_usb", "rtw88 USB module loads"),
+        ("__MOD_PRESENT__ rtw88_8822b", "rtw88 8822B chipset module loads"),
+        ("__MOD_PRESENT__ rtw88_8822bu", "rtw88 8822BU USB module loads"),
     ]
     for needle, label in wifi_checks:
         if needle not in session:

@@ -3,7 +3,7 @@
 ## Build flow
 
 ```
-config/versions.env + config/sources.sha256
+config/versions.env (versions and Git commits) + config/sources.sha256 (archive hashes)
         │
         ▼
 toolchain/build.sh ──► build/toolchain (binutils, GCC 16 C/C++, glibc 2.44 sysroot)
@@ -20,7 +20,7 @@ scripts/make-index.py ──► build/repo/{index.json, x86_64/*.prg}
         ▼
 scripts/build-iso.sh
   ├─ build/bin/dive --root build/iso-root --repo build/repo add \
-  │     kelp-base kernel fastfetch kelp-desktop linux-firmware-iwlwifi wpa_supplicant
+  │     kelp-base kernel fastfetch kelp-desktop linux-firmware-iwlwifi linux-firmware-rtw88 wpa_supplicant
   ├─ cpio + zstd ──► build/iso/boot/initramfs-linux.img
   └─ Limine + xorriso ──► kelp-<ver>-x86_64.iso
         │
@@ -166,11 +166,10 @@ common wired NIC drivers are built into the kernel (not modules) because
 there is no udev or automatic module loading; `/etc/kelp/rc` launches
 `/etc/kelp/hw-probe.sh` in the background, which uses BusyBox `modprobe` for
 `amdgpu` and HDA/USB audio without blocking console or network startup. The
-same probe loads the modular Intel Wi-Fi stack only on Intel wireless PCI
-hardware when the `linux-firmware-iwlwifi` blobs are present. The blobs and
+same probe loads the modular Intel and RTL8822BU USB Wi-Fi stacks when the
+matching firmware blobs are present. The firmware packages and
 `wpa_supplicant` ship in the single live rootfs built by `build-iso.sh` at
-`build/iso-root`, and `kelp-install` copies them to the installed system, so
-Intel Wi-Fi works out of the box without a separate ISO.
+`build/iso-root`, and `kelp-install` copies them to the installed system.
 `services.toml` starts the
 serial getty only when `/dev/ttyS0` exists so machines without a serial port
 do not respawn a failing getty. The same `services.toml` starts
@@ -248,9 +247,10 @@ ISO.
   `/proc/swaps`, `ip -4 addr show dev eth0`, `/etc/resolv.conf`, `free -m`,
   BORE/THP/split-lock sysfs checks) between `__SMOKE_BEGIN__`/`__SMOKE_DONE__`
   markers, checks the installed package set, active zram swap and DHCP lease
-  on an emulated e1000 NIC, asserts the 51-file Intel firmware manifest,
+  on an emulated e1000 NIC, asserts the Intel firmware set and RTL8822BU firmware,
   `wpa_supplicant` and its example config, loads
-  `cfg80211`/`mac80211`/`iwlwifi`/`iwlmvm`/`iwlmld`/`iwldvm` via BusyBox
+  `cfg80211`/`mac80211`/`iwlwifi`/`iwlmvm`/`iwlmld`/`iwldvm` and
+  `rtw88_core`/`rtw88_usb`/`rtw88_8822b`/`rtw88_8822bu` via BusyBox
   `modprobe` against the installed `modules.dep`, and powers off with
   `poweroff -f`.
 - `scripts/install-test.py` boots the live ISO, installs to a 4 GiB sparse
@@ -258,7 +258,7 @@ ISO.
   logs in as root over the serial getty, and asserts fstab PARTUUIDs,
   `root=PARTUUID=` cmdline, `/etc/shadow` hashes and permissions, the user
   account and home, `/etc/skel` IceWM/underterm defaults, zram, `/boot` ESP
-  contents (`limine.conf`), AMDGPU Polaris and Intel Wi-Fi
+  contents (`limine.conf`), AMDGPU Polaris and RTL8822BU Wi-Fi
   firmware/modules/supplicant, the X11 desktop binaries and `dive`.
 - `scripts/desktop-smoke.py` boots the live ISO with 1024 MB RAM, starts
   `kelp-startx`, checks Xorg/IceWM/underterm and a GLX context, then runs a

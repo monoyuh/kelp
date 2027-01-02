@@ -112,6 +112,9 @@ ccad8ee5dadb1271fd4727ad14d9bd77a64e505608766c4e98267d9aede40d3d  xcb-util-image
 fdeb8bd127873519be5cc70dcd0d3b5d33b667877200f9925a59fdcad8f7a933  xcb-util-cursor-0.1.6.tar.xz
 3c391f7e930c583095045cd2d10eb73a64f085c7fde9d260f2652c7cb3cfbe4a  startup-notification-0.12.tar.gz
 b50339154ec5351fe985cfa874cd3367e1e656b2688a1f23f3ed856fbb94d6f2  xkbcommon-1.13.3.tar.gz
+# Vulkan SDK 1.4.370.0 (Khronos Vulkan-Headers / Vulkan-Loader GitHub tags)
+e5c30210ffe513138552c12f5e3cc98224c9982df6ed93a4b7c76e7a8524ac1e  vulkan-headers-1.4.370.0.tar.gz
+9cee8f35624609197e5d9893867bd49b6be2c527099925bf782c916883abaff3  vulkan-loader-1.4.370.0.tar.gz
 # Opt-in audio stack, mixer, fetch/monitor/visualizer apps (verified upstream).
 bf4372f79ddbe6b0e266a3d2994ffac7018a7edf4f87632aecb5176565d96138  libudev-zero-1.0.5.tar.gz
 7ec48cf2a818266a31f8c38cb4c986c689f7776605de83b352a55e7281bea70f  cups-2.4.21-source.tar.gz
@@ -121,8 +124,6 @@ e9eb6be555c30fbef87e5a07333fcff6ef8c5bbbdc5710321bbad7ebae0612a7  iniparser-4.3.
 3799ca9924d3125038880367bf1468e53a1b7e3686a934f098b7e1d286cdb80e  libsndfile-1.2.2.tar.xz
 57ccc32bbbd005cab75bcc52444052535af691789dba2b9016d5c50640d68b3d  lua-5.5.0.tar.gz
 053794d6671a3e397d849e478a80b82a63cb9d8ca296bd35b73317bb5ceb87b5  pulseaudio-17.0.tar.xz
-73dd5d5c7e67993d33de0930df5189bd5cb8883d8e3c81ab7866b1370f029eb3  pipewire-1.6.12.tar.gz
-b5da3bbcd2c4f5cbb2527533718403b4414fd4c3e7a334cc2e4f5f5da3ee97aa  wireplumber-0.5.21.tar.gz
 a9dbee323351d109b7aee074a9cb89ca3e7bcf8ad8edef1851f4cf359bd50843  libsigcpp-2.12.1.tar.xz
 5a026e5602085307c7dcb72b71b07261c40f80914277bef5f8d7f2ecab739bec  glibmm-2.66.9.tar.xz
 a54ada8394a86182525c0762e6f50db6b9212a2109280d13ec6a0b29bfd1afe6  cairomm-1.12.0.tar.xz

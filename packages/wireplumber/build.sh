@@ -6,9 +6,15 @@
 set -euo pipefail
 source "$ROOT/scripts/lib.sh"
 
-fetch_source "wireplumber-$WIREPLUMBER_VERSION.tar.gz" \
-    "https://gitlab.freedesktop.org/pipewire/wireplumber/-/archive/$WIREPLUMBER_VERSION/wireplumber-$WIREPLUMBER_VERSION.tar.gz"
-SRC="$(extract_source "wireplumber-$WIREPLUMBER_VERSION.tar.gz" "wireplumber-$WIREPLUMBER_VERSION")"
+SRC="$WORK/src/wireplumber-$WIREPLUMBER_VERSION"
+if [ ! -d "$SRC/.git" ] \
+    || [ "$(git -C "$SRC" rev-parse HEAD 2>/dev/null || true)" != "$WIREPLUMBER_COMMIT" ]; then
+    rm -rf "$SRC"
+    git clone --quiet --depth 1 --branch "$WIREPLUMBER_VERSION" \
+        https://github.com/PipeWire/wireplumber.git "$SRC"
+fi
+[ "$(git -C "$SRC" rev-parse HEAD)" = "$WIREPLUMBER_COMMIT" ] \
+    || die "wireplumber: tag $WIREPLUMBER_VERSION does not match pinned commit $WIREPLUMBER_COMMIT"
 
 for tool in meson ninja pkg-config; do
     command -v "$tool" >/dev/null 2>&1 || die "wireplumber: missing build tool $tool"

@@ -62,7 +62,7 @@ general use.
 - [x] zram swap at boot (zstd, 50% RAM capped at 4 GiB, `/etc/kelp/zram.conf`).
 - [ ] Installer follow-ups: resize/grow root. (NIC drivers are built in;
       `/etc/kelp/hw-probe.sh` loads Wi-Fi/audio/amdgpu modules on installed
-      boot when the hardware and firmware are present; the Intel Wi-Fi
+      boot when the hardware and firmware are present; the RTL8822BU
       firmware and supplicant are copied from the live image.) Disk
       encryption is not planned: Kelp trades security for speed.
 - [x] CI install test (`scripts/install-test.py`): install to a sparse disk in
@@ -83,9 +83,9 @@ general use.
 - [x] Live ISO closure trimmed: header-only `xorgproto`/`xcb-proto`/`xtrans`
       and opt-in packages (Flatpak, launchers, Firefox, Doom, CA
       certificates) stay out of the live rootfs and are asserted against in
-      CI. Intel Wi-Fi firmware (`linux-firmware-iwlwifi`), `wpa_supplicant`
-      and the modular `iwlwifi` stack are part of the single live ISO, so
-      supported wireless hardware works without a separate image.
+      CI. Intel Wi-Fi plus TP-Link Archer T3U Plus RTL8822BU firmware
+      (`linux-firmware-iwlwifi`, `linux-firmware-rtw88`), `wpa_supplicant`
+      and the modular `rtw88` stack are part of the single live ISO.
       Optional audio-stack (PulseAudio/PipeWire/WirePlumber/pavucontrol)
       and tools (btop/afetch/hyfetch/cava/VSCodium) packages are likewise
       published but not installed in the live image.
@@ -99,13 +99,13 @@ general use.
       per-interface DNS and atomic `/etc/resolv.conf` rebuilds, disconnect
       cleanup, and `wpa_supplicant` supervision plus `/run/kelp-net.sock`
       control API for scanning/connecting/forgetting.
-- [~] Wi-Fi: Intel firmware (`linux-firmware-iwlwifi`) and `wpa_supplicant`
-      (with `libnl`) ship in the single live ISO and installed copy;
-      `/etc/kelp/hw-probe.sh` loads the iwlwifi modules only when Intel
-      wireless hardware and the firmware blobs are present. `kelp-netd`
-      drives `wpa_supplicant` and `kelp-net wifi ...` manages saved networks.
-      Still open: non-Intel firmware/drivers and Wi-Fi 8/SC2 coverage beyond
-      Linux 6.18.71. We do not ship `iwd` or `dhcpcd`.
+- [~] Wi-Fi: Intel firmware (`linux-firmware-iwlwifi`) and RTL8822BU firmware
+      (`linux-firmware-rtw88`) for the TP-Link Archer T3U Plus, plus
+      `wpa_supplicant` (with `libnl`), ship in the live ISO and installed copy.
+      `/etc/kelp/hw-probe.sh` loads the matching modules when their hardware
+      and firmware are present. `kelp-netd` drives `wpa_supplicant` and
+      `kelp-net wifi ...` manages saved networks. Broader non-Intel coverage
+      and Wi-Fi 8/SC2 remain open. We do not ship `iwd` or `dhcpcd`.
 
 ## 0.5 — usable general-purpose userspace
 
@@ -135,9 +135,10 @@ Decision: the shipped desktop is **IceWM** on X11 — lightweight, familiar
 and far below the RAM budget. No KDE/Qt desktop stack, no Wayland requirement.
 
 - [x] AMDGPU kernel module + Polaris firmware package, loaded by
-      `/etc/kelp/rc`; Mesa 26.3.3 with radeonsi/ACO plus softpipe fallback
-      and X11 GLX/EGL/GBM (no libglvnd, no Vulkan yet). Intel `i915` and
-      NVIDIA `nouveau` remain disabled.
+      `/etc/kelp/rc`; Mesa 26.3.3 with radeonsi/ACO, 64-bit RADV/ACO Vulkan
+      (`vulkan-loader` + `libvulkan_radeon.so` + ICD manifest, zstd shader
+      cache) plus softpipe fallback, and X11 GLX/EGL/GBM (no libglvnd).
+      Intel `i915` and NVIDIA `nouveau` remain disabled.
 - [x] X11 stack from source: `xorgproto`, `libXau`/`libXdmcp`/`libxcb`,
       `libX11`/`libXext`/`libXft`/`libXrender`/`libXpm`, `xkeyboard-config`,
       `xkbcomp`, `xorg-server` (modesetting + evdev + fbdev drivers),
@@ -158,9 +159,10 @@ and far below the RAM budget. No KDE/Qt desktop stack, no Wayland requirement.
       `pavucontrol`) and tools (`btop`, `afetch`, `hyfetch`, `cava`,
       `vscodium`) built and published, outside the default image.
 - [ ] Remaining desktop polish: Intel/NVIDIA GPU drivers, hardware video
-      acceleration (VA-API), Vulkan/RADV, a dynamic `.desktop` menu wired to
-      installed entries, clipboard/screenshot tools, optional `keyd`/`kmonad`,
-      and a measured idle-RAM/performance pass on real hardware.
+      acceleration (VA-API), a dynamic `.desktop` menu wired to installed
+      entries, clipboard/screenshot tools, optional `keyd`/`kmonad`, and a
+      measured idle-RAM/performance pass on real hardware. (64-bit Vulkan/RADV
+      is now included; 32-bit Vulkan is tracked under the multilib item below.)
 
 ## 0.7 — gaming and compatibility (why glibc)
 
@@ -168,8 +170,9 @@ and far below the RAM budget. No KDE/Qt desktop stack, no Wayland requirement.
       built with a second toolchain pass, plus 32-bit Vulkan/Mesa and
       `libgcc`/`libstdc++`. Needed for Steam and many Wine prefixes.
 - [ ] Wine / Proton packages (`wine`, `proton-ge`/`proton-cachyos` as
-      source recipes or clearly-pinned binary repacks), `winetricks`,
-      `vulkan-loader`, Vulkan ICDs (RADV/ANV/NVK), `mesa` 32-bit.
+      source recipes or clearly-pinned binary repacks), `winetricks`, and the
+      32-bit `vulkan-loader`/`mesa` companions to the 64-bit loader and RADV
+      already shipped.
 - [ ] Kernel: enable `ntsync` (already on), futex2/winesync, `fsync` patches
       optional; `CONFIG_HZ=1000` + `preempt=full` validated for latency.
 - [ ] `osu!stable` and Steam smoke checklist in CI docs (manual runs on real

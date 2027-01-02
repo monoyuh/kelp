@@ -11,6 +11,17 @@ fetch_source "glibmm-$GLIBMM_VERSION.tar.xz" \
     "https://download.gnome.org/sources/glibmm/${GLIBMM_VERSION%.*}/glibmm-$GLIBMM_VERSION.tar.xz"
 SRC="$(extract_source "glibmm-$GLIBMM_VERSION.tar.xz" "glibmm-$GLIBMM_VERSION")"
 
+# GLib 2.90 declares these class typedefs via G_DECLARE_FINAL_TYPE. Include
+# GIO's umbrella header and remove the duplicate aliases from glibmm 2.66.
+sed -i \
+    -e '/using GDBusActionGroupClass = struct _GDBusActionGroupClass;/i #include <gio/gio.h>' \
+    -e '/using GDBusActionGroupClass = struct _GDBusActionGroupClass;/d' \
+    "$SRC/untracked/gio/giomm/dbusactiongroup.h"
+sed -i \
+    -e '/using GEmblemClass = struct _GEmblemClass;/i #include <gio/gio.h>' \
+    -e '/using GEmblemClass = struct _GEmblemClass;/d' \
+    "$SRC/untracked/gio/giomm/emblem.h"
+
 for tool in meson ninja pkg-config; do
     command -v "$tool" >/dev/null 2>&1 || die "glibmm: missing build tool $tool"
 done
