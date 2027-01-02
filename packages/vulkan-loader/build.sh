@@ -59,11 +59,20 @@ for so in "$STAGE"/usr/lib/libvulkan.so.*; do
     [ -f "$so" ] && [ ! -L "$so" ] || continue
     "$TOOLCHAIN/bin/$TARGET-strip" --strip-unneeded "$so"
 done
+# Vulkan-Loader's project VERSION omits the SDK tag's trailing .0
+# (tag vulkan-sdk-$VULKAN_SDK_VERSION builds libvulkan.so.1.4.370), so
+# resolve the SONAME symlink instead of hard-coding the file name.
+full_so="$STAGE/usr/lib/$(basename "$(readlink -f "$STAGE/usr/lib/libvulkan.so.1")")"
 for f in usr/lib/libvulkan.so usr/lib/libvulkan.so.1 \
-         "usr/lib/libvulkan.so.$VULKAN_SDK_VERSION" \
          usr/lib/pkgconfig/vulkan.pc \
          usr/lib/cmake/VulkanLoader/VulkanLoaderConfig.cmake; do
     [ -e "$STAGE/$f" ] || [ -L "$STAGE/$f" ] \
         || { echo "vulkan-loader: missing $f" >&2; exit 1; }
 done
+[ -f "$full_so" ] \
+    || { echo "vulkan-loader: libvulkan.so.1 does not resolve to a real library" >&2; exit 1; }
+case "$(basename "$full_so")" in
+    libvulkan.so.1.*) ;;
+    *) echo "vulkan-loader: unexpected libvulkan SONAME target $(basename "$full_so")" >&2; exit 1 ;;
+esac
 echo "vulkan-loader: staged $VULKAN_SDK_VERSION (XCB + Xlib WSI)"
