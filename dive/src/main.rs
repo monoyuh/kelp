@@ -732,6 +732,15 @@ fn cmd_install(
 
 fn cmd_remove(opts: &Options, root: &std::path::Path, names: &[String]) -> Result<(), String> {
     let installed = state::load_all(root)?;
+    // `dive del foo foo` must treat repeated names as one package: otherwise
+    // the package is counted twice and its removal recorded twice in history.
+    let mut unique: Vec<String> = Vec::new();
+    for name in names {
+        if !unique.contains(name) {
+            unique.push(name.clone());
+        }
+    }
+    let names = &unique;
     let missing: Vec<&String> = names
         .iter()
         .filter(|n| !installed.contains_key(*n))

@@ -189,6 +189,31 @@ fn remove_refuses_to_break_dependencies_and_cleans_up() {
 }
 
 #[test]
+fn duplicate_remove_arguments_are_deduplicated() {
+    let tmp = tempfile::tempdir().unwrap();
+    let repo = tmp.path().join("repo");
+    let root = tmp.path().join("root");
+    demo_repo(&repo);
+    assert!(dive(&root, &repo, &["add", "solo"]).status.success());
+
+    let out = dive(&root, &repo, &["del", "solo", "solo"]);
+    assert!(out.status.success(), "{}", stderr(&out));
+    let text = stdout(&out);
+    assert!(text.contains("removed 1 packages"), "{text}");
+    assert!(!root.join("usr/bin/solo").exists());
+
+    let out = dive(&root, &repo, &["history"]);
+    let text = stdout(&out);
+    assert_eq!(text.lines().count(), 2, "{text}");
+    assert_eq!(text.matches("remove").count(), 1, "{text}");
+
+    let out = dive(&root, &repo, &["del", "ghost", "ghost"]);
+    assert!(!out.status.success());
+    let err = stderr(&out);
+    assert!(err.contains("not installed: ghost\n"), "{err}");
+}
+
+#[test]
 fn force_overrides_dependency_check() {
     let tmp = tempfile::tempdir().unwrap();
     let repo = tmp.path().join("repo");
