@@ -8,7 +8,7 @@ set -euo pipefail
 source "$ROOT/scripts/lib.sh"
 
 fetch_source "libtool-$LIBTOOL_VERSION.tar.xz" \
-    "https://ftp.gnu.org/gnu/libtool/libtool-$LIBTOOL_VERSION.tar.xz"
+    "https://ftpmirror.gnu.org/libtool/libtool-$LIBTOOL_VERSION.tar.xz"
 SRC="$(extract_source "libtool-$LIBTOOL_VERSION.tar.xz" "libtool-$LIBTOOL_VERSION")"
 cd "$SRC/libltdl"
 
