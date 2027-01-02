@@ -10,6 +10,9 @@ fetch_source "fftw-$FFTW_VERSION.tar.gz" \
 SRC="$(extract_source "fftw-$FFTW_VERSION.tar.gz" "fftw-$FFTW_VERSION")"
 cd "$SRC"
 
+# GCC 16 defaults to C23; build old C sources as C17.
+export CFLAGS="$CFLAGS -std=gnu17"
+
 ./configure \
     --host="$TARGET" \
     --build=x86_64-pc-linux-gnu \

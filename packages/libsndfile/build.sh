@@ -11,6 +11,10 @@ fetch_source "libsndfile-$LIBSNDFILE_VERSION.tar.xz" \
 SRC="$(extract_source "libsndfile-$LIBSNDFILE_VERSION.tar.xz" "libsndfile-$LIBSNDFILE_VERSION")"
 cd "$SRC"
 
+# GCC 16 defaults to C23, where bool/true/false are keywords; libsndfile's
+# bundled ALAC decoder defines them as an enum, so build it as C17.
+export CFLAGS="$CFLAGS -std=gnu17"
+
 ./configure \
     --host="$TARGET" \
     --build=x86_64-pc-linux-gnu \

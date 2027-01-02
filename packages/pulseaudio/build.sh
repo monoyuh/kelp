@@ -31,7 +31,7 @@ strip = '$TOOLCHAIN/bin/$TARGET-strip'
 pkg-config = 'pkg-config'
 
 [built-in options]
-c_args = ['-I$DEPS/usr/include']
+c_args = ['-I$DEPS/usr/include', '-std=gnu17']
 c_link_args = ['-L$DEPS/usr/lib', '-Wl,-rpath-link,$DEPS/usr/lib']
 
 [properties]
