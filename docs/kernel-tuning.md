@@ -56,10 +56,12 @@ starts from the upstream x86-64 defconfig and sets:
   isolation, retpoline, KASLR, CET/IBT and user shadow stacks, stack
   protector, VMAP_STACK, hardened usercopy, fortify, init-on-alloc/free, SLUB
   freelist hardening/randomization, page-allocator shuffling, random kmalloc
-  caches, list hardening, audit and LSM/sysfs security are disabled; debug
-  info, BTF, tracing, kprobes and module signatures are stripped. The kernel
-  stays generic x86-64: `X86_NATIVE_CPU` is explicitly disabled so the host
-  toolchain's `-march=native` support can never leak into the build.
+  caches, list hardening, split/bus-lock detection (`X86_BUS_LOCK_DETECT`,
+  which otherwise installs an #AC trap handler and programs `MSR_TEST_CTRL`
+  on CPUs that advertise it), audit and LSM/sysfs security are disabled;
+  debug info, BTF, tracing, kprobes and module signatures are stripped. The
+  kernel stays generic x86-64: `X86_NATIVE_CPU` is explicitly disabled so the
+  host toolchain's `-march=native` support can never leak into the build.
 - **Memory / I/O**: transparent hugepages `always` plus read-only file THP
   (`READ_ONLY_THP_FOR_FS`) so khugepaged can collapse executable/library
   mappings, multi-generational LRU (`LRU_GEN_ENABLED`), CPU-partial SLUB,
@@ -103,8 +105,10 @@ preempt=full mitigations=off nokaslr nowatchdog
 
 `preempt=full` makes the dynamic preemption mode full at runtime; the other
 flags turn off the mitigations the kernel left compiled in and remove the
-watchdog overhead. Serial consoles use `console=ttyS0,115200`; the live ISO
-also gets `rdinit=/sbin/init`.
+watchdog overhead. Split/bus-lock detection is compiled out of the kernel
+rather than disabled on the command line, so there is no `#AC` geometry and
+no `split_lock_detect=` flag to pass. Serial consoles use
+`console=ttyS0,115200`; the live ISO also gets `rdinit=/sbin/init`.
 
 ## Boot hardware probe
 
@@ -121,7 +125,10 @@ device permissions with `dev-perms.sh --once`, and writes
 the Intel firmware and modules, while machines without Intel Wi-Fi skip the
 probe and log no firmware errors. The console getty, wired DHCP and the
 dev-perms poller therefore start immediately even when GPU firmware reads
-are slow on a spinning disk.
+are slow on a spinning disk. `dev-perms.sh` polls every second for the first
+30 seconds after boot, then every 5 seconds, and hw-probe.sh runs a final
+`dev-perms.sh --once` pass when amdgpu is ready, so late GPU nodes are never
+left root-only while an idle desktop avoids a 2-second wakeup loop.
 `kelp-startx` waits (bounded to 10 s) for amdgpu or the done marker before
 choosing a DRM card, so X still binds to amdgpu instead of simpledrm.
 
@@ -146,7 +153,10 @@ values. The performance profile applies the conservative set below:
 | `vm/dirty_writeback_centisecs` | `1000` | flush dirty pages less often |
 | `vm/dirty_expire_centisecs` | `3000` | keep dirty data a little longer |
 | `vm/max_map_count` | `1048576` | room for games/modern JIT mappings |
-| `kernel/split_lock_mitigate` | `0` | no split-lock trap overhead |
+| `vm/watermark_boost_factor` | `0` | no kswapd watermark-boost reclaim spikes |
+| `vm/compaction_proactiveness` | `0` | no background kcompactd churn with THP=always; direct compaction still runs on fault |
+| `vm/stat_interval` | `10` | update `/proc/vmstat` every 10 s instead of every second |
+| `vm/page_lock_unfairness` | `1` | shorter page-lock wait chains on faults under contention |
 | `kernel/sched_child_runs_first` | `1` | newly forked shell commands/apps start first |
 | `net/core/default_qdisc` | `fq` | low-latency queueing (built in and default) |
 | `net/ipv4/tcp_congestion_control` | `bbr` | throughput/latency (built in and default) |
@@ -158,9 +168,16 @@ values. The performance profile applies the conservative set below:
 | block `queue/scheduler` | `none` (non-rotational), `mq-deadline` (rotational) | cut I/O scheduling overhead; `mq-deadline` is built in explicitly, skipped for devices without an elevator |
 | block `read_ahead_kb` | `128` (SSD), `512` (HDD) | modest sequential readahead |
 
-The earlier oversized TCP buffers, inotify limits, watermark/compaction and
-queue micro-tuning knobs were dropped after review: they were redundant with
-the compiled-in defaults or too risky across kernels and storage devices.
+The earlier oversized TCP buffers, inotify limits and queue micro-tuning
+knobs were dropped after review: they were redundant with the compiled-in
+defaults or too risky across kernels and storage devices. The four
+watermark/compaction/stat/page-lock knobs above are the conservative subset
+that only changes reclaim/compaction scheduling and stats cadence, never
+memory safety limits; `balanced` and `powersave` write back the kernel
+defaults (`15000`, `20`, `1`, `5`) so switching profiles is fully reversible.
+`kelp-perf` still writes `kernel/split_lock_mitigate=0` when the sysctl
+exists, as a best-effort fallback for running a kernel that was built with
+split-lock detection enabled; the Kelp kernel does not expose it.
 `balanced` lowers swappiness/writeback aggressiveness and uses `schedutil`,
 while `powersave` uses `powersave`/power EPP and `madvise` THP. All three
 governors used by the profiles (`performance`, `schedutil`, `powersave`) are

@@ -166,7 +166,7 @@ def main() -> int:
         "kelp-net status\n"
         "printf 'sched_bore='; cat /proc/sys/kernel/sched_bore\n"
         "printf 'thp='; cat /sys/kernel/mm/transparent_hugepage/enabled\n"
-        "printf 'split_lock_mitigate='; cat /proc/sys/kernel/split_lock_mitigate\n"
+        "if [ -e /proc/sys/kernel/split_lock_mitigate ]; then printf 'split_lock_mitigate=%s\\n' \"$(cat /proc/sys/kernel/split_lock_mitigate)\"; else printf 'split_lock_mitigate=%s\\n' compiled-out; fi\n"
         "printf 'dev-perms='; stat -c '%a' /dev/tty0; \n"
         "printf 'dri-perms=%s\\n' \"$(stat -c %a /dev/dri/card0 2>/dev/null)\"\n"
         "i=0; while [ $i -lt 30 ] && [ \"$(stat -c %a /dev/input/event0 2>/dev/null)\" != 666 ]; do sleep 1; i=$((i+1)); done; [ -e /dev/input/event0 ] && printf 'input-perms=%s\\n' \"$(stat -c %a /dev/input/event0)\"\n"
@@ -235,7 +235,7 @@ def main() -> int:
         ("bound", "kelp-net status reports DHCP bound"),
         ("sched_bore=1", "BORE scheduler active"),
         ("thp=[always]", "transparent hugepages always"),
-        ("split_lock_mitigate=0", "split-lock mitigation disabled"),
+        ("split_lock_mitigate=compiled-out", "split-lock/bus-lock detection compiled out"),
         ("dev-perms=666", "tty device permissions relaxed"),
         ("dri-perms=666", "DRM card permissions relaxed"),
         ("input-perms=666", "evdev node permissions relaxed"),

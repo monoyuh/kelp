@@ -20,9 +20,20 @@ if [ "${1:-}" = "--once" ]; then
     exit 0
 fi
 
+# Poll every second while boot-time modules (amdgpu, audio, HID) are still
+# probing, then settle to a 5 s cadence so an idle desktop is not woken every
+# two seconds. rc and hw-probe.sh also run a --once pass the moment the GPU
+# probe finishes, so slow firmware reads never wait on this loop.
 trap 'exit 0' TERM INT
+loops=0
 while :; do
     fix_devices
-    sleep 2 &
+    if [ "$loops" -lt 30 ]; then
+        interval=1
+    else
+        interval=5
+    fi
+    loops=$((loops + 1))
+    sleep "$interval" &
     wait $! || true
 done

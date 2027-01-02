@@ -19,9 +19,15 @@ ARCH="x86_64"
 JOBS="${JOBS:-$(nproc)}"
 
 # Speed-first package builds: no hardening flags are added anywhere, and
-# every autoconf/make recipe inherits -O3 plus cheap, aggressive linking.
-export CFLAGS="${CFLAGS:--O3 -pipe}"
-export CXXFLAGS="${CXXFLAGS:--O3 -pipe}"
+# every autoconf/make (and env-honouring CMake) recipe inherits -O3 plus
+# cheap, aggressive code generation and linking:
+#   -fno-plt            direct GOT calls instead of PLT stubs
+#   -Wl,-O1,--as-needed link-time optimization and drop unused libs
+# The cross GCC already defaults to -march=x86-64-v3, so no -march is needed.
+# Meson recipes and recipes with explicit flag lists do not inherit CFLAGS;
+# their buildtype=release already selects -O3.
+export CFLAGS="${CFLAGS:--O3 -pipe -fno-plt}"
+export CXXFLAGS="${CXXFLAGS:--O3 -pipe -fno-plt}"
 export LDFLAGS="${LDFLAGS:--Wl,-O1,--as-needed}"
 
 # The cross toolchain's binutils and gcc are on PATH for every build step.
