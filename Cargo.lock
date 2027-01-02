@@ -317,6 +317,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "kelp-init"
+version = "0.4.0"
+dependencies = [
+ "libc",
+ "serde",
+ "toml",
+]
+
+[[package]]
+name = "kelp-install"
+version = "0.4.0"
+dependencies = [
+ "libc",
+]
+
+[[package]]
+name = "kelp-net"
+version = "0.4.0"
+
+[[package]]
 name = "libc"
 version = "0.2.192"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -357,22 +377,6 @@ name = "percent-encoding"
 version = "2.3.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9b4f627cb1b25917193a259e49bdad08f671f8d9708acfd5fe0a8c1455d87220"
-
-[[package]]
-name = "kelp-init"
-version = "0.4.0"
-dependencies = [
- "libc",
- "serde",
- "toml",
-]
-
-[[package]]
-name = "kelp-install"
-version = "0.4.0"
-dependencies = [
- "libc",
-]
 
 [[package]]
 name = "pkg-config"

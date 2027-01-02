@@ -248,6 +248,7 @@ def main() -> int:
         "printf 'iwl-fw-count=%s\\n' \"$(ls /lib/firmware/iwlwifi-*.ucode /lib/firmware/iwlwifi-*.pnvm 2>/dev/null | wc -l)\"\n"
         "test -x /usr/sbin/wpa_supplicant && test -x /usr/sbin/wpa_cli && test -x /usr/sbin/wpa_passphrase && test -f /etc/wpa_supplicant/wpa_supplicant.conf.example && echo '__WIFI_''WPA__'\n"
         "for m in iwlwifi iwlmvm iwlmld iwldvm; do find /usr/lib/modules/$(uname -r) -name \"$m.ko*\" | grep -q . && echo '__WIFI_''MOD__' \"$m\" || echo '__WIFI_''MOD_MISSING__' \"$m\"; done\n"
+        "test -x /usr/bin/kelp-netd && test -x /usr/bin/kelp-net && test -x /etc/kelp/udhcpc.script && grep -q '/usr/bin/kelp-netd' /etc/kelp/services.toml && echo __NET_OK__\n"
         "echo __TEST_DONE__\n"
     )
     ok, out, err = run_vm(boot_extra, check_script, 180, 90, login=("root", "testroot"))
@@ -296,6 +297,7 @@ def main() -> int:
         ("__WIFI_MOD__ iwlmvm", "iwlmvm module installed"),
         ("__WIFI_MOD__ iwlmld", "iwlmld module installed"),
         ("__WIFI_MOD__ iwldvm", "iwldvm module installed"),
+        ("__NET_OK__", "kelp-netd/kelp-net/udhcpc.script installed and service wired"),
     ]
     if not relaxed:
         checks.extend(
@@ -303,6 +305,7 @@ def main() -> int:
                 ("/dev/zram0", "zram swap active"),
                 ("swap            : active", "zram status active"),
                 ("kelp-base", "installed package list"),
+                ("kelp-net", "installed network manager package"),
                 ("-kelp", "kernel release suffix"),
             ]
         )

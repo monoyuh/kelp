@@ -61,15 +61,32 @@ For Wi-Fi it checks all of the following before doing anything:
 Only then does it load `iwlwifi`, `iwlmvm`, `iwlmld` and `iwldvm`
 (best-effort). The firmware blobs ship in the live image and installed copy;
 the firmware guard only skips probing if the package was removed. Machines
-without Intel Wi-Fi skip the probe entirely and log no firmware errors. The
-wired DHCP service (`/etc/kelp/net.sh`) deliberately ignores wireless
-interfaces, and there is no network manager or automatic Wi-Fi
-configuration.
+without Intel Wi-Fi skip the probe entirely and log no firmware errors.
+
+Once a wireless interface appears, `kelp-netd` (started by `services.toml`)
+brings it up, supervises `wpa_supplicant` with `-C /run/wpa_supplicant` and
+runs DHCP on it with a wireless route metric of 300. When no saved network
+is configured it only supervises scanning; connecting uses the `kelp-net`
+CLI over `/run/kelp-net.sock`:
+
+```sh
+kelp-net wifi scan
+kelp-net wifi connect "My Wi-Fi" "my passphrase"
+kelp-net status
+kelp-net wifi disconnect
+kelp-net wifi forget "My Wi-Fi"
+```
+
+`kelp-net` writes the network block to
+`/etc/wpa_supplicant/wpa_supplicant.conf` (mode 0600) and waits for
+association and the DHCP lease. WPA3-Personal (SAE) networks are supported
+by setting `key_mgmt=SAE` in the saved block.
 
 ## Manual setup
 
-Identify the interface (`ip link`; it is usually `wlan0`), create a
-configuration file, and start the supplicant and DHCP client manually:
+Manual setup also works. Identify the interface (`ip link`; it is usually
+`wlan0`), create a configuration file, and start the supplicant and DHCP
+client manually:
 
 ```sh
 ip link

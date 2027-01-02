@@ -4,7 +4,7 @@
 set -euo pipefail
 
 cp -a "$ROOT/base/overlay/." "$STAGE/"
-for f in etc/kelp/rc etc/kelp/net.sh etc/kelp/dev-perms.sh etc/kelp/hw-probe.sh \
+for f in etc/kelp/rc etc/kelp/udhcpc.script etc/kelp/dev-perms.sh etc/kelp/hw-probe.sh \
          usr/bin/kelp-perf usr/bin/kelp-zram usr/bin/kelp-bench; do
     [ -f "$STAGE/$f" ] || { echo "kelp-base: missing $f" >&2; exit 1; }
     chmod 0755 "$STAGE/$f"

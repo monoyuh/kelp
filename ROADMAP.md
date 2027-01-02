@@ -90,16 +90,19 @@ general use.
       Rust binaries no longer depend on the runner's glibc (currently built
       with Ubuntu's rustc against glibc 2.39 and run against 2.44, which is
       forward-compatible).
-- [x] Wired networking: `/etc/kelp/net.sh` service runs `udhcpc` on
-      physical Ethernet NICs, handles `/etc/resolv.conf` and retries leases.
-- [~] Wireless networking: `wpa_supplicant` and `linux-firmware-iwlwifi`
-      ship in the single live ISO (and installed copy); `/etc/kelp/hw-probe.sh`
-      loads the iwlwifi modules only when Intel wireless hardware and the
-      firmware blobs are present. Manual `wpa_supplicant`/`udhcpc` setup
-      works; still open: a small configuration tool/network manager,
-      non-Intel firmware and automatic wireless DHCP. The Wi-Fi packages are
-      not `kelp-base` dependencies, so a hand-built base-only root stays
-      tiny; we do not ship `iwd` or `dhcpcd`.
+- [x] Network manager: zero-dependency Rust `kelp-netd` + `kelp-net` CLI.
+      Netlink hotplug watch (3 s fallback tick), DHCP via BusyBox `udhcpc`
+      with route metrics (wired 100, USB tethering 200, wireless 300),
+      per-interface DNS and atomic `/etc/resolv.conf` rebuilds, disconnect
+      cleanup, and `wpa_supplicant` supervision plus `/run/kelp-net.sock`
+      control API for scanning/connecting/forgetting.
+- [~] Wi-Fi: Intel firmware (`linux-firmware-iwlwifi`) and `wpa_supplicant`
+      (with `libnl`) ship in the single live ISO and installed copy;
+      `/etc/kelp/hw-probe.sh` loads the iwlwifi modules only when Intel
+      wireless hardware and the firmware blobs are present. `kelp-netd`
+      drives `wpa_supplicant` and `kelp-net wifi ...` manages saved networks.
+      Still open: non-Intel firmware/drivers and Wi-Fi 8/SC2 coverage beyond
+      Linux 6.18.71. We do not ship `iwd` or `dhcpcd`.
 
 ## 0.5 — usable general-purpose userspace
 

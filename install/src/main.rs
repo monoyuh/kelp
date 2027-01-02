@@ -853,10 +853,10 @@ name = "ttyS0"
 exec = ["/bin/sh", "-c", "[ -c /dev/ttyS0 ] && exec /sbin/getty 115200 ttyS0 vt100"]
 respawn = false
 
-# Automatic DHCP on wired Ethernet interfaces.
+# Network manager: hotplug DHCP and optional Wi-Fi supervision.
 [[service]]
 name = "network"
-exec = ["/bin/sh", "/etc/kelp/net.sh"]
+exec = ["/usr/bin/kelp-netd"]
 
 # devtmpfs nodes are root-only without udev; relax DRM/VT/input/ALSA nodes
 # for the desktop user, including devices that appear after rc finishes.
@@ -1229,10 +1229,10 @@ mod tests {
         let cfg = login_services_toml();
         assert!(cfg.contains("exec = [\"/sbin/getty\", \"38400\", \"tty1\", \"linux\"]"));
         assert!(cfg.contains("exec /sbin/getty 115200 ttyS0 vt100"));
-        assert!(cfg.contains("/etc/kelp/net.sh"));
+        assert!(cfg.contains("/usr/bin/kelp-netd"));
         assert!(cfg.contains("/etc/kelp/dev-perms.sh"));
-        assert!(!cfg.contains("-n"));
-        assert!(!cfg.contains("-l"));
+        assert!(!cfg.contains("\"-n\"") && !cfg.contains("getty -n"));
+        assert!(!cfg.contains("\"-l\"") && !cfg.contains("getty -l"));
         assert_eq!(cfg.matches("[[service]]").count(), 4);
     }
 }
