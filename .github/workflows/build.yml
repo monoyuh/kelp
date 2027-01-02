@@ -27,10 +27,11 @@ jobs:
 
       - name: Shell and Python syntax checks
         run: |
-          for f in toolchain/build.sh scripts/*.sh packages/*/build.sh packages/bubblewrap/bwrap-launcher.sh config/kernel/gen-config.sh base/overlay/etc/kelp/rc base/overlay/etc/kelp/udhcpc.script; do
+          for f in toolchain/build.sh scripts/*.sh packages/*/build.sh packages/bubblewrap/bwrap-launcher.sh config/kernel/gen-config.sh base/overlay/etc/kelp/rc base/overlay/etc/kelp/udhcpc.script base/overlay/etc/kelp/dev-perms.sh base/overlay/etc/kelp/hw-probe.sh packages/kelp-desktop/files/usr/bin/kelp-startx; do
             bash -n "$f"
           done
           sh -n packages/bubblewrap/bwrap-launcher.sh
+          sh -n base/overlay/etc/kelp/rc base/overlay/etc/kelp/udhcpc.script base/overlay/etc/kelp/dev-perms.sh base/overlay/etc/kelp/hw-probe.sh packages/kelp-desktop/files/usr/bin/kelp-startx
           python3 -m py_compile scripts/*.py
 
       - name: Rust unit and CLI tests (dive, kelp-init, kelp-install, kelp-net)

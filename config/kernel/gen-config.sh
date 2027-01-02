@@ -24,8 +24,16 @@ module_() { ./scripts/config --module "$@"; }
 enable CONFIG_BLK_DEV_INITRD
 enable CONFIG_RD_GZIP
 enable CONFIG_RD_ZSTD
+# Compress the kernel image itself with zstd too: it decompresses several
+# times faster than gzip at boot and the host zstd tool is already required
+# to build the initramfs.
+enable CONFIG_KERNEL_ZSTD
+disable CONFIG_KERNEL_GZIP
 enable CONFIG_MODULES
 enable CONFIG_MODULE_UNLOAD
+# Keep the kernel generic x86-64. The host toolchain supports -march=native,
+# so guard against ever silently building a host-specific kernel.
+disable CONFIG_X86_NATIVE_CPU
 # Firmware loader stays built in so GPU modules can request blobs from
 # /lib/firmware once the root filesystem is mounted.
 enable CONFIG_FW_LOADER
@@ -54,6 +62,27 @@ enable CONFIG_SCHED_MC
 enable CONFIG_SCHED_MM_CID
 enable CONFIG_UCLAMP_TASK
 enable CONFIG_UCLAMP_TASK_GROUP
+# kelp-perf selects mq-deadline for rotational disks; keep it built in
+# explicitly instead of relying on its default-y. Kyber is unused.
+enable CONFIG_MQ_IOSCHED_DEADLINE
+disable CONFIG_MQ_IOSCHED_KYBER
+
+# CPU frequency: start in the performance governor from the first instant,
+# before /etc/kelp/rc runs kelp-perf. Keep schedutil (balanced profile) and
+# powersave (powersave profile) built in so all profiles can switch at
+# runtime; ondemand/conservative are unused.
+enable CONFIG_CPU_FREQ
+disable CONFIG_CPU_FREQ_DEFAULT_GOV_USERSPACE
+disable CONFIG_CPU_FREQ_DEFAULT_GOV_ONDEMAND
+disable CONFIG_CPU_FREQ_DEFAULT_GOV_CONSERVATIVE
+disable CONFIG_CPU_FREQ_DEFAULT_GOV_SCHEDUTIL
+disable CONFIG_CPU_FREQ_DEFAULT_GOV_POWERSAVE
+enable CONFIG_CPU_FREQ_DEFAULT_GOV_PERFORMANCE
+enable CONFIG_CPU_FREQ_GOV_PERFORMANCE
+enable CONFIG_CPU_FREQ_GOV_SCHEDUTIL
+enable CONFIG_CPU_FREQ_GOV_POWERSAVE
+disable CONFIG_CPU_FREQ_GOV_ONDEMAND
+disable CONFIG_CPU_FREQ_GOV_CONSERVATIVE
 
 # BORE (Burst-Oriented Response Enhancer): the CachyOS default scheduler.
 # Interactive tasks that sleep often get a shorter effective slice than
@@ -75,6 +104,10 @@ disable CONFIG_RETPOLINE
 disable CONFIG_MITIGATION_RETPOLINE
 disable CONFIG_RANDOMIZE_BASE
 disable CONFIG_RANDOMIZE_MEMORY
+# CET/IBT instruments indirect branches with ENDBR and needs objtool; like
+# the other hardening features it is off for speed.
+disable CONFIG_X86_KERNEL_IBT
+disable CONFIG_X86_USER_SHADOW_STACK
 disable CONFIG_STACKPROTECTOR
 disable CONFIG_STACKPROTECTOR_REGULAR
 disable CONFIG_STACKPROTECTOR_STRONG
@@ -166,6 +199,9 @@ enable CONFIG_TRANSPARENT_HUGEPAGE
 enable CONFIG_TRANSPARENT_HUGEPAGE_ALWAYS
 disable CONFIG_TRANSPARENT_HUGEPAGE_MADVISE
 disable CONFIG_TRANSPARENT_HUGEPAGE_NEVER
+# With THP=always, let khugepaged collapse read-only executable/library
+# mappings into 2 MiB pages too, cutting iTLB misses in large apps.
+enable CONFIG_READ_ONLY_THP_FOR_FS
 enable CONFIG_LRU_GEN
 enable CONFIG_LRU_GEN_ENABLED
 disable CONFIG_LRU_GEN_STATS
@@ -277,6 +313,30 @@ disable CONFIG_DEBUG_INFO_DWARF4
 disable CONFIG_DEBUG_INFO_DWARF5
 disable CONFIG_DEBUG_INFO_BTF
 disable CONFIG_DEBUG_KERNEL
+# Accounting/profiling hooks that x86_64 defconfig leaves enabled even
+# without DEBUG_KERNEL; nothing in Kelp consumes them, so drop their
+# scheduler and syscall-path work. NFS_V4 also selects KEYS, so removing NFS
+# finally lets the CONFIG_KEYS trim above take effect.
+disable CONFIG_SCHEDSTATS
+disable CONFIG_TASKSTATS
+disable CONFIG_TASK_DELAY_ACCT
+disable CONFIG_TASK_XACCT
+disable CONFIG_TASK_IO_ACCOUNTING
+disable CONFIG_BSD_PROCESS_ACCT
+disable CONFIG_PROFILING
+disable CONFIG_KEXEC
+disable CONFIG_KEXEC_FILE
+disable CONFIG_PSI
+disable CONFIG_CGROUP_DEBUG
+disable CONFIG_PM_DEBUG
+disable CONFIG_PM_TRACE_RTC
+# No NFS/9p mounts and no iptables/nftables tooling are packaged.
+disable CONFIG_NFS_FS
+disable CONFIG_ROOT_NFS
+disable CONFIG_NET_9P
+disable CONFIG_NET_9P_VIRTIO
+disable CONFIG_9P_FS
+disable CONFIG_NETFILTER
 disable CONFIG_FTRACE
 disable CONFIG_TRACING
 disable CONFIG_KPROBES
