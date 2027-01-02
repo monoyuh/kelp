@@ -35,8 +35,10 @@ The builds are deliberately minimal:
   SDL/GLSL, JACK, PortAudio, sndio, OSS and coreaudio are disabled.
 - `vscodium` keeps only the English (`en-US`) locale, ships the `codium`
   launcher and desktop entry, and links the `libudev-zero` shim and `libcups`
-  client library. It is a binary repack of the official tarball, not a source
-  rebuild.
+  client library. The bundled Microsoft authentication extension is removed
+  because its MSAL binaries need WebKitGTK/Soup/Secret Service libraries that
+  Kelp does not ship. It is a binary repack of the official tarball, not a
+  source rebuild.
 
 ## Usage
 
@@ -65,8 +67,9 @@ VSCodium caveats:
 - Running Electron as root requires `--no-sandbox` and a writable
   `--user-data-dir` (for example `/tmp/codium`).
 - The UI is English-only; non-English locale files are removed.
-- The Microsoft authentication extension and remote tunnel may not work
-  because optional libraries are intentionally unpackaged.
+- The Microsoft authentication extension is not included, and the remote
+  tunnel may not work because optional libraries are intentionally
+  unpackaged.
 - `libudev-zero` is only a `libudev.so.1` shim (no udev daemon), and
   `libcups` is only the client library (no printing stack).
 - None of these packages are installed in the live image, pulled in by

@@ -76,6 +76,7 @@ meson setup "$BUILDDIR" "$SRC" \
     -Dsoxr=disabled \
     -Dspeex=disabled \
     -Dwebrtc-aec=disabled \
+    -Dadrian-aec=true \
     -Dfftw=disabled \
     -Dasyncns=disabled \
     -Dlirc=disabled \

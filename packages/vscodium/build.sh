@@ -25,6 +25,11 @@ install -d "$STAGE/usr/share/codium" "$STAGE/usr/bin" \
     "$STAGE/usr/share/icons/hicolor/1024x1024/apps"
 cp -a "$SRC/." "$STAGE/usr/share/codium/"
 
+# The bundled Microsoft authentication extension ships MSAL binaries that
+# link against WebKitGTK/Soup/Secret Service, which Kelp does not provide.
+# Remove the extension so VSCodium stays within its declared dependency set.
+rm -rf "$STAGE/usr/share/codium/resources/app/extensions/microsoft-authentication"
+
 # Drop non-English locales (UI stays English; saves ~45 MB installed).
 find "$STAGE/usr/share/codium/locales" -maxdepth 1 -type f \
     ! -name 'en-US.pak' -delete
@@ -66,6 +71,8 @@ EOF_DESKTOP
     || { echo "vscodium: missing /usr/bin/codium" >&2; exit 1; }
 [ -f "$STAGE/usr/share/codium/resources/app/product.json" ] \
     || { echo "vscodium: missing resources/app" >&2; exit 1; }
+[ ! -e "$STAGE/usr/share/codium/resources/app/extensions/microsoft-authentication" ] \
+    || { echo "vscodium: MSAL extension should be removed" >&2; exit 1; }
 [ -f "$STAGE/usr/share/codium/locales/en-US.pak" ] \
     || { echo "vscodium: missing en-US locale" >&2; exit 1; }
 [ -f "$STAGE/usr/share/icons/hicolor/1024x1024/apps/codium.png" ] \
